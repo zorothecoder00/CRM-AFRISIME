@@ -57,7 +57,7 @@ const STATUS_LABELS: Partial<Record<Programme["statut"], string>> = {
 function formatDate(value: Date | string | null): string {
   if (!value) return "";
 
-  const date = new Date(value);
+  const date = new Date(value);  
 
   if (Number.isNaN(date.getTime())) return "";
 
@@ -65,6 +65,7 @@ function formatDate(value: Date | string | null): string {
 }
 
 export function ProgrammeFormDialog({ users, programme }: Props) {
+  
   const [open, setOpen] = useState(false);
 
   const isEditing = Boolean(programme);

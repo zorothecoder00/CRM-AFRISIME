@@ -89,7 +89,17 @@ export default async function ProgrammesPage() {
                     id: u.id,
                     label: u.name,
                   }))}
-                  programme={programme}
+                  programme={{
+                    id: programme.id,
+                    nom: programme.nom,
+                    description: programme.description,
+                    objectif: programme.objectif,
+                    responsableId: programme.responsableId,
+                    statut: programme.statut,
+                    budget: programme.budget?.toString() ?? null,
+                    dateDebut: programme.dateDebut?.toISOString() ?? null,
+                    dateFin: programme.dateFin?.toISOString() ?? null,
+                  }}
                 />
 
                 <ProgrammeDeleteButton
@@ -97,7 +107,7 @@ export default async function ProgrammesPage() {
                   programmeNom={programme.nom}
                 />
               </div>
-            )}
+            )}  
           </Card>
         ))}
         {programmes.length === 0 && (
