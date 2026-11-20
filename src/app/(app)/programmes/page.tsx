@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toneForStatus } from "@/lib/status-tone";
 import { ProgrammeFormDialog } from "@/components/programmes/programme-form-dialog";
+import { ProgrammeDeleteButton } from "@/components/programmes/programme-delete-button";
 
 // Demande utilisateur — blocs de programme sur fonds colores Material
 // (materialTone, lib/card-tones.ts), attribues en rotation. bg-none! retire le
@@ -33,7 +34,7 @@ export default async function ProgrammesPage() {
     }),
     prisma.user.findMany({ where: { isActive: true }, orderBy: { name: "asc" } }),
   ]);
-
+  
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -48,28 +49,56 @@ export default async function ProgrammesPage() {
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {programmes.map((programme, i) => (
-          <Link key={programme.id} href={`/programmes/${programme.id}`}>
-            <Card
-              className={cn(
-                "h-full transition-all hover:-translate-y-0.5 hover:brightness-95",
-                materialTone(i),
-              )}
-            >
+          <Card
+            key={programme.id}
+            className={cn(
+              "h-full transition-all hover:-translate-y-0.5 hover:brightness-95",
+              materialTone(i),
+            )}
+          >
+            <Link href={`/programmes/${programme.id}`} className="block">
               <CardHeader>
                 <CardTitle className="text-base">{programme.nom}</CardTitle>
               </CardHeader>
+
               <CardContent className="space-y-2">
                 <p className="line-clamp-2 text-sm text-muted-foreground">
                   {programme.description || "Pas de description."}
                 </p>
+
                 <div className="flex flex-wrap gap-2">
-                  <Badge variant={toneForStatus(programme.statut)}>{STATUS_LABELS[programme.statut]}</Badge>
-                  <Badge variant="outline">{programme._count.projects} projet(s)</Badge>
+                  <Badge variant={toneForStatus(programme.statut)}>
+                    {STATUS_LABELS[programme.statut]}
+                  </Badge>
+
+                  <Badge variant="outline">
+                    {programme._count.projects} projet(s)
+                  </Badge>
                 </div>
-                <div className="text-xs text-muted-foreground">Responsable : {programme.responsable.name}</div>
+
+                <div className="text-xs text-muted-foreground">
+                  Responsable : {programme.responsable.name}
+                </div>
               </CardContent>
-            </Card>
-          </Link>
+            </Link>
+
+            {canManage && (
+              <div className="flex items-center gap-2 px-6 pb-4">
+                <ProgrammeFormDialog
+                  users={users.map((u) => ({
+                    id: u.id,
+                    label: u.name,
+                  }))}
+                  programme={programme}
+                />
+
+                <ProgrammeDeleteButton
+                  programmeId={programme.id}
+                  programmeNom={programme.nom}
+                />
+              </div>
+            )}
+          </Card>
         ))}
         {programmes.length === 0 && (
           <p className="text-sm text-muted-foreground">Aucun programme pour le moment.</p>
@@ -77,4 +106,4 @@ export default async function ProgrammesPage() {
       </div>
     </div>
   );
-}
+} 

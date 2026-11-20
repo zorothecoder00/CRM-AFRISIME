@@ -7,7 +7,7 @@
     "build": "prisma generate && cross-env NODE_OPTIONS=--max-old-space-size=4096 next build",
     "start": "next start",
     "lint": "eslint",
-    "check": "npm run lint && tsc --noEmit && next build",
+    "check": "npm run lint && cross-env NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit && npm run build",
     "db:seed": "prisma db seed",
     "migrate:deploy:neon": "tsx scripts/migrate-deploy-neon.ts",
     "create-admin": "tsx scripts/create-admin.ts",

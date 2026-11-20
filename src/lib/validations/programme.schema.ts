@@ -5,7 +5,7 @@ export const createProgrammeSchema = z.object({
   description: z.string().optional(),
   objectif: z.string().optional(),
   responsableId: z.string().min(1, "Un responsable est requis."),
-  statut: z.enum(["PLANIFIE", "EN_COURS", "EN_PAUSE", "TERMINE", "ANNULE"]).optional(),
+  statut: z.enum(["PLANIFIE", "PRET_POUR_EXECUTION", "EN_COURS", "EN_PAUSE", "TERMINE", "ANNULE"]).optional(),
   budget: z.string().optional(),
   dateDebut: z.string().optional(),
   dateFin: z.string().optional(),

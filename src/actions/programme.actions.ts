@@ -236,3 +236,77 @@ export async function deleteProgrammeRisk(input: DeleteProgrammeRiskInput) {
   revalidatePath(`/programmes/${risk.programmeId}`);
   return risk;
 }
+
+
+export async function deleteProgramme(input: { programmeId: string }) {
+  const session = await requireSession();
+  requirePermission(session.user.permissions, PERMISSIONS.PROGRAM_MANAGE);
+
+  // Vérification de l'identifiant reçu
+  if (!input || typeof input.programmeId !== "string" || !input.programmeId.trim()) {
+    throw new Error("Identifiant du programme invalide");
+  }
+
+  const programmeId = input.programmeId.trim();
+
+  // Toutes les opérations sont exécutées dans une seule transaction.
+  const programme = await withTenantScopedSession(
+    session.user.organizationId,
+    async (tx) => {
+      // Vérifie que le programme appartient bien à l'organisation courante.
+      const existingProgramme = await tx.programme.findUniqueOrThrow({
+        where: { id: programmeId },
+      });
+
+      // On ne supprime jamais automatiquement les objectifs.
+      const nombreObjectifs = await tx.objective.count({
+        where: { programmeId },
+      });
+
+      if (nombreObjectifs > 0) {
+        throw new Error(
+          `PROGRAMME_HAS_OBJECTIVES:${nombreObjectifs}`
+        );
+      }
+
+      // Détache les projets du programme.
+      await tx.project.updateMany({
+        where: { programmeId },
+        data: { programmeId: null },
+      });
+
+      // Détache les bénéficiaires du programme.
+      await tx.beneficiaire.updateMany({
+        where: { programmeId },
+        data: { programmeId: null },
+      });
+
+      // Les risques ont un rattachement obligatoire au programme.
+      await tx.programmeRisk.deleteMany({
+        where: { programmeId },
+      });
+
+      // Suppression du programme.
+      await tx.programme.delete({
+        where: { id: programmeId },
+      });
+
+      return existingProgramme;
+    }
+  );
+
+  // Journalisation de la suppression.
+  await logAudit({
+    userId: session.user.id,
+    action: "programme.deleted",
+    entityType: "Programme",
+    entityId: programme.id,
+    changes: { nom: programme.nom },
+  });
+
+  revalidatePath("/programmes");
+  revalidatePath(`/programmes/${programmeId}`);
+
+  return { success: true, programmeId };
+}
+
