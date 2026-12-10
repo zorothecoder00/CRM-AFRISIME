@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
 import type { CrmContactType, CrmOrganizationType } from "@/generated/prisma/client";
 
@@ -184,4 +185,20 @@ export async function importSiteLead(
 
     return { contactId, opportunityId };
   });
+}
+
+/** Clé du point d'entrée dédié au site (x-api-key = SITE_AFRISIME_CRM_KEY), comparée à temps constant. */
+export function cleSiteAfrisimeValide(fournie: string | null) {
+  const attendue = process.env.SITE_AFRISIME_CRM_KEY;
+  if (!attendue || !fournie) return false;
+  const a = Buffer.from(fournie);
+  const b = Buffer.from(attendue);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Utilisateur à qui reviennent les demandes du site (SITE_AFRISIME_CRM_OWNER_EMAIL). */
+export async function proprietaireSiteAfrisime() {
+  const email = process.env.SITE_AFRISIME_CRM_OWNER_EMAIL?.trim();
+  if (!email) return null;
+  return prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true, organizationId: true } });
 }
