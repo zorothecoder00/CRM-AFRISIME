@@ -49,6 +49,13 @@ This app was built against MULTIPLE independent specs pasted by the user over ti
 - **No currency conversion.** Devise is configurable (org-wide + optionally per-`Entity`) but amounts aren't converted across different devises, only labeled.
 - **`PlatformOrganization`** is a branding/subscription registry only, not itself the multi-tenant data-isolation mechanism (that's the Phase 1/2 RLS work above).
 
+## Site public AfriSime (afrisime-site) → CRM
+- Separate databases; API only. Each site form request (`site.lead.created`) becomes contact (matched by phone, then e-mail) + organisation (if company) + opportunity (`source: "Site web"`, commercial request types only) + `MESSAGE` interaction — `src/lib/site-afrisime-leads.ts`.
+- Entry point in production: `POST /api/integrations/site-afrisime/leads`, configured by env only (no `Integration` row): `SITE_AFRISIME_CRM_KEY` (header `x-api-key`, = site `CRM_API_TOKEN`) and `SITE_AFRISIME_CRM_OWNER_EMAIL` (owner of created records). Dedup via `Référence site : <lead id>` in the interaction. The generic `/api/webhooks/[integrationId]` also imports `site.lead.created` if an integration is created in the UI.
+- Read-only summary for the site's "Liaisons" dashboard: `GET /api/integrations/site-afrisime/tableau-de-bord?jours=`.
+- Local copy of production keys: `.env.integrations.local` (git-ignored, never auto-loaded — do not rename to `.env.local`).
+- User guide: `/guide` (CRM chapter, FAQ, limits) documents this flow — keep it in sync.
+
 ## Recurring gotchas (check before touching related code)
 - **A new permission key does nothing until it's seeded**, even for `SUPER_ADMIN`. Adding it to `PERMISSIONS`/`PERMISSION_CATALOG`/`DEFAULT_ROLE_PERMISSIONS` in `src/lib/permissions.ts` only changes the code-time catalog — `session.user.permissions` is loaded from the DB `RolePermission` table at login. Run `npm run db:seed` locally (idempotent). For prod, never full-reseed (see below) — write a small scoped script replicating `seed.ts`'s upsert logic filtered to just the new keys (see `scripts/sync-role-permissions.ts` for the pattern).
 - **`Decimal` fields can't cross a Server Action → Client Component return raw.** Convert to `Number` first or the client silently breaks.

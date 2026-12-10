@@ -46,6 +46,7 @@ const GLOSSARY: [string, string][] = [
   ["RACI", "Qui Réalise, qui Approuve, qui est Consulté, qui est Informé, pour chaque activité."],
   ["Double authentification", "En plus du mot de passe, un code à 6 chiffres généré par une application sur le téléphone."],
   ["Journal d'audit", "Registre de toutes les actions : qui a fait quoi et quand. Non modifiable."],
+  ["Site web (source)", "Origine d'un contact ou d'une opportunité créé automatiquement à partir d'un formulaire du site public AfriSime."],
 ];
 
 const FAQ: [string, ReactNode][] = [
@@ -55,6 +56,8 @@ const FAQ: [string, ReactNode][] = [
   ["J'ai supprimé quelque chose par erreur.", "Rien n'est perdu : l'élément est dans la Corbeille. Un chef de projet ou plus peut le restaurer."],
   ["Je ne reçois aucune notification sur mon téléphone.", "Elles s'activent appareil par appareil : Menu profil → Notifications, sur chaque téléphone ou ordinateur concerné, puis accepter l'autorisation du navigateur."],
   ["Un partenaire externe peut-il voir nos autres projets ?", "Non. Le portail ne montre que les projets auxquels ce contact est rattaché, et seulement les éléments explicitement marqués comme partagés."],
+  ["D'où viennent les opportunités dont la source est « Site web » ?", "Des formulaires du site public AfriSime (devis B2B, fournisseur, partenariat, investisseur). Elles arrivent toutes seules, à l'étape « Nouveau », avec un message qui reprend tout le formulaire. À vous de les qualifier puis de les faire avancer dans le pipeline."],
+  ["Un client du site a écrit deux fois : aura-t-il deux fiches ?", "Non. Le contact est retrouvé par son téléphone ou son e-mail : la nouvelle demande s'ajoute à sa fiche (nouveau message, et nouvelle opportunité s'il s'agit d'une demande commerciale)."],
   ["Les chiffres « IA » sont-ils fiables ?", "Ce sont des calculs à partir de vos propres données, selon des règles fixes et explicables. Leur justesse dépend de la qualité de la saisie : dates, statuts et temps passés à jour."],
 ];
 
@@ -62,7 +65,7 @@ const LIMITS: [string, string, string][] = [
   ["« IA »", "Aucun modèle d'intelligence artificielle n'est branché. Agents, conseiller stratégique, prédictions, assistant : ce sont des calculs automatiques à partir de règles sur vos données.", "Les résultats sont fiables et explicables, mais ce n'est pas une conversation libre type ChatGPT. Les écrans concernés le signalent."],
   ["E-mails", "Le service d'envoi existe mais n'est pas activé.", "Aucun e-mail ne part. Mot de passe oublié et invitations portail se font par lien transmis à la main."],
   ["SMS / WhatsApp", "Aucun fournisseur connecté.", "Les notifications passent par la cloche et les notifications push uniquement."],
-  ["Intégrations", "Cadre prêt (AfriGes, Microsoft 365…), sans échange sortant réel.", "Pas de synchronisation automatique avec d'autres logiciels pour l'instant."],
+  ["Intégrations", "Le site AfriSime envoie ses demandes au CRM (contacts, opportunités, messages). Pour les autres logiciels (AfriGes, Microsoft 365…), le cadre est prêt, sans échange sortant réel.", "Hors demandes du site, pas de synchronisation automatique avec d'autres logiciels pour l'instant."],
   ["Marketplace", "Catalogue d'applications prévues.", "Aucune application n'est encore installable."],
   ["Délégations", "Registre des délégations d'autorité.", "Ne redirige pas automatiquement les validations vers le délégataire."],
   ["Devises", "Taux de change saisis à la main dans l'administration.", "Pas de mise à jour automatique des taux."],
@@ -465,6 +468,27 @@ export default function GuidePage() {
               <Panel title="Pipeline"><p className="text-sm">Tableau en colonnes : on fait glisser une opportunité d&apos;une étape à l&apos;autre. Une opportunité gagnée peut donner lieu à un contrat, suivi jusqu&apos;à son expiration (alerte automatique).</p></Panel>
             </Grid>
             <GuideFigure id="pipeline" />
+            <h3 className="text-xl font-semibold">Les demandes du site AfriSime</h3>
+            <p className="max-w-3xl text-muted-foreground">
+              Chaque formulaire du site public AfriSime (devis B2B, fournisseur, partenariat, investisseur, contact, réclamation, candidature, newsletter) arrive tout seul dans le CRM, quelques secondes après l&apos;envoi. Personne n&apos;a rien à saisir.
+            </p>
+            <Flow
+              steps={[
+                { title: "Formulaire du site", text: "Le visiteur envoie sa demande sur le site AfriSime.", kind: "ext" },
+                { title: "Contact", text: "Retrouvé par son téléphone ou son e-mail, sinon créé (source « Site web · type de demande », pays du visiteur dans le segment)." },
+                { title: "Organisation", text: "Créée ou retrouvée si une entreprise est indiquée." },
+                { title: "Opportunité", text: "Pour les devis B2B, fournisseurs, partenaires et investisseurs : étape « Nouveau », source « Site web »." },
+                { title: "Message", text: "Une interaction reprend le besoin et tous les champs du formulaire, avec la référence de la demande sur le site." },
+              ]}
+            />
+            <Grid>
+              <Panel title="Qui reçoit les demandes">
+                <Bullets items={["Contacts, opportunités et messages sont attribués au responsable commercial désigné pour le site (réglé par l'équipe technique)", "Il fait avancer chaque opportunité dans le pipeline, comme les autres", "Contacts et réclamations n'ouvrent pas d'opportunité : ils apparaissent dans les contacts avec leur message"]} />
+              </Panel>
+              <Panel title="Bon à savoir">
+                <Bullets items={["Une demande renvoyée par le site (coupure réseau) n'est jamais créée deux fois", "Le site affiche, dans son écran « Liaisons AfriGes & CRM », les opportunités venues du site par étape et celles pas encore traitées", "Les opportunités du site encore « Nouveau » sont celles à traiter en priorité"]} />
+              </Panel>
+            </Grid>
             <h3 className="text-xl font-semibold">Le portail externe</h3>
             <p className="max-w-3xl text-muted-foreground">Un seul portail pour tous les profils externes : client, partenaire, fournisseur, investisseur, institution. Chacun n&apos;y voit que les projets auxquels il est rattaché.</p>
             <Flow
@@ -532,6 +556,7 @@ export default function GuidePage() {
                     "Une tâche mère suit ses sous-tâches",
                     <>Chaque création, modification ou suppression est inscrite au <strong>journal d&apos;audit</strong> (qui, quoi, quand)</>,
                     <>Une suppression envoie l&apos;élément à la <strong>corbeille</strong> ; rien n&apos;est effacé définitivement sans action manuelle</>,
+                    <>Chaque demande du <strong>site AfriSime</strong> crée contact, opportunité et message (voir le chapitre CRM)</>,
                   ]}
                 />
               </Panel>
