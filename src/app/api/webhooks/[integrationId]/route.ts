@@ -2,6 +2,7 @@ import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { runIntegrationEventRules } from "@/lib/automation";
+import { importSiteLead, SITE_LEAD_EVENT } from "@/lib/site-afrisime-leads";
 
 /** Comparaison à temps constant — évite qu'un attaquant reconstitue la clé octet par octet via le timing de la réponse. */
 function timingSafeStringEqual(a: string, b: string): boolean {
@@ -62,6 +63,20 @@ export async function POST(
     });
     if (existing) {
       return NextResponse.json({ ok: true, duplicate: true });
+    }
+  }
+
+  // Demande du site public AfriSime : contact, organisation, opportunité et
+  // interaction créés dans le CRM (src/lib/site-afrisime-leads.ts). Fait avant
+  // de journaliser l'événement : en cas d'échec, le site renverra la demande
+  // (sinon elle serait ensuite écartée comme doublon).
+  if (eventType === SITE_LEAD_EVENT) {
+    try {
+      const imported = await importSiteLead(integration, payload);
+      if (!imported) return NextResponse.json({ error: "Demande du site invalide" }, { status: 400 });
+    } catch (error) {
+      console.error("[webhook] import d'une demande du site AfriSime impossible :", error);
+      return NextResponse.json({ error: "Import impossible, réessayez" }, { status: 500 });
     }
   }
 
