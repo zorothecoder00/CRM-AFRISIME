@@ -7,7 +7,9 @@ export default async function ActivitiesLayout({ children }: { children: React.R
   const session = await getAppSession();
   const user = session!.user;
 
+  const readAll = canReadAllActivities(user);
   const items: ActivityNavItem[] = [
+    ...(readAll ? [{ href: "/activites/tableau-de-bord", label: "Tableau de bord" }] : []),
     { href: "/activites/mes-activites", label: "Mes activités" },
     { href: "/activites/calendrier", label: "Calendrier" },
   ];
@@ -18,10 +20,11 @@ export default async function ActivitiesLayout({ children }: { children: React.R
   if (supervises) {
     items.push({ href: "/activites/validation", label: "Suivi et validation" });
   }
-  if (canReadAllActivities(user)) {
+  if (readAll) {
     items.push(
       { href: "/activites/bibliotheque", label: "Bibliothèque" },
-      { href: "/activites/programmations", label: "Programmations" }
+      { href: "/activites/programmations", label: "Programmations" },
+      { href: "/activites/rapports", label: "Rapports" }
     );
   }
   if (canConfigureActivities(user)) {

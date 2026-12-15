@@ -111,3 +111,8 @@ export function isValidationLate(
     now.getTime() - instance.soumiseLe.getTime() > delaiValidationHeures * 3600 * 1000
   );
 }
+
+/** Exports PDF/Excel du tableau de bord et des rapports (Phase 4). */
+export function canExportActivities(user: ActivityUser): boolean {
+  return user.permissions.includes(PERMISSIONS.ACTIVITY_EXPORT);
+}
