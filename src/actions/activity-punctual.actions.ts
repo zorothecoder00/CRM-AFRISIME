@@ -11,7 +11,7 @@ import {
   type ExceptionalOccurrenceInput,
   type PunctualActivityInput,
 } from "@/lib/validations/activity.schema";
-import { canManageActivityDepartment, nextActivityCode, type ActivityUser } from "@/lib/activities/access";
+import { assertCanDoActivity, nextActivityCode, type ActivityUser } from "@/lib/activities/access";
 import { notifyInstanceAssigned } from "@/lib/activities/notifications";
 import { parseLomeLocal } from "@/lib/activities/time";
 import { assertTeamUsable } from "@/lib/activities/teams";
@@ -28,21 +28,11 @@ async function requireUser(): Promise<ActivityUser> {
   return { id: session.user.id, permissions: session.user.permissions, departmentId: session.user.departmentId };
 }
 
-function assertCanManage(user: ActivityUser, departmentId: string | null) {
-  if (!canManageActivityDepartment(user, departmentId)) {
-    throw new Error(
-      departmentId
-        ? "Vous ne pouvez créer des activités que pour votre département."
-        : "Seuls les gestionnaires de tous les départements peuvent créer une activité sans département."
-    );
-  }
-}
-
 /** Crée une activité ponctuelle : sa fiche (code ACT-xxxx) et sa seule occurrence. */
 export async function createPunctualActivity(input: PunctualActivityInput) {
   const user = await requireUser();
   const data = punctualActivitySchema.parse(input);
-  assertCanManage(user, data.departmentId ?? null);
+  assertCanDoActivity(user, "create", data.departmentId ?? null);
   await assertTeamUsable(data.equipeId);
   const debut = parseLomeLocal(data.debut);
   const echeance = parseLomeLocal(data.echeance);
@@ -110,7 +100,7 @@ export async function addExceptionalOccurrence(input: ExceptionalOccurrenceInput
     where: { id: data.templateId },
     select: { id: true, statut: true, nature: true, departmentId: true },
   });
-  assertCanManage(user, template.departmentId);
+  assertCanDoActivity(user, "schedule", template.departmentId);
   if (template.statut !== "ACTIF") throw new Error("Le modèle doit être actif pour recevoir une occurrence.");
   if (template.nature !== "RECURRENTE") throw new Error("Une activité ponctuelle n'a qu'une seule occurrence.");
   const debut = parseLomeLocal(data.debut);

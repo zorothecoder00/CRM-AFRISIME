@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import {
   canConfigureActivities,
   canManageAllActivities,
-  canManageSomeActivities,
+  canDoActivitySomewhere,
   canReadAllActivities,
 } from "@/lib/activities/access";
 import { PunctualActivityDialog } from "@/components/activities/punctual-dialogs";
@@ -23,7 +23,7 @@ export default async function ActivitiesLayout({ children }: { children: React.R
   ];
   // Contrôle : gestionnaires, et toute personne désignée superviseur.
   const supervises =
-    canManageSomeActivities(user) ||
+    canDoActivitySomewhere(user, "validate") ||
     (await prisma.activityInstance.count({ where: { superviseurId: user.id }, take: 1 })) > 0;
   if (supervises) {
     items.push({ href: "/activites/validation", label: "Suivi et validation" });
@@ -32,6 +32,7 @@ export default async function ActivitiesLayout({ children }: { children: React.R
     items.push(
       { href: "/activites/bibliotheque", label: "Bibliothèque" },
       { href: "/activites/programmations", label: "Programmations" },
+      { href: "/activites/anomalies", label: "Anomalies" },
       { href: "/activites/rapports", label: "Rapports" }
     );
   }
@@ -40,7 +41,7 @@ export default async function ActivitiesLayout({ children }: { children: React.R
   }
 
   // Création d'une activité ponctuelle, depuis n'importe quel onglet.
-  const canCreate = canManageSomeActivities(user);
+  const canCreate = canDoActivitySomewhere(user, "create");
   const manageAll = canManageAllActivities(user);
   const [departments, users, teams] = canCreate
     ? await Promise.all([

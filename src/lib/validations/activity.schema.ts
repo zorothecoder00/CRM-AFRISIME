@@ -297,3 +297,56 @@ export const exceptionalOccurrenceSchema = z
   })
   .superRefine(refineTiming);
 export type ExceptionalOccurrenceInput = z.input<typeof exceptionalOccurrenceSchema>;
+
+// ---------- Contrôle : motifs, anomalies, réaffectation (§7, §12) ----------
+
+export const reviewMotifSchema = z
+  .object({
+    instanceId: z.string().min(1),
+    decision: z.enum(["ACCEPTE", "REFUSE", "ROUVRIR"]),
+    commentaire: optionalText,
+  })
+  .refine((d) => d.decision === "ACCEPTE" || (d.commentaire && d.commentaire.length >= 3), {
+    message: "Un commentaire est obligatoire pour refuser le motif ou rouvrir l'activité.",
+    path: ["commentaire"],
+  });
+export type ReviewMotifInput = z.input<typeof reviewMotifSchema>;
+
+export const reportAnomalySchema = z.object({
+  instanceId: z.string().min(1),
+  gravite: z.enum(["MINEURE", "MAJEURE", "CRITIQUE"]),
+  description: z.string().trim().min(10, "Décrivez l'anomalie (10 caractères minimum)."),
+});
+export type ReportAnomalyInput = z.input<typeof reportAnomalySchema>;
+
+export const treatAnomalySchema = z
+  .object({
+    anomalyId: z.string().min(1),
+    statut: z.enum(["EN_TRAITEMENT", "RESOLUE", "CLASSEE"]),
+    reponse: optionalText,
+  })
+  .refine((d) => d.statut === "EN_TRAITEMENT" || (d.reponse && d.reponse.length >= 3), {
+    message: "Indiquez la suite donnée (correction apportée ou raison du classement).",
+    path: ["reponse"],
+  });
+export type TreatAnomalyInput = z.input<typeof treatAnomalySchema>;
+
+export const reassignInstanceSchema = z
+  .object({
+    instanceId: z.string().min(1),
+    responsableId: optionalId,
+    equipeId: optionalId,
+    superviseurId: optionalId,
+    motif: z.string().trim().min(3, "Motif obligatoire."),
+  })
+  .superRefine((d, ctx) => {
+    refineAssignee(d, ctx);
+    if (d.superviseurId && d.superviseurId === d.responsableId) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Le superviseur doit être différent du responsable : on ne valide pas sa propre activité.",
+        path: ["superviseurId"],
+      });
+    }
+  });
+export type ReassignInstanceInput = z.input<typeof reassignInstanceSchema>;

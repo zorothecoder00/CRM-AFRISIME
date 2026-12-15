@@ -10,7 +10,7 @@ import { TemplateFormDialog } from "@/components/activities/template-form-dialog
 import { ImportAnnexButton } from "@/components/activities/template-status-actions";
 import {
   canManageAllActivities,
-  canManageSomeActivities,
+  canDoActivitySomewhere,
   canReadAllActivities,
 } from "@/lib/activities/access";
 import {
@@ -35,7 +35,7 @@ export default async function ActivityLibraryPage({
   if (!canReadAllActivities(user)) redirect("/activites/mes-activites");
 
   const manageAll = canManageAllActivities(user);
-  const canCreate = canManageSomeActivities(user);
+  const canCreate = canDoActivitySomewhere(user, "create");
 
   const where: Prisma.ActivityTemplateWhereInput = {
     // Les archivés n'apparaissent que si on les demande explicitement.
@@ -115,7 +115,7 @@ export default async function ActivityLibraryPage({
         </form>
         {canCreate && (
           <div className="flex flex-wrap gap-2">
-            {manageAll && <ImportAnnexButton />}
+            {manageAll && canCreate && <ImportAnnexButton />}
             <TemplateFormDialog
               departments={formDepartments}
               users={users.map((u) => ({ id: u.id, label: u.name }))}

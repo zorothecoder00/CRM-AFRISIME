@@ -42,6 +42,7 @@ const GLOSSARY: [string, string][] = [
   ["Activité ponctuelle", "Activité exceptionnelle, créée à la main avec un responsable et une échéance, qui n'a qu'une seule occurrence (réunion exceptionnelle, visite fournisseur…)."],
   ["Occurrence", "Une exécution datée d'une activité récurrente (ex. la clôture de caisse du mardi 15). Chaque occurrence a son propre statut, ses réponses et ses preuves."],
   ["Programmation", "Règle qui génère les occurrences d'un modèle : fréquence, jours, heures, responsable et superviseur."],
+  ["Anomalie", "Problème signalé sur une activité par un contrôleur ou un auditeur (écart non justifié, preuve non probante…), suivi jusqu'à sa résolution ou son classement."],
   ["Prise en charge", "Pour une activité confiée à une équipe : le membre qui la démarre en premier en devient le responsable d'exécution."],
   ["Superviseur", "Personne qui contrôle une activité récurrente soumise : elle la valide ou la renvoie en correction."],
   ["Livrable", "Produit concret attendu (rapport, formation, bâtiment…)."],
@@ -262,7 +263,7 @@ export default function GuidePage() {
             </div>
             <p className="text-sm text-muted-foreground">
               * Externe = Consultant externe, Prestataire, Invité : comptes internes à accès réduit (lecture, commentaires, messagerie). « ~ » : consultants et
-              prestataires peuvent commenter, l&apos;invité non. Le <strong>Super Admin</strong> a tous les droits. Ce tableau résume 97 droits ; le détail
+              prestataires peuvent commenter, l&apos;invité non. Le <strong>Super Admin</strong> a tous les droits. Ce tableau résume 104 droits ; le détail
               exact se règle dans Administration → Rôles &amp; permissions.
             </p>
             <Grid>
@@ -485,7 +486,7 @@ export default function GuidePage() {
                     <>Chaque étape attend une réponse : case à cocher, texte, nombre, date, choix dans une liste, oui / non ou commentaire. Enregistrez chaque étape modifiée.</>,
                     <>Les <strong>pièces justificatives</strong> se joignent à une étape ou à l&apos;activité entière (PDF, image, Word, Excel, texte).</>,
                     <>Si une étape obligatoire ou une pièce exigée manque, la soumission est refusée et <strong>la liste exacte des manques</strong> s&apos;affiche.</>,
-                    <>Activité impossible à réaliser : « Non réalisée », avec un motif obligatoire.</>,
+                    <>Activité impossible à réaliser : « Non réalisée », avec un motif obligatoire. Le superviseur examine ce motif : il l&apos;<strong>accepte</strong>, le <strong>refuse</strong> (non-réalisation non justifiée) ou <strong>rouvre</strong> l&apos;activité, qui redevient à faire.</>,
                   ]}
                 />
               </Panel>
@@ -497,6 +498,7 @@ export default function GuidePage() {
                     <>Chaque nouvelle soumission est une version : les précédentes et leurs décisions restent consultables sur la fiche.</>,
                     <>Au-delà de 24 h (réglable) sans décision, la soumission est signalée en <strong>retard de validation</strong>, suivi à part du retard d&apos;exécution.</>,
                     <><strong>Personne ne valide sa propre activité</strong>, même avec tous les droits. Sans superviseur désigné, ce sont les responsables du département qui contrôlent.</>,
+                    <>Un quatrième onglet, <strong>Motifs à examiner</strong>, liste les non-réalisations déclarées en attente de décision.</>,
                   ]}
                 />
               </Panel>
@@ -604,7 +606,8 @@ export default function GuidePage() {
                   {[
                     ["Tout le monde : exécuter ses activités", "Mes activités, Calendrier"],
                     ["Superviseur désigné : contrôler les activités qui lui sont confiées", "+ Suivi et validation"],
-                    ["Manager : consulter toutes les activités", "+ Tableau de bord, Bibliothèque, Programmations, Rapports"],
+                    ["Manager : consulter toutes les activités, signaler des anomalies", "+ Tableau de bord, Bibliothèque, Programmations, Anomalies, Rapports"],
+                    ["Contrôleur / auditeur (droit « contrôle / audit ») : tout consulter, signaler des anomalies, sans rien modifier", "+ Tableau de bord, Bibliothèque, Programmations, Anomalies, Rapports"],
                     ["Responsable, Chef de département : modèles, programmations et activités ponctuelles de son département, contrôle, exports", "Tous les onglets sauf Paramètres"],
                     ["Directeur, Directeur général : tous les départements, contrôle, exports", "Tous les onglets sauf Paramètres"],
                     ["Super Admin : paramètres (jours ouvrés, horizon, délais de rappel, de contrôle et d'escalade)", "Tous les onglets"],
@@ -617,6 +620,26 @@ export default function GuidePage() {
                 </tbody>
               </table>
             </div>
+            <Grid>
+              <Panel title="Contrôle et audit : les anomalies">
+                <Bullets
+                  items={[
+                    <>Un <strong>contrôleur ou auditeur</strong> (et toute personne qui consulte toutes les activités) peut ouvrir n&apos;importe quelle occurrence, ses réponses, ses preuves et son historique, et cliquer <strong>« Signaler une anomalie »</strong> : gravité (mineure, majeure, critique) et description. Il ne peut <strong>rien modifier</strong>.</>,
+                    <>Le superviseur, les responsables du département et le responsable de l&apos;activité sont prévenus. Le superviseur ou un responsable la prend en traitement, puis la clôture (<strong>résolue</strong> ou <strong>classée sans suite</strong>) avec une réponse ; la personne qui l&apos;a signalée est prévenue.</>,
+                    <>L&apos;onglet <strong>Anomalies</strong> liste celles à traiter et celles clôturées.</>,
+                  ]}
+                />
+              </Panel>
+              <Panel title="Droits par action">
+                <p className="text-sm">
+                  Dans Administration → Rôles &amp; permissions, chaque action se règle séparément : <strong>créer</strong>, <strong>modifier</strong>,{" "}
+                  <strong>programmer</strong>, <strong>affecter</strong> (réaffecter une occurrence à une autre personne ou équipe, avec un motif),{" "}
+                  <strong>valider</strong>, <strong>annuler</strong>, <strong>exporter</strong>. Chaque action s&apos;applique dans un <strong>périmètre</strong> :
+                  son département ou tous les départements. Le superviseur désigné d&apos;une activité peut toujours la contrôler. Le paramétrage technique ne
+                  donne aucun de ces droits.
+                </p>
+              </Panel>
+            </Grid>
             <Note title="Les preuves restent dans l'application" tone="info">
               Une pièce justificative s&apos;ouvre et se lit dans l&apos;application, pour toute personne qui voit l&apos;activité. Le <strong>téléchargement</strong> est réservé à
               celui qui l&apos;a déposée, au superviseur et aux responsables du département.

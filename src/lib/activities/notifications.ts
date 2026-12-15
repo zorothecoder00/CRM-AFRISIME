@@ -146,8 +146,12 @@ export function notifyScheduleAssigned(scheduleId: string) {
   });
 }
 
-/** Activité ponctuelle ou occurrence exceptionnelle attribuée (créée à la main). */
-export function notifyInstanceAssigned(instanceId: string) {
+/**
+ * Activité ponctuelle, occurrence exceptionnelle ou réaffectation : prévient
+ * la personne ou l'équipe désormais en charge. `key` distingue une
+ * réaffectation d'une attribution initiale (sinon l'alerte serait dédupliquée).
+ */
+export function notifyInstanceAssigned(instanceId: string, key?: string) {
   return safely("attribution ponctuelle", async () => {
     const i = await prisma.activityInstance.findUnique({
       where: { id: instanceId },
@@ -165,10 +169,10 @@ export function notifyInstanceAssigned(instanceId: string) {
     return send({
       userIds: await assignees(i),
       type: "ACTIVITE_ATTRIBUEE",
-      titre: `Activité ponctuelle ${i.equipe ? `confiée à l'équipe ${i.equipe.nom}` : "attribuée"} : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
+      titre: `${key ? "Activité réaffectée" : "Activité ponctuelle"} ${i.equipe && !i.responsableId ? `à l'équipe ${i.equipe.nom}` : "à vous"} : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
       lien: occurrenceLink(i.id),
-      entityType: "ActivityInstance",
-      entityId: i.id,
+      entityType: key ? "ActivityReassignment" : "ActivityInstance",
+      entityId: key ? `${i.id}:${key}` : i.id,
     });
   });
 }
@@ -488,4 +492,96 @@ export async function runWeeklyActivityDigest(weekKey: string, now: Date = new D
     });
   }
   return sent;
+}
+
+// ---------- Contrôle : motifs de non-réalisation, anomalies ----------
+
+/** Motif de non-réalisation à examiner : au superviseur (sinon responsables du département). */
+export function notifyMotifDeclared(instanceId: string) {
+  return safely("motif déclaré", async () => {
+    const i = await prisma.activityInstance.findUniqueOrThrow({
+      where: { id: instanceId },
+      select: {
+        responsableId: true,
+        superviseurId: true,
+        responsable: { select: { name: true } },
+        equipe: { select: { nom: true } },
+        template: { select: { intitule: true, departmentId: true } },
+      },
+    });
+    return send({
+      userIds: await controllers({ ...i, departmentId: i.template.departmentId }),
+      type: "ACTIVITE_NON_REALISEE",
+      titre: `Motif de non-réalisation à examiner : ${i.template.intitule} (${assigneeLabel(i)})`,
+      lien: occurrenceLink(instanceId),
+      entityType: "ActivityMotif",
+      entityId: instanceId,
+    });
+  });
+}
+
+export function notifyMotifDecision(instanceId: string, decision: "ACCEPTE" | "REFUSE" | "ROUVRIR", key: string) {
+  return safely("décision sur motif", async () => {
+    const i = await prisma.activityInstance.findUniqueOrThrow({
+      where: { id: instanceId },
+      select: { responsableId: true, equipeId: true, template: { select: { intitule: true } } },
+    });
+    const verdict = decision === "ACCEPTE" ? "motif accepté" : decision === "REFUSE" ? "motif refusé" : "activité rouverte, à réaliser";
+    return send({
+      userIds: await assignees(i),
+      type: "ACTIVITE_NON_REALISEE",
+      titre: `${i.template.intitule} : ${verdict}`,
+      lien: occurrenceLink(instanceId),
+      entityType: "ActivityMotifDecision",
+      entityId: `${instanceId}:${key}`,
+    });
+  });
+}
+
+/** Anomalie signalée : aux contrôleurs de l'occurrence et à son responsable. */
+export function notifyAnomalyReported(anomalyId: string) {
+  return safely("anomalie signalée", async () => {
+    const a = await prisma.activityAnomaly.findUniqueOrThrow({
+      where: { id: anomalyId },
+      select: {
+        gravite: true,
+        signaleParId: true,
+        signalePar: { select: { name: true } },
+        instance: {
+          select: { id: true, responsableId: true, equipeId: true, superviseurId: true, template: { select: { intitule: true, departmentId: true } } },
+        },
+      },
+    });
+    const i = a.instance;
+    const recipients = [...(await controllers({ ...i, departmentId: i.template.departmentId })), ...(await assignees(i))].filter(
+      (id) => id !== a.signaleParId
+    );
+    const gravite = a.gravite === "CRITIQUE" ? "critique" : a.gravite === "MAJEURE" ? "majeure" : "mineure";
+    return send({
+      userIds: recipients,
+      type: "ACTIVITE_ANOMALIE",
+      titre: `Anomalie ${gravite} signalée par ${a.signalePar.name} : ${i.template.intitule}`,
+      lien: occurrenceLink(i.id),
+      entityType: "ActivityAnomaly",
+      entityId: anomalyId,
+    });
+  });
+}
+
+/** Anomalie résolue ou classée : à la personne qui l'a signalée. */
+export function notifyAnomalyClosed(anomalyId: string) {
+  return safely("anomalie traitée", async () => {
+    const a = await prisma.activityAnomaly.findUniqueOrThrow({
+      where: { id: anomalyId },
+      select: { statut: true, signaleParId: true, instance: { select: { id: true, template: { select: { intitule: true } } } } },
+    });
+    return send({
+      userIds: [a.signaleParId],
+      type: "ACTIVITE_ANOMALIE",
+      titre: `Anomalie ${a.statut === "RESOLUE" ? "résolue" : "classée sans suite"} : ${a.instance.template.intitule}`,
+      lien: occurrenceLink(a.instance.id),
+      entityType: "ActivityAnomalyClosed",
+      entityId: anomalyId,
+    });
+  });
 }

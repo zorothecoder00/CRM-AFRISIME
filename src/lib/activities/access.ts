@@ -1,24 +1,50 @@
 import { PERMISSIONS } from "@/lib/permissions";
 import type { Prisma } from "@/generated/prisma/client";
 
-// Droits du module Activités récurrentes, par action ET par périmètre :
-// - ACTIVITY_MANAGE_ALL : tous les départements (y compris modèles sans département) ;
-// - ACTIVITY_MANAGE : uniquement les modèles de son propre département ;
-// - ACTIVITY_READ : consultation globale ;
-// - sans permission : uniquement ses propres occurrences (« Mes activités »).
+// Droits du module Activités récurrentes (cahier des charges §12), par ACTION
+// et par PÉRIMÈTRE :
+// - périmètre : ACTIVITY_MANAGE_ALL (tous les départements, y compris les
+//   activités sans département) ou ACTIVITY_MANAGE (son propre département) ;
+// - actions : ACTIVITY_CREATE, _UPDATE, _SCHEDULE, _ASSIGN, _VALIDATE, _CANCEL
+//   (une action n'est permise que dans son périmètre), ACTIVITY_EXPORT ;
+// - consultation : ACTIVITY_READ (tout lire), ACTIVITY_AUDIT (tout lire et
+//   signaler des anomalies, sans rien modifier) ;
+// - sans permission : ses propres occurrences (« Mes activités ») ;
+// - le superviseur désigné d'une activité peut toujours la contrôler ;
+// - ACTIVITY_SETTINGS (paramétrage technique) ne donne aucun droit métier.
 
 export type ActivityUser = { id: string; permissions: string[]; departmentId: string | null };
+
+export type ActivityAction = "create" | "update" | "schedule" | "assign" | "validate" | "cancel";
+
+const ACTION_PERMISSION: Record<ActivityAction, string> = {
+  create: PERMISSIONS.ACTIVITY_CREATE,
+  update: PERMISSIONS.ACTIVITY_UPDATE,
+  schedule: PERMISSIONS.ACTIVITY_SCHEDULE,
+  assign: PERMISSIONS.ACTIVITY_ASSIGN,
+  validate: PERMISSIONS.ACTIVITY_VALIDATE,
+  cancel: PERMISSIONS.ACTIVITY_CANCEL,
+};
+
+export const ACTION_LABELS: Record<ActivityAction, string> = {
+  create: "créer",
+  update: "modifier",
+  schedule: "programmer",
+  assign: "affecter",
+  validate: "valider",
+  cancel: "annuler",
+};
 
 export function canManageAllActivities(user: ActivityUser): boolean {
   return user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE_ALL);
 }
 
-/** Peut créer/modifier/programmer des modèles d'au moins un périmètre. */
+/** A un périmètre d'action (tous les départements, ou le sien). */
 export function canManageSomeActivities(user: ActivityUser): boolean {
   return canManageAllActivities(user) || (user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && !!user.departmentId);
 }
 
-/** Peut gérer un modèle (et ses programmations) rattaché à ce département. */
+/** Ce département est-il dans le périmètre de l'utilisateur ? */
 export function canManageActivityDepartment(user: ActivityUser, departmentId: string | null): boolean {
   if (canManageAllActivities(user)) return true;
   return (
@@ -28,8 +54,38 @@ export function canManageActivityDepartment(user: ActivityUser, departmentId: st
   );
 }
 
+/** Action permise sur une activité de ce département (droit d'action ET périmètre). */
+export function canDoActivity(user: ActivityUser, action: ActivityAction, departmentId: string | null): boolean {
+  return user.permissions.includes(ACTION_PERMISSION[action]) && canManageActivityDepartment(user, departmentId);
+}
+
+/** Action permise dans au moins un périmètre (pour afficher un bouton). */
+export function canDoActivitySomewhere(user: ActivityUser, action: ActivityAction): boolean {
+  return user.permissions.includes(ACTION_PERMISSION[action]) && canManageSomeActivities(user);
+}
+
+/** Message d'erreur explicite quand l'action est refusée. */
+export function activityDeniedMessage(user: ActivityUser, action: ActivityAction, departmentId: string | null): string {
+  if (!user.permissions.includes(ACTION_PERMISSION[action])) {
+    return `Vous n'avez pas le droit de ${ACTION_LABELS[action]} des activités.`;
+  }
+  return departmentId
+    ? `Vous ne pouvez ${ACTION_LABELS[action]} que les activités de votre département.`
+    : `Seuls les gestionnaires de tous les départements peuvent ${ACTION_LABELS[action]} une activité sans département.`;
+}
+
+export function assertCanDoActivity(user: ActivityUser, action: ActivityAction, departmentId: string | null) {
+  if (!canDoActivity(user, action, departmentId)) throw new Error(activityDeniedMessage(user, action, departmentId));
+}
+
+export function canAuditActivities(user: ActivityUser): boolean {
+  return user.permissions.includes(PERMISSIONS.ACTIVITY_AUDIT);
+}
+
 export function canReadAllActivities(user: ActivityUser): boolean {
-  return user.permissions.includes(PERMISSIONS.ACTIVITY_READ) || canManageSomeActivities(user);
+  return (
+    user.permissions.includes(PERMISSIONS.ACTIVITY_READ) || canAuditActivities(user) || canManageSomeActivities(user)
+  );
 }
 
 export function canConfigureActivities(user: ActivityUser): boolean {
@@ -42,7 +98,9 @@ export function canConfigureActivities(user: ActivityUser): boolean {
  * gestionnaire limité à son département.
  */
 export function visibleInstancesWhere(user: ActivityUser): Prisma.ActivityInstanceWhereInput {
-  if (user.permissions.includes(PERMISSIONS.ACTIVITY_READ) || canManageAllActivities(user)) return {};
+  if (user.permissions.includes(PERMISSIONS.ACTIVITY_READ) || canAuditActivities(user) || canManageAllActivities(user)) {
+    return {};
+  }
   const or: Prisma.ActivityInstanceWhereInput[] = [
     { responsableId: user.id },
     { superviseurId: user.id },
@@ -107,25 +165,42 @@ export function assigneeLabel(instance: {
  */
 export function canDecideInstance(user: ActivityUser, instance: InstanceAccess): boolean {
   if (instance.responsableId === user.id) return false;
-  return instance.superviseurId === user.id || canManageActivityDepartment(user, instance.departmentId);
+  return instance.superviseurId === user.id || canDoActivity(user, "validate", instance.departmentId);
 }
 
-/** Annuler une occurrence : gestionnaire du département. */
+/** Annuler une occurrence : droit « annuler » dans le périmètre. */
 export function canCancelInstance(user: ActivityUser, instance: InstanceAccess): boolean {
-  return canManageActivityDepartment(user, instance.departmentId);
+  return canDoActivity(user, "cancel", instance.departmentId);
 }
 
-/** Déclarer « non réalisée » : le responsable ou un gestionnaire du département. */
+/** Déclarer « non réalisée » : le responsable, ou le droit « annuler » dans le périmètre. */
 export function canDeclareNotRealized(user: ActivityUser, instance: InstanceAccess): boolean {
-  return canExecuteInstance(user, instance) || canManageActivityDepartment(user, instance.departmentId);
+  return canExecuteInstance(user, instance) || canCancelInstance(user, instance);
+}
+
+/** Réaffecter une occurrence (personne, équipe, superviseur) : droit « affecter ». */
+export function canReassignInstance(user: ActivityUser, instance: InstanceAccess): boolean {
+  return canDoActivity(user, "assign", instance.departmentId);
+}
+
+/** Signaler une anomalie : contrôleur/auditeur, ou toute personne qui consulte toutes les activités. */
+export function canReportAnomaly(user: ActivityUser): boolean {
+  return canReadAllActivities(user);
+}
+
+/** Traiter une anomalie ou examiner un motif : mêmes personnes que le contrôle. */
+export function canReviewInstance(user: ActivityUser, instance: InstanceAccess): boolean {
+  return instance.superviseurId === user.id || canDoActivity(user, "validate", instance.departmentId);
 }
 
 /** Occurrences qu'un utilisateur peut contrôler (superviseur désigné ou périmètre géré), hors les siennes. */
 export function decidableInstancesWhere(user: ActivityUser): Prisma.ActivityInstanceWhereInput {
   const or: Prisma.ActivityInstanceWhereInput[] = [{ superviseurId: user.id }];
-  if (canManageAllActivities(user)) or.push({});
-  else if (user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && user.departmentId) {
-    or.push({ template: { departmentId: user.departmentId } });
+  if (user.permissions.includes(PERMISSIONS.ACTIVITY_VALIDATE)) {
+    if (canManageAllActivities(user)) or.push({});
+    else if (user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && user.departmentId) {
+      or.push({ template: { departmentId: user.departmentId } });
+    }
   }
   // « Différent de moi » doit inclure les occurrences sans responsable : en
   // SQL, NOT (responsableId = x) écarte les valeurs NULL.

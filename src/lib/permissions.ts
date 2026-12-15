@@ -117,6 +117,19 @@ export const PERMISSIONS = {
   ACTIVITY_SETTINGS: "activity.settings",
   // Phase 4 — exporter tableaux de bord et rapports (PDF, Excel).
   ACTIVITY_EXPORT: "activity.export",
+  // Droits par action (cahier des charges §12). Chaque action exige AUSSI un
+  // perimetre : ACTIVITY_MANAGE (son departement) ou ACTIVITY_MANAGE_ALL
+  // (tous les departements). Le superviseur designe d'une activite peut
+  // toujours la controler, sans ACTIVITY_VALIDATE.
+  ACTIVITY_CREATE: "activity.create",
+  ACTIVITY_UPDATE: "activity.update",
+  ACTIVITY_SCHEDULE: "activity.schedule",
+  ACTIVITY_ASSIGN: "activity.assign",
+  ACTIVITY_VALIDATE: "activity.validate",
+  ACTIVITY_CANCEL: "activity.cancel",
+  // Controleur / auditeur : consulter toutes les occurrences, resultats,
+  // justificatifs et journaux, signaler des anomalies — sans rien modifier.
+  ACTIVITY_AUDIT: "activity.audit",
 
   RISK_READ: "risk.read",
   RISK_MANAGE: "risk.manage",
@@ -264,8 +277,15 @@ export const PERMISSION_CATALOG: {
   { key: PERMISSIONS.PROCESS_MANAGE, label: "Créer et gérer les processus, étapes et exécutions", category: "Processus" },
 
   { key: PERMISSIONS.ACTIVITY_READ, label: "Consulter toutes les activités récurrentes (calendrier, programmations, bibliothèque)", category: "Activités récurrentes" },
-  { key: PERMISSIONS.ACTIVITY_MANAGE, label: "Créer et programmer les activités récurrentes de son département", category: "Activités récurrentes" },
-  { key: PERMISSIONS.ACTIVITY_MANAGE_ALL, label: "Créer et programmer les activités récurrentes de tous les départements", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_MANAGE, label: "Périmètre : agir sur les activités de son département (avec les droits d'action ci-dessous)", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_MANAGE_ALL, label: "Périmètre : agir sur les activités de tous les départements (avec les droits d'action ci-dessous)", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_CREATE, label: "Créer des modèles d'activité et des activités ponctuelles", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_UPDATE, label: "Modifier les modèles, leur checklist et leur statut (activer, suspendre, archiver)", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_SCHEDULE, label: "Programmer, modifier et suspendre les programmations ; ajouter une occurrence exceptionnelle", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_ASSIGN, label: "Affecter ou réaffecter une occurrence à une personne ou une équipe", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_VALIDATE, label: "Valider, demander une correction, examiner les motifs de non-réalisation et traiter les anomalies", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_CANCEL, label: "Annuler une occurrence ou la déclarer non réalisée", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_AUDIT, label: "Contrôle / audit : tout consulter et signaler des anomalies, sans rien modifier", category: "Activités récurrentes" },
   { key: PERMISSIONS.ACTIVITY_SETTINGS, label: "Paramétrer le module Activités récurrentes (jours ouvrés, horizon, moteur)", category: "Activités récurrentes" },
   { key: PERMISSIONS.ACTIVITY_EXPORT, label: "Exporter les tableaux de bord et rapports des activités récurrentes (PDF, Excel)", category: "Activités récurrentes" },
 
@@ -309,6 +329,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   SUPER_ADMIN: ALL_PERMISSIONS,
 
   DIRECTEUR_GENERAL: [
+    PERMISSIONS.ACTIVITY_AUDIT,
+    PERMISSIONS.ACTIVITY_CREATE,
+    PERMISSIONS.ACTIVITY_UPDATE,
+    PERMISSIONS.ACTIVITY_SCHEDULE,
+    PERMISSIONS.ACTIVITY_ASSIGN,
+    PERMISSIONS.ACTIVITY_VALIDATE,
+    PERMISSIONS.ACTIVITY_CANCEL,
     PERMISSIONS.ACTIVITY_EXPORT,
     PERMISSIONS.ACTIVITY_READ,
     PERMISSIONS.ACTIVITY_MANAGE,
@@ -403,6 +430,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   ],
 
   DIRECTEUR: [
+    PERMISSIONS.ACTIVITY_AUDIT,
+    PERMISSIONS.ACTIVITY_CREATE,
+    PERMISSIONS.ACTIVITY_UPDATE,
+    PERMISSIONS.ACTIVITY_SCHEDULE,
+    PERMISSIONS.ACTIVITY_ASSIGN,
+    PERMISSIONS.ACTIVITY_VALIDATE,
+    PERMISSIONS.ACTIVITY_CANCEL,
     PERMISSIONS.ACTIVITY_EXPORT,
     PERMISSIONS.ACTIVITY_READ,
     PERMISSIONS.ACTIVITY_MANAGE,
@@ -486,6 +520,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   ],
 
   CHEF_DEPARTEMENT: [
+    PERMISSIONS.ACTIVITY_CREATE,
+    PERMISSIONS.ACTIVITY_UPDATE,
+    PERMISSIONS.ACTIVITY_SCHEDULE,
+    PERMISSIONS.ACTIVITY_ASSIGN,
+    PERMISSIONS.ACTIVITY_VALIDATE,
+    PERMISSIONS.ACTIVITY_CANCEL,
     PERMISSIONS.ACTIVITY_EXPORT,
     PERMISSIONS.ACTIVITY_READ,
     PERMISSIONS.ACTIVITY_MANAGE,
@@ -639,6 +679,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   ],
 
   RESPONSABLE: [
+    PERMISSIONS.ACTIVITY_CREATE,
+    PERMISSIONS.ACTIVITY_UPDATE,
+    PERMISSIONS.ACTIVITY_SCHEDULE,
+    PERMISSIONS.ACTIVITY_ASSIGN,
+    PERMISSIONS.ACTIVITY_VALIDATE,
+    PERMISSIONS.ACTIVITY_CANCEL,
     PERMISSIONS.ACTIVITY_EXPORT,
     PERMISSIONS.ACTIVITY_READ,
     PERMISSIONS.ACTIVITY_MANAGE,

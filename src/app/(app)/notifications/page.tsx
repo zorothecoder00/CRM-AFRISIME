@@ -46,6 +46,8 @@ const TYPE_LABELS: Record<string, string> = {
   ACTIVITE_VALIDEE: "Activité validée",
   ACTIVITE_ESCALADE: "Retard persistant",
   ACTIVITE_SYNTHESE: "Synthèse des activités",
+  ACTIVITE_ANOMALIE: "Anomalie sur une activité",
+  ACTIVITE_NON_REALISEE: "Activité non réalisée",
 };
 
 export default async function NotificationsPage() {

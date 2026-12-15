@@ -22,12 +22,12 @@ import {
   canDecideInstance,
   canDeclareNotRealized,
   canExecuteInstance,
-  canManageActivityDepartment,
+  assertCanDoActivity,
   type ActivityUser,
 } from "@/lib/activities/access";
 import { invalidValue, isAllowedAttachmentMime, missingForSubmission } from "@/lib/activities/execution";
 import { isStoredFileUrl } from "@/lib/document-access";
-import { notifyDecision, notifySubmitted } from "@/lib/activities/notifications";
+import { notifyDecision, notifyMotifDeclared, notifySubmitted } from "@/lib/activities/notifications";
 
 // Module « Activités récurrentes » — Phase 2 : checklist des modèles,
 // exécution (démarrage, réponses, preuves, soumission) et contrôle
@@ -85,9 +85,7 @@ async function assertCanManageTemplate(user: ActivityUser, templateId: string) {
     where: { id: templateId },
     select: { departmentId: true, statut: true },
   });
-  if (!canManageActivityDepartment(user, template.departmentId)) {
-    throw new Error("Vous ne pouvez gérer que les activités de votre département.");
-  }
+  assertCanDoActivity(user, "update", template.departmentId);
   if (template.statut === "ARCHIVE") throw new Error("Un modèle archivé ne peut plus être modifié.");
 }
 
@@ -458,6 +456,12 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
   revalidateInstance(instance.id);
 }
 
+/**
+ * Déclarer une occurrence non réalisée (motif obligatoire). Déclarée par le
+ * responsable (ou un membre de l'équipe, qui en devient responsable), le
+ * motif part en examen auprès du superviseur ; déclarée par un responsable du
+ * département (droit « annuler »), il est accepté d'office.
+ */
 export async function declareActivityNotRealized(input: { instanceId: string; motif: string }) {
   const user = await requireUser();
   const data = instanceMotifSchema.parse(input);
@@ -466,17 +470,29 @@ export async function declareActivityNotRealized(input: { instanceId: string; mo
   if (!["PLANIFIEE", "EN_COURS", "A_CORRIGER"].includes(instance.statut)) {
     throw new Error("Seule une activité non soumise peut être déclarée non réalisée.");
   }
-  await prisma.activityInstance.update({
-    where: { id: instance.id },
-    data: { statut: "NON_REALISEE", motifNonRealisation: data.motif, clotureLe: new Date() },
+  const byExecutor = canExecuteInstance(user, instance.access);
+  const now = new Date();
+  const { count } = await prisma.activityInstance.updateMany({
+    where: { id: instance.id, statut: { in: ["PLANIFIEE", "EN_COURS", "A_CORRIGER"] } },
+    data: {
+      statut: "NON_REALISEE",
+      motifNonRealisation: data.motif,
+      clotureLe: now,
+      ...(byExecutor && instance.responsableId === null ? { responsableId: user.id } : {}),
+      ...(byExecutor
+        ? { motifStatut: "EN_ATTENTE", motifDecisionParId: null, motifDecisionLe: null, motifDecisionCommentaire: null }
+        : { motifStatut: "ACCEPTE", motifDecisionParId: user.id, motifDecisionLe: now, motifDecisionCommentaire: "Déclarée par un responsable." }),
+    },
   });
+  if (count === 0) throw new Error("Cette activité vient d'être modifiée, rechargez la page.");
   await logAudit({
     userId: user.id,
     action: "activity_instance.not_realized",
     entityType: "ActivityInstance",
     entityId: instance.id,
-    changes: { motif: data.motif },
+    changes: { motif: data.motif, examen: byExecutor ? "en attente" : "accepté d'office" },
   });
+  if (byExecutor) await notifyMotifDeclared(instance.id);
   revalidateInstance(instance.id);
 }
 

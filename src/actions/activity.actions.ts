@@ -19,7 +19,8 @@ import {
 } from "@/lib/validations/activity.schema";
 import {
   canConfigureActivities,
-  canManageActivityDepartment,
+  assertCanDoActivity,
+  canDoActivitySomewhere,
   canManageAllActivities,
   nextActivityCode,
   type ActivityUser,
@@ -43,16 +44,6 @@ async function requireUser(): Promise<ActivityUser> {
   return { id: session.user.id, permissions: session.user.permissions, departmentId: session.user.departmentId };
 }
 
-function assertCanManage(user: ActivityUser, departmentId: string | null) {
-  if (!canManageActivityDepartment(user, departmentId)) {
-    throw new Error(
-      departmentId
-        ? "Vous ne pouvez gérer que les activités de votre département."
-        : "Seuls les gestionnaires de tous les départements peuvent gérer une activité sans département."
-    );
-  }
-}
-
 function revalidateModule() {
   revalidatePath("/activites", "layout");
 }
@@ -62,7 +53,7 @@ function revalidateModule() {
 export async function createActivityTemplate(input: ActivityTemplateInput) {
   const user = await requireUser();
   const data = activityTemplateSchema.parse(input);
-  assertCanManage(user, data.departmentId ?? null);
+  assertCanDoActivity(user, "create", data.departmentId ?? null);
 
   const template = await prisma.$transaction(async (tx) => {
     const code = await nextActivityCode(tx);
@@ -100,8 +91,8 @@ export async function updateActivityTemplate(templateId: string, input: Activity
   const user = await requireUser();
   const data = activityTemplateSchema.parse(input);
   const existing = await prisma.activityTemplate.findUniqueOrThrow({ where: { id: templateId } });
-  assertCanManage(user, existing.departmentId);
-  assertCanManage(user, data.departmentId ?? null);
+  assertCanDoActivity(user, "update", existing.departmentId);
+  assertCanDoActivity(user, "update", data.departmentId ?? null);
   if (existing.statut === "ARCHIVE") throw new Error("Un modèle archivé ne peut plus être modifié.");
 
   await prisma.activityTemplate.update({
@@ -147,7 +138,7 @@ export async function setActivityTemplateStatut(input: { templateId: string; sta
     where: { id: data.templateId },
     select: { id: true, statut: true, departmentId: true, schedules: { select: { id: true } } },
   });
-  assertCanManage(user, existing.departmentId);
+  assertCanDoActivity(user, "update", existing.departmentId);
   if (existing.statut === "ARCHIVE" && data.statut !== "ARCHIVE") {
     throw new Error("Un modèle archivé ne peut pas être réactivé : dupliquez-le plutôt.");
   }
@@ -186,8 +177,9 @@ export async function setActivityTemplateStatut(input: { templateId: string; sta
 /** Importe en brouillon les activités de l'annexe A qui n'existent pas encore (par intitulé). */
 export async function importAnnexActivityTemplates() {
   const user = await requireUser();
-  if (!canManageAllActivities(user)) {
-    throw new Error("Réservé aux gestionnaires de tous les départements.");
+  // Modèles sans département : périmètre « tous les départements » et droit « créer ».
+  if (!canManageAllActivities(user) || !canDoActivitySomewhere(user, "create")) {
+    throw new Error("Réservé aux gestionnaires de tous les départements ayant le droit de créer des activités.");
   }
 
   const existing = new Set(
@@ -259,7 +251,7 @@ export async function createActivitySchedule(input: CreateActivityScheduleInput)
     where: { id: data.templateId },
     select: { id: true, statut: true, departmentId: true },
   });
-  assertCanManage(user, template.departmentId);
+  assertCanDoActivity(user, "schedule", template.departmentId);
   if (template.statut === "ARCHIVE") throw new Error("Impossible de programmer un modèle archivé.");
 
   const schedule = await prisma.activitySchedule.create({
@@ -291,7 +283,7 @@ export async function updateActivitySchedule(input: UpdateActivityScheduleInput)
     where: { id: data.scheduleId },
     include: { template: { select: { departmentId: true, statut: true } } },
   });
-  assertCanManage(user, existing.template.departmentId);
+  assertCanDoActivity(user, "schedule", existing.template.departmentId);
 
   const next = scheduleData({ ...data, templateId: existing.templateId });
   let annulees = 0;
@@ -341,7 +333,7 @@ export async function setActivityScheduleActif(input: { scheduleId: string; acti
     where: { id: data.scheduleId },
     include: { template: { select: { departmentId: true, statut: true } } },
   });
-  assertCanManage(user, existing.template.departmentId);
+  assertCanDoActivity(user, "schedule", existing.template.departmentId);
   if (existing.actif === data.actif) return { annulees: 0, creees: 0 };
 
   let annulees = 0;

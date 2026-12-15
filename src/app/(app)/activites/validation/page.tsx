@@ -15,6 +15,7 @@ import { formatLomeDateTime } from "@/lib/activities/time";
 const TABS = [
   { key: "a-controler", label: "À contrôler" },
   { key: "en-correction", label: "Renvoyées en correction" },
+  { key: "motifs", label: "Motifs à examiner" },
   { key: "validees", label: "Validées (30 jours)" },
 ] as const;
 
@@ -33,7 +34,7 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
     equipe: { select: { nom: true } },
   } as const;
 
-  const [settings, aControler, enCorrection, validees] = await Promise.all([
+  const [settings, aControler, enCorrection, validees, motifs] = await Promise.all([
     getActivitySettings(),
     prisma.activityInstance.findMany({
       where: { AND: [scope, { statut: "SOUMISE" }] },
@@ -53,8 +54,20 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
       orderBy: { clotureLe: "desc" },
       take: 200,
     }),
+    // Non-réalisations déclarées par le responsable, motif à accepter ou refuser.
+    prisma.activityInstance.findMany({
+      where: { AND: [scope, { statut: "NON_REALISEE", motifStatut: "EN_ATTENTE" }] },
+      include,
+      orderBy: { clotureLe: "asc" },
+      take: 200,
+    }),
   ]);
-  const counts = { "a-controler": aControler.length, "en-correction": enCorrection.length, validees: validees.length };
+  const counts = {
+    "a-controler": aControler.length,
+    "en-correction": enCorrection.length,
+    motifs: motifs.length,
+    validees: validees.length,
+  };
   const late = aControler.filter((i) => isValidationLate(i, settings.delaiValidationHeures, now));
 
   return (
@@ -121,6 +134,26 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
       {tab.key === "en-correction" && (
         <InstanceList instances={enCorrection} showResponsable now={now} emptyLabel="Aucune activité en correction." />
       )}
+      {tab.key === "motifs" &&
+        (motifs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Aucun motif de non-réalisation à examiner.</p>
+        ) : (
+          <ul className="divide-y rounded-md border">
+            {motifs.map((i) => (
+              <li key={i.id}>
+                <Link href={`/activites/occurrences/${i.id}`} className="block px-3 py-2.5 hover:bg-muted/50">
+                  <p className="truncate text-sm font-medium">
+                    <span className="mr-2 font-mono text-xs text-muted-foreground">{i.template.code}</span>
+                    {i.template.intitule}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {assigneeLabel(i)} · échéance {formatLomeDateTime(i.echeanceLe)} · motif : {i.motifNonRealisation}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ))}
       {tab.key === "validees" && (
         <InstanceList instances={validees} showResponsable now={now} emptyLabel="Aucune validation sur les 30 derniers jours." />
       )}

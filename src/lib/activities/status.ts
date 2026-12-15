@@ -106,6 +106,15 @@ export const CATEGORIE_LABELS: Record<string, string> = {
   DIRECTION: "Direction",
 };
 
+export const GRAVITE_LABELS: Record<string, string> = { MINEURE: "Mineure", MAJEURE: "Majeure", CRITIQUE: "Critique" };
+
+export const ANOMALY_STATUT_LABELS: Record<string, string> = {
+  OUVERTE: "Ouverte",
+  EN_TRAITEMENT: "En traitement",
+  RESOLUE: "Résolue",
+  CLASSEE: "Classée sans suite",
+};
+
 export const NATURE_LABELS: Record<string, string> = {
   RECURRENTE: "Récurrente",
   PONCTUELLE: "Ponctuelle",

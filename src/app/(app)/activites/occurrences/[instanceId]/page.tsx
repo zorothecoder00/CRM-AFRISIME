@@ -11,9 +11,20 @@ import {
   canDeclareNotRealized,
   canExecuteInstance,
   canReadAllActivities,
+  canReassignInstance,
+  canReportAnomaly,
+  canReviewInstance,
   isValidationLate,
   visibleInstancesWhere,
 } from "@/lib/activities/access";
+import { ANOMALY_STATUT_LABELS, GRAVITE_LABELS } from "@/lib/activities/status";
+import {
+  MotifReviewPanel,
+  ReassignDialog,
+  ReportAnomalyDialog,
+  TreatAnomalyActions,
+} from "@/components/activities/control-dialogs";
+import { teamOptions } from "@/lib/activities/teams";
 import {
   CATEGORIE_LABELS,
   DISPLAY_STATUS_LABELS,
@@ -39,6 +50,14 @@ const JOURNAL_LABELS: Record<string, string> = {
   "activity_instance.exceptional_created": "a ajouté cette occurrence exceptionnelle",
   "activity_instance.started": "a démarré l'activité",
   "activity_instance.claimed": "a pris en charge et démarré l'activité",
+  "activity_instance.reassigned": "a réaffecté l'activité",
+  "activity_instance.motif_accepted": "a accepté le motif de non-réalisation",
+  "activity_instance.motif_refused": "a refusé le motif de non-réalisation",
+  "activity_instance.reopened": "a rouvert l'activité",
+  "activity_instance.anomaly_reported": "a signalé une anomalie",
+  "activity_instance.anomaly_in_progress": "a pris une anomalie en traitement",
+  "activity_instance.anomaly_resolved": "a résolu une anomalie",
+  "activity_instance.anomaly_dismissed": "a classé une anomalie sans suite",
   "activity_instance.submitted": "a soumis l'activité",
   "activity_instance.validated": "a validé l'activité",
   "activity_instance.correction_requested": "a demandé une correction",
@@ -84,6 +103,11 @@ export default async function ActivityInstancePage({ params }: { params: Promise
         include: { uploadedBy: { select: { name: true } } },
         orderBy: { createdAt: "asc" },
       },
+      motifDecisionPar: { select: { name: true } },
+      anomalies: {
+        orderBy: { createdAt: "desc" },
+        include: { signalePar: { select: { name: true } }, traitePar: { select: { name: true } } },
+      },
       submissions: {
         orderBy: { version: "desc" },
         include: {
@@ -122,6 +146,18 @@ export default async function ActivityInstancePage({ params }: { params: Promise
     isTeamMember,
   };
   const status = displayStatus(instance, now);
+  const canReview = canReviewInstance(user, access) && instance.responsableId !== user.id;
+  const canReviewMotif = canReview && instance.statut === "NON_REALISEE" && instance.motifStatut === "EN_ATTENTE";
+  const canReassign =
+    ["PLANIFIEE", "EN_COURS", "A_CORRIGER"].includes(instance.statut) && canReassignInstance(user, access);
+  const [reassignUsers, reassignTeams] = canReassign
+    ? await Promise.all([
+        prisma.user
+          .findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })
+          .then((us) => us.map((u) => ({ id: u.id, label: u.name }))),
+        teamOptions(),
+      ])
+    : [[], []];
   const isExecutor = canExecuteInstance(user, access);
   const editable = isExecutor && (instance.statut === "EN_COURS" || instance.statut === "A_CORRIGER");
   const canStart = isExecutor && instance.statut === "PLANIFIEE" && instance.debutLe <= now;
@@ -163,6 +199,20 @@ export default async function ActivityInstancePage({ params }: { params: Promise
         <div className="flex flex-wrap gap-2">
           {canStart && <StartInstanceButton instanceId={instance.id} claim={unclaimed} />}
           {open && canDeclareNotRealized(user, access) && <NotRealizedButton instanceId={instance.id} />}
+          {canReassign && (
+            <ReassignDialog
+              instanceId={instance.id}
+              users={reassignUsers}
+              teams={reassignTeams}
+              allowTeam={instance.statut !== "A_CORRIGER"}
+              initial={{
+                responsableId: instance.responsableId ?? "",
+                equipeId: instance.responsableId ? "" : (instance.equipeId ?? ""),
+                superviseurId: instance.superviseurId ?? "",
+              }}
+            />
+          )}
+          {canReportAnomaly(user) && <ReportAnomalyDialog instanceId={instance.id} />}
           {instance.statut !== "VALIDEE" &&
             instance.statut !== "ANNULEE" &&
             instance.statut !== "NON_REALISEE" &&
@@ -179,10 +229,32 @@ export default async function ActivityInstancePage({ params }: { params: Promise
         </div>
       )}
       {instance.statut === "NON_REALISEE" && instance.motifNonRealisation && (
-        <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          <span className="font-medium">Non réalisée : </span>
-          {instance.motifNonRealisation}
-        </p>
+        <div className="space-y-1 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <p>
+            <span className="font-medium">Non réalisée : </span>
+            {instance.motifNonRealisation}
+          </p>
+          <p className="text-muted-foreground">
+            {instance.motifStatut === "EN_ATTENTE"
+              ? "Motif en attente d'examen par le superviseur."
+              : instance.motifStatut === "ACCEPTE"
+                ? `Motif accepté${instance.motifDecisionPar ? ` par ${instance.motifDecisionPar.name}` : ""}.`
+                : instance.motifStatut === "REFUSE"
+                  ? `Motif refusé${instance.motifDecisionPar ? ` par ${instance.motifDecisionPar.name}` : ""} : non-réalisation non justifiée.`
+                  : ""}
+            {instance.motifDecisionCommentaire && instance.motifStatut !== "EN_ATTENTE" ? ` « ${instance.motifDecisionCommentaire} »` : ""}
+          </p>
+        </div>
+      )}
+      {canReviewMotif && (
+        <Card className="border-primary/40">
+          <CardHeader>
+            <CardTitle className="text-base">Examiner le motif de non-réalisation</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <MotifReviewPanel instanceId={instance.id} />
+          </CardContent>
+        </Card>
       )}
       {instance.statut === "ANNULEE" && instance.motifAnnulation && (
         <p className="rounded-md border p-3 text-sm text-muted-foreground">
@@ -391,6 +463,46 @@ export default async function ActivityInstancePage({ params }: { params: Promise
               <p className="text-xs text-muted-foreground">Heures affichées à l&apos;heure de Lomé.</p>
             </CardContent>
           </Card>
+
+          {(instance.anomalies.length > 0 || canReportAnomaly(user)) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Anomalies</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {instance.anomalies.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Aucune anomalie signalée.</p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {instance.anomalies.map((a) => (
+                      <li key={a.id} className="space-y-1.5 rounded-md border p-2.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge variant={a.gravite === "CRITIQUE" ? "destructive" : a.gravite === "MAJEURE" ? "warning" : "secondary"}>
+                            {GRAVITE_LABELS[a.gravite]}
+                          </Badge>
+                          <Badge variant={a.statut === "RESOLUE" ? "success" : a.statut === "CLASSEE" ? "outline" : "info"}>
+                            {ANOMALY_STATUT_LABELS[a.statut]}
+                          </Badge>
+                        </div>
+                        <p className="whitespace-pre-wrap">{a.description}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Signalée par {a.signalePar.name} le {formatLomeDateTime(a.createdAt)}
+                        </p>
+                        {a.reponse && (
+                          <p className="rounded bg-muted/60 p-2 text-xs">
+                            {a.traitePar?.name ?? "Réponse"} : {a.reponse}
+                          </p>
+                        )}
+                        {canReview && a.statut !== "RESOLUE" && a.statut !== "CLASSEE" && (
+                          <TreatAnomalyActions anomalyId={a.id} statut={a.statut} />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>

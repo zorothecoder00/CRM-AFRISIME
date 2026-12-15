@@ -12,7 +12,7 @@ import { InstanceList } from "@/components/activities/instance-list";
 import { ChecklistEditor } from "@/components/activities/checklist-editor";
 import { ExceptionalOccurrenceDialog } from "@/components/activities/punctual-dialogs";
 import {
-  canManageActivityDepartment,
+  canDoActivity,
   canManageAllActivities,
   canReadAllActivities,
 } from "@/lib/activities/access";
@@ -51,7 +51,10 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
   });
   if (!template) notFound();
 
-  const canManage = canManageActivityDepartment(user, template.departmentId) && template.statut !== "ARCHIVE";
+  // Droits par action (§12) : modifier la fiche/checklist/statut, ou programmer.
+  const canUpdate = canDoActivity(user, "update", template.departmentId) && template.statut !== "ARCHIVE";
+  const canSchedule = canDoActivity(user, "schedule", template.departmentId) && template.statut !== "ARCHIVE";
+  const canManage = canUpdate || canSchedule;
   const manageAll = canManageAllActivities(user);
 
   const [upcoming, recent, departments, users, teams, settings, nextBySchedule] = await Promise.all([
@@ -124,6 +127,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
         </div>
         {canManage && (
           <div className="flex flex-wrap gap-2">
+            {canUpdate && (
             <TemplateFormDialog
               template={{
                 id: template.id,
@@ -144,7 +148,8 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
               teams={teams}
               allowNoDepartment={manageAll}
             />
-            {!punctual && template.statut === "ACTIF" && (
+            )}
+            {canSchedule && !punctual && template.statut === "ACTIF" && (
               <ExceptionalOccurrenceDialog
                 templateId={template.id}
                 users={userOptions}
@@ -159,7 +164,9 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                 }}
               />
             )}
-            <TemplateStatusActions templateId={template.id} statut={template.statut} scheduleCount={template.schedules.length} />
+            {canUpdate && (
+              <TemplateStatusActions templateId={template.id} statut={template.statut} scheduleCount={template.schedules.length} />
+            )}
           </div>
         )}
       </div>
@@ -185,7 +192,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
             <CardContent>
               <ChecklistEditor
                 templateId={template.id}
-                canManage={canManage}
+                canManage={canUpdate}
                 steps={template.checklist.map((c) => ({
                   id: c.id,
                   ordre: c.ordre,
@@ -204,7 +211,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Programmations</CardTitle>
-              {canManage && (
+              {canSchedule && (
                 <ScheduleFormDialog templateId={template.id} initial={newScheduleDefaults} users={userOptions} teams={teams} />
               )}
             </CardHeader>
@@ -237,7 +244,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                           Prochaine occurrence :{" "}
                           {next ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Lome", dateStyle: "full", timeStyle: "short" }).format(next) : "—"}
                         </p>
-                        {canManage && (
+                        {canSchedule && (
                           <div className="flex gap-1 pt-1">
                             <ScheduleFormDialog
                               templateId={template.id}
