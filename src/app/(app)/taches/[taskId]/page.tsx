@@ -256,7 +256,7 @@ export default async function TaskDetailPage({
   }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink
           href={
@@ -281,7 +281,7 @@ export default async function TaskDetailPage({
           </div>
         )}
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold">{task.titre}</h1>
             {canChangeStatus ? (
               <TaskStatusSelect taskId={task.id} statut={task.statut} />

@@ -98,7 +98,7 @@ export default async function TableauxDeBordPage() {
       {/* items-start — sans ca, une carte courte s'etirait a la hauteur de sa
           voisine sur la meme ligne (grille "stretch" par defaut), laissant un
           grand vide visuel (retour utilisateur : "blocs mal agences"). */}
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         {buildSlots(order).map((slot) => (
           <div
             key={slot.join("-")}

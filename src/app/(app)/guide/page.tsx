@@ -188,6 +188,10 @@ export default function GuidePage() {
               ]}
             />
             <GuideFigure id="connexion" />
+            <p className="max-w-3xl text-sm text-muted-foreground">
+              Les principales captures de ce guide existent en deux versions : le bouton « Sur téléphone » au-dessus d&apos;une image montre le même
+              écran sur un téléphone, où le menu passe derrière l&apos;icône ☰ en haut à gauche.
+            </p>
             <Grid>
               <Panel title="Protections en place">
                 <Bullets

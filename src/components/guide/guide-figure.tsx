@@ -1,12 +1,18 @@
 import Image from "next/image";
 import { GUIDE_PHONE_SCREENSHOT_SIZE, GUIDE_SCREENSHOTS, GUIDE_SCREENSHOT_SIZE } from "./guide-screenshots";
 import { cn } from "@/lib/utils";
+import { GuideDeviceSwitch } from "./guide-device-switch";
 
 /**
  * Capture d'ecran annotee du guide + legende de ses reperes. Cliquer
- * l'image l'ouvre en taille reelle dans un nouvel onglet.
+ * l'image l'ouvre en taille reelle dans un nouvel onglet. Si une variante
+ * telephone `${id}-mobile` existe, une bascule ordinateur/telephone est affichee.
  */
-export function GuideFigure({ id }: { id: string }) {
+export function GuideFigure({ id, deviceSwitch = true }: { id: string; deviceSwitch?: boolean }) {
+  const mobileId = `${id}-mobile`;
+  if (deviceSwitch && GUIDE_SCREENSHOTS[mobileId]) {
+    return <GuideDeviceSwitch desktop={<GuideFigure id={id} deviceSwitch={false} />} phone={<GuideFigure id={mobileId} deviceSwitch={false} />} />;
+  }
   const shot = GUIDE_SCREENSHOTS[id];
   const src = `/guide/${id}.jpg`;
   const phone = shot.device === "phone";

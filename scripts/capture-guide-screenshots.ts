@@ -27,7 +27,7 @@ const VIEWPORT = { width: 1440, height: 900 };
 
 type Account = "collaborateur" | "chefprojet" | "dg" | "portail" | null;
 
-type BadgeSide = "top" | "left" | "right" | "topRight";
+type BadgeSide = "top" | "left" | "right" | "topRight" | "inside" | "bottom";
 
 type Shot = {
   id: string;
@@ -270,6 +270,135 @@ const SHOTS: Shot[] = [
       p.getByRole("button", { name: /Clôturer/ }).first(),
     ],
   },
+  // Versions téléphone des autres chapitres (sélecteur ordinateur / téléphone du guide).
+  {
+    id: "connexion-mobile",
+    account: null,
+    device: "phone",
+    path: async () => "/login",
+    badges: { 1: "inside", 2: "inside", 3: "left", 4: "inside" },
+    markers: (p) => [p.locator("#email"), p.locator("#password"), p.getByRole("link", { name: /Mot de passe oublié/ }), p.locator("button[type=submit]")],
+  },
+  {
+    id: "espace-personnel-mobile",
+    account: "collaborateur",
+    device: "phone",
+    path: async () => "/dashboard",
+    badges: { 1: "bottom", 3: "bottom" },
+    markers: (p) => [
+      p.locator("header button").first(),
+      p.locator("header").getByRole("link", { name: "Demandes" }),
+      p.locator("header button").last(),
+      p.getByText(/voici votre briefing/).first(),
+    ],
+  },
+  {
+    id: "taches-mobile",
+    account: "chefprojet",
+    device: "phone",
+    path: async () => "/taches?projetId=demo-project-refonte-site",
+    badges: { 1: "right", 2: "topRight", 3: "left" },
+    markers: (p) => [
+      p.locator("main select").nth(2),
+      p.locator("main").getByText("Kanban", { exact: true }).first().locator("../.."),
+      p.getByRole("button", { name: /Nouvelle tâche/ }).first(),
+    ],
+  },
+  {
+    id: "fiche-tache-mobile",
+    account: "chefprojet",
+    device: "phone",
+    path: async () => `/taches/${await firstId(prisma.task.findFirst({ where: { statut: "EN_REVISION", projectId: "demo-project-refonte-site" }, select: { id: true } }), "tache en revision")}`,
+    ready: async (p) => {
+      await p.locator("main").getByText("Validation", { exact: true }).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await p.evaluate(() => window.scrollBy(0, -70));
+    },
+    badges: { 2: "bottom", 3: "right" },
+    markers: (p) => [
+      p.locator("main").getByText("Validation", { exact: true }).first(),
+      p.getByRole("button", { name: /Approuver/ }),
+      p.getByRole("button", { name: /Refuser/ }),
+    ],
+  },
+  {
+    id: "fiche-projet-mobile",
+    account: "chefprojet",
+    device: "phone",
+    path: async () => "/projets/demo-project-refonte-site",
+    badges: { 3: "right", 4: "bottom" },
+    markers: (p) => [
+      p.locator("main").getByText("En cours", { exact: true }).first(),
+      p.getByRole("button", { name: /Supprimer/ }).first(),
+      p.getByRole("button", { name: /Project Studio/ }).first(),
+      p.getByRole("tablist").first(),
+    ],
+  },
+  {
+    id: "project-studio-mobile",
+    account: "chefprojet",
+    device: "phone",
+    path: async () => "/projets/studio/demo-project-refonte-site",
+    badges: { 2: "topRight" },
+    markers: (p) => [
+      p.locator("main").getByText("Conception", { exact: true }).first(),
+      p.locator("main").getByRole("button", { name: "Vues", exact: true }).first().locator(".."),
+    ],
+  },
+  {
+    id: "planning-personnel-mobile",
+    account: "collaborateur",
+    device: "phone",
+    path: async () => "/planning-personnel",
+    badges: { 2: "topRight", 4: "right" },
+    markers: (p) => [
+      p.getByRole("button", { name: /Demander un créneau/ }).first(),
+      p.getByRole("button", { name: /Nouvelle activité/ }).first(),
+      p.getByText("Semaine", { exact: true }).first(),
+      p.getByText("Bilan de ma journée", { exact: true }).first(),
+    ],
+  },
+  {
+    id: "demande-mobile",
+    account: "dg",
+    device: "phone",
+    path: async () => `/demandes/${await firstId(prisma.adminRequest.findFirst({ where: { validationRun: { isNot: null } }, orderBy: { createdAt: "desc" }, select: { id: true } }), "demande avec circuit")}`,
+    markers: (p) => [p.locator("main").getByText("En attente", { exact: true }).first(), p.locator("main").getByText("Circuit de validation", { exact: true })],
+  },
+  {
+    id: "pipeline-mobile",
+    account: "dg",
+    device: "phone",
+    path: async () => "/crm/pipeline",
+    badges: { 1: "right", 2: "right" },
+    markers: (p) => [
+      p.locator("main").getByText("Nouveau", { exact: true }).first(),
+      p.locator("main").getByText("Plateforme de suivi des coopératives", { exact: true }).first(),
+      p.getByRole("button", { name: /Nouvelle opportunité/ }).first(),
+    ],
+  },
+  {
+    id: "tableaux-de-bord-mobile",
+    account: "dg",
+    device: "phone",
+    path: async () => "/tableaux-de-bord",
+    markers: (p) => [
+      p.locator("header").getByRole("link", { name: "Recherche" }),
+      p.getByRole("button", { name: /Configurer/ }),
+      p.locator("main").getByText("Tâches en retard", { exact: true }).first(),
+    ],
+  },
+  {
+    id: "portail-mobile",
+    account: "portail",
+    device: "phone",
+    path: async () => "/portail",
+    badges: { 1: "right", 2: "topRight", 3: "topRight" },
+    markers: (p) => [
+      p.getByRole("link", { name: "Actualités", exact: true }).first(),
+      p.getByText("Mes projets", { exact: true }).last(),
+      p.getByRole("button", { name: /Déconnexion/ }).first(),
+    ],
+  },
   // Versions téléphone (390 × 844).
   {
     id: "activites-mobile-mes-activites",
@@ -369,6 +498,10 @@ async function annotate(page: Page, markers: Locator[], shotId: string, sides: B
             ? { left: b.x + b.width + 10, top: b.y + b.height / 2 - 13 }
             : side === "topRight"
               ? { left: b.x + b.width - 20, top: b.y >= 36 ? b.y - 34 : b.y + b.height + 8 }
+              : side === "inside"
+                ? { left: b.x + 8, top: b.y + b.height / 2 - 13 }
+                : side === "bottom"
+                  ? { left: b.x, top: b.y + b.height + 6 }
               : { left: Math.max(2, b.x - 6), top: b.y >= 36 ? b.y - 34 : b.y + b.height + 8 };
       const ring = document.createElement("div");
       Object.assign(ring.style, {

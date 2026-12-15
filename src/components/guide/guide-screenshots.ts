@@ -198,4 +198,77 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
     caption: "Les filtres sont repliés pour laisser voir les chiffres.",
     markers: ["Ouvrir les filtres (le nombre de filtres actifs s'affiche)", "Exports PDF et Excel", "Chiffres clés de la période"],
   },
+  // Versions téléphone des captures des autres chapitres (affichées via le
+  // sélecteur « Sur ordinateur / Sur téléphone » de GuideFigure).
+  "connexion-mobile": {
+    device: "phone",
+    title: "Page de connexion sur téléphone",
+    caption: "Même formulaire, en pleine largeur.",
+    markers: ["E-mail professionnel", "Mot de passe (l'œil permet de l'afficher)", "Mot de passe oublié", "Se connecter"],
+  },
+  "espace-personnel-mobile": {
+    device: "phone",
+    title: "Espace personnel sur téléphone",
+    caption: "Le menu de gauche est replié derrière le bouton ☰.",
+    markers: [
+      "Menu : toutes les sections de l'application",
+      "Raccourcis avec compteurs : demandes, messagerie, courrier, notifications",
+      "Menu profil : paramètres, guide, déconnexion",
+      "Briefing du jour et actions prioritaires",
+    ],
+  },
+  "taches-mobile": {
+    device: "phone",
+    title: "Liste des tâches sur téléphone",
+    caption: "Le tableau défile horizontalement pour voir toutes les colonnes.",
+    markers: ["Filtres : projet, priorité, statut, période", "Changer de vue : Liste, Kanban, Gantt…", "Créer une tâche"],
+  },
+  "fiche-tache-mobile": {
+    device: "phone",
+    title: "Valider une tâche sur téléphone",
+    caption: "Le bloc Validation de la fiche, vu par le premier approbateur.",
+    markers: ["Bloc Validation : chaque étape du circuit", "Approuver", "Refuser (avec un commentaire)"],
+  },
+  "fiche-projet-mobile": {
+    device: "phone",
+    title: "Fiche projet sur téléphone",
+    caption: "Les onglets défilent horizontalement.",
+    markers: ["Statut du projet, modifiable directement", "Supprimer (vers la corbeille)", "Ouvrir le Project Studio", "Onglets du projet"],
+  },
+  "project-studio-mobile": {
+    device: "phone",
+    title: "Project Studio sur téléphone",
+    caption: "Les sections sont regroupées par étape du cycle de projet.",
+    markers: ["Une étape (ici Conception) et ses sections", "Exécution & pilotage : vues du projet (Kanban, Gantt…), exécution, EVM, KPI"],
+  },
+  "planning-personnel-mobile": {
+    device: "phone",
+    title: "Planning personnel sur téléphone",
+    caption: "Le planning a son propre menu (☰), avec Ma journée, l'agenda et les bilans.",
+    markers: ["Demander un créneau à un collègue", "Nouvelle activité", "Changer de vue : semaine, jour, mois…", "Bilan de ma journée"],
+  },
+  "demande-mobile": {
+    device: "phone",
+    title: "Demande sur téléphone",
+    caption: "Une demande en attente, vue par un approbateur.",
+    markers: ["Statut de la demande", "Circuit de validation et étape en cours"],
+  },
+  "pipeline-mobile": {
+    device: "phone",
+    title: "Pipeline commercial sur téléphone",
+    caption: "Une colonne par étape ; faites défiler horizontalement pour voir les suivantes.",
+    markers: ["Une étape du pipeline, avec son montant total", "Une opportunité et son montant", "Nouvelle opportunité"],
+  },
+  "tableaux-de-bord-mobile": {
+    device: "phone",
+    title: "Tableaux de bord sur téléphone",
+    caption: "Les widgets s'empilent sur une colonne.",
+    markers: ["Recherche (la loupe remplace la barre de recherche)", "Configurer ses widgets", "Un widget : les tâches en retard"],
+  },
+  "portail-mobile": {
+    device: "phone",
+    title: "Portail externe sur téléphone",
+    caption: "Ce que voit un partenaire externe connecté depuis son téléphone.",
+    markers: ["Menu du portail, adapté au profil du contact", "Uniquement les projets et opportunités qui le concernent", "Déconnexion"],
+  },
 };
