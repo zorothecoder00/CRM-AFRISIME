@@ -37,6 +37,15 @@ const TYPE_LABELS: Record<string, string> = {
   DISPONIBILITE_MODIFIEE: "Disponibilité modifiée",
   STATUT_MODIFIE: "Statut modifié",
   DOCUMENT_DEPARTEMENT: "Document reçu (département)",
+  ACTIVITE_ATTRIBUEE: "Activité récurrente attribuée",
+  ACTIVITE_RAPPEL: "Rappel d'échéance",
+  ACTIVITE_ECHEANCE_PROCHE: "Échéance proche",
+  ACTIVITE_RETARD: "Activité en retard",
+  ACTIVITE_SOUMISE: "Activité à contrôler",
+  ACTIVITE_A_CORRIGER: "Activité à corriger",
+  ACTIVITE_VALIDEE: "Activité validée",
+  ACTIVITE_ESCALADE: "Retard persistant",
+  ACTIVITE_SYNTHESE: "Synthèse des activités",
 };
 
 export default async function NotificationsPage() {

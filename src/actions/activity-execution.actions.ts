@@ -27,6 +27,7 @@ import {
 } from "@/lib/activities/access";
 import { invalidValue, isAllowedAttachmentMime, missingForSubmission } from "@/lib/activities/execution";
 import { isStoredFileUrl } from "@/lib/document-access";
+import { notifyDecision, notifySubmitted } from "@/lib/activities/notifications";
 
 // Module « Activités récurrentes » — Phase 2 : checklist des modèles,
 // exécution (démarrage, réponses, preuves, soumission) et contrôle
@@ -328,8 +329,8 @@ export async function submitActivityInstance(input: { instanceId: string; commen
 
   const now = new Date();
   const version = (lastSubmission?.version ?? 0) + 1;
-  await prisma.$transaction(async (tx) => {
-    await tx.activitySubmission.create({
+  const submission = await prisma.$transaction(async (tx) => {
+    const created = await tx.activitySubmission.create({
       data: {
         instanceId: instance.id,
         version,
@@ -357,7 +358,9 @@ export async function submitActivityInstance(input: { instanceId: string; commen
       data: { statut: "SOUMISE", soumiseLe: now },
     });
     if (count === 0) throw new Error("Cette activité a déjà été soumise.");
+    return created;
   });
+  await notifySubmitted(instance.id, submission.id);
 
   await logAudit({
     userId: user.id,
@@ -424,6 +427,13 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
     entityType: "ActivityInstance",
     entityId: instance.id,
     changes: { version: submission.version, commentaire: data.commentaire ?? null },
+  });
+  await notifyDecision({
+    instanceId: instance.id,
+    submissionId: submission.id,
+    decision: data.decision,
+    commentaire: data.commentaire,
+    decideurId: user.id,
   });
   revalidateInstance(instance.id);
 }

@@ -20,6 +20,7 @@ import { runEarlyWarningCheck } from "@/lib/early-warning";
 import { expireOutdatedContracts } from "@/lib/contract-lifecycle";
 import { autoStartDueTasksAndProjects } from "@/lib/auto-start";
 import { runRecurrenceEngine } from "@/lib/activities/engine";
+import { runActivityReminders, runDailyActivityDigest } from "@/lib/activities/notifications";
 
 // Numéro de semaine ISO — utilisé pour que l'alerte de surcharge (§14) ne se
 // répète qu'une fois par semaine par utilisateur (idempotence via la
@@ -68,10 +69,13 @@ export async function GET(request: NextRequest) {
   // Activites recurrentes — generation anticipee des occurrences (horizon
   // parametrable, 30 jours par defaut). Isole : une erreur du moteur est
   // journalisee dans ActivityEngineRun et n'empeche pas le reste du cron.
-  let recurringActivities: { creees: number; erreurs: number } | { error: string };
+  // Puis rappels/retards/escalades et synthese quotidienne (Phase 3).
+  let recurringActivities: Record<string, unknown>;
   try {
     const engine = await runRecurrenceEngine({ declencheur: "cron" });
-    recurringActivities = { creees: engine.creees, erreurs: engine.erreurs.length };
+    const reminders = await runActivityReminders();
+    const digest = await runDailyActivityDigest();
+    recurringActivities = { creees: engine.creees, erreurs: engine.erreurs.length, ...reminders, syntheses: digest };
   } catch (error) {
     recurringActivities = { error: error instanceof Error ? error.message : String(error) };
   }

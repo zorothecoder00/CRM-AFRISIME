@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notify";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { isValidCronSecret } from "@/lib/cron-auth";
+import { runWeeklyActivityDigest } from "@/lib/activities/notifications";
 
 // Meme principe que isoWeekKey dans daily-checks/route.ts (entityId
 // deterministe par semaine ISO, deduplique via la contrainte unique de
@@ -57,5 +58,14 @@ export async function GET(request: NextRequest) {
     )
   );
 
-  return NextResponse.json({ notified: recipients.length });
+  // Activites recurrentes — synthese hebdomadaire (Phase 3), isolee : une
+  // erreur ici n'annule pas la revue hebdomadaire ci-dessus.
+  let activitesSyntheses: number | { error: string };
+  try {
+    activitesSyntheses = await runWeeklyActivityDigest(weekKey);
+  } catch (error) {
+    activitesSyntheses = { error: error instanceof Error ? error.message : String(error) };
+  }
+
+  return NextResponse.json({ notified: recipients.length, activitesSyntheses });
 }

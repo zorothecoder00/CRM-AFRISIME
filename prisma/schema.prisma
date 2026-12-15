@@ -225,6 +225,16 @@ enum NotificationType {
   STATUT_MODIFIE
   // Document envoye a un departement (Document.departmentId) : notifie ses membres.
   DOCUMENT_DEPARTEMENT
+  // Module « Activités récurrentes » — Phase 3 (notifications §9).
+  ACTIVITE_ATTRIBUEE
+  ACTIVITE_RAPPEL
+  ACTIVITE_ECHEANCE_PROCHE
+  ACTIVITE_RETARD
+  ACTIVITE_SOUMISE
+  ACTIVITE_A_CORRIGER
+  ACTIVITE_VALIDEE
+  ACTIVITE_ESCALADE
+  ACTIVITE_SYNTHESE
 }
 
 // Cahier des charges §9 — circuit de validation configurable : une chaine
@@ -7507,6 +7517,14 @@ model ActivitySettings {
   // Délai de contrôle du superviseur après soumission, en heures : au-delà,
   // « retard de validation » (suivi séparément du retard d'exécution).
   delaiValidationHeures Int      @default(24)
+  // Phase 3 — notifications. Rappels avant l'échéance (heures, puis minutes),
+  // escalade des retards persistants (heures après l'échéance) vers le
+  // responsable de département et la Direction, synthèses quotidienne et
+  // hebdomadaire.
+  rappelAvantHeures     Int      @default(24)
+  rappelProcheMinutes   Int      @default(60)
+  escaladeApresHeures   Int      @default(48)
+  synthesesActives      Boolean  @default(true)
   updatedById           String?
   updatedAt             DateTime @updatedAt
 }

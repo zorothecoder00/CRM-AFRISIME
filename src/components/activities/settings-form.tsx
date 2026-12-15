@@ -10,6 +10,7 @@ import { WEEKDAY_SHORT } from "@/lib/activities/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -87,6 +88,52 @@ export function ActivitySettingsForm({ initial }: { initial: ActivitySettingsInp
           {errors.delaiValidationHeures && (
             <p className="text-sm text-destructive">{errors.delaiValidationHeures.message}</p>
           )}
+        </div>
+      </div>
+      <div className="space-y-3 border-t pt-4">
+        <p className="text-sm font-medium">Notifications</p>
+        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="space-y-2">
+          <Label htmlFor="rappelAvantHeures">Rappel avant l&apos;échéance (heures)</Label>
+          <Input
+            id="rappelAvantHeures"
+            type="number"
+            min={1}
+            max={168}
+            {...register("rappelAvantHeures", { setValueAs: (v) => (v === "" ? undefined : Number(v)) })}
+          />
+          {errors.rappelAvantHeures && <p className="text-sm text-destructive">{errors.rappelAvantHeures.message}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="rappelProcheMinutes">Alerte « échéance proche » (minutes)</Label>
+          <Input
+            id="rappelProcheMinutes"
+            type="number"
+            min={5}
+            max={720}
+            {...register("rappelProcheMinutes", { setValueAs: (v) => (v === "" ? undefined : Number(v)) })}
+          />
+          {errors.rappelProcheMinutes && <p className="text-sm text-destructive">{errors.rappelProcheMinutes.message}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="escaladeApresHeures">Escalade des retards après (heures)</Label>
+          <Input
+            id="escaladeApresHeures"
+            type="number"
+            min={1}
+            max={720}
+            {...register("escaladeApresHeures", { setValueAs: (v) => (v === "" ? undefined : Number(v)) })}
+          />
+          {errors.escaladeApresHeures && <p className="text-sm text-destructive">{errors.escaladeApresHeures.message}</p>}
+        </div>
+        </div>
+        <div className="flex items-center justify-between rounded-md border p-2.5">
+          <Label htmlFor="synthesesActives">Synthèses quotidienne et hebdomadaire</Label>
+          <Switch
+            id="synthesesActives"
+            checked={watch("synthesesActives")}
+            onCheckedChange={(v) => setValue("synthesesActives", v)}
+          />
         </div>
       </div>
       <p className="text-xs text-muted-foreground">

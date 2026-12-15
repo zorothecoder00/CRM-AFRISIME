@@ -146,6 +146,10 @@ export const activitySettingsSchema = z
     heureEcheanceDefaut: hhmm,
     horizonJours: z.number().int().min(7).max(180),
     delaiValidationHeures: z.number().int().min(1).max(720),
+    rappelAvantHeures: z.number().int().min(1).max(168),
+    rappelProcheMinutes: z.number().int().min(5).max(720),
+    escaladeApresHeures: z.number().int().min(1).max(720),
+    synthesesActives: z.boolean(),
   })
   .refine((d) => d.heureEcheanceDefaut > d.heureDebutDefaut, {
     message: "L'échéance par défaut doit suivre l'heure de début.",

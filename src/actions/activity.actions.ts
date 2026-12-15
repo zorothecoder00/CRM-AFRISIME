@@ -27,6 +27,7 @@ import {
 import { cancelUpcomingInstances, runRecurrenceEngine } from "@/lib/activities/engine";
 import { civilDate } from "@/lib/activities/time";
 import { ANNEX_A_PRESETS } from "@/lib/activities/presets";
+import { notifyScheduleAssigned } from "@/lib/activities/notifications";
 
 // Module « Activités récurrentes » — Phase 1 (bibliothèque, programmation,
 // moteur). Règle de modification d'une programmation (validée le 2026-12-15) :
@@ -165,6 +166,7 @@ export async function setActivityTemplateStatut(input: { templateId: string; sta
 
   if (data.statut === "ACTIF" && existing.schedules.length > 0) {
     await runRecurrenceEngine({ declencheur: "activation_modele", userId: user.id, scheduleIds: existing.schedules.map((s) => s.id) });
+    for (const s of existing.schedules) await notifyScheduleAssigned(s.id);
   }
 
   await logAudit({
@@ -263,6 +265,7 @@ export async function createActivitySchedule(input: CreateActivityScheduleInput)
     template.statut === "ACTIF"
       ? await runRecurrenceEngine({ declencheur: "creation_programmation", userId: user.id, scheduleIds: [schedule.id] })
       : null;
+  await notifyScheduleAssigned(schedule.id);
 
   await logAudit({
     userId: user.id,
@@ -302,6 +305,7 @@ export async function updateActivitySchedule(input: UpdateActivityScheduleInput)
     existing.actif && existing.template.statut === "ACTIF"
       ? await runRecurrenceEngine({ declencheur: "modification_programmation", userId: user.id, scheduleIds: [existing.id] })
       : null;
+  await notifyScheduleAssigned(existing.id);
 
   const { id, templateId, version, createdById, createdAt, updatedAt, template, actif, ...ancienneRegle } = existing;
   void id; void templateId; void createdById; void createdAt; void updatedAt; void template; void actif;
@@ -349,6 +353,7 @@ export async function setActivityScheduleActif(input: { scheduleId: string; acti
     data.actif && existing.template.statut === "ACTIF"
       ? await runRecurrenceEngine({ declencheur: "reactivation_programmation", userId: user.id, scheduleIds: [existing.id] })
       : null;
+  if (data.actif) await notifyScheduleAssigned(existing.id);
 
   await logAudit({
     userId: user.id,

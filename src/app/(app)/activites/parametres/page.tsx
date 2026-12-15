@@ -43,6 +43,10 @@ export default async function ActivitySettingsPage() {
               heureEcheanceDefaut: settings.heureEcheanceDefaut,
               horizonJours: settings.horizonJours,
               delaiValidationHeures: settings.delaiValidationHeures,
+              rappelAvantHeures: settings.rappelAvantHeures,
+              rappelProcheMinutes: settings.rappelProcheMinutes,
+              escaladeApresHeures: settings.escaladeApresHeures,
+              synthesesActives: settings.synthesesActives,
             }}
           />
           <p className="border-t pt-3 text-sm text-muted-foreground">
@@ -64,6 +68,11 @@ export default async function ActivitySettingsPage() {
           <p className="text-sm text-muted-foreground">
             Le moteur tourne chaque jour et génère les occurrences sur les {settings.horizonJours} prochains jours. Une
             relance ne crée jamais de doublon.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Rappels, retards, escalades et synthèse sont envoyés chaque matin avec ce traitement quotidien ; chaque alerte
+            n&apos;est envoyée qu&apos;une fois. L&apos;alerte « échéance proche » n&apos;est ponctuelle que si les rappels sont
+            déclenchés toutes les heures.
           </p>
           {runs.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun passage enregistré.</p>
