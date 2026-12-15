@@ -247,7 +247,7 @@ function AttachmentUploader({ instanceId, stepId }: { instanceId: string; stepId
   return (
     <UploadButton
       endpoint="documentUploader"
-      appearance={{ button: "h-8 bg-secondary px-3 text-xs text-secondary-foreground", allowedContent: "hidden" }}
+      appearance={{ button: "h-8 px-3 text-xs", allowedContent: "hidden" }}
       content={{ button: "Joindre une pièce" }}
       onClientUploadComplete={async (res) => {
         const file = res[0];

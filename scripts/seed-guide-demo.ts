@@ -12,6 +12,8 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
+import { computeOccurrences, expandHolidays, type ScheduleRule } from "../src/lib/activities/recurrence";
+import { addCivilDays, todayCivil } from "../src/lib/activities/time";
 
 const DEMO_PROJECT_ID = "demo-project-refonte-site";
 export const GUIDE_PORTAL_EMAIL = "afi.amegah@demo.local";
@@ -111,7 +113,224 @@ async function main() {
     },
   });
 
+  await seedGuideActivities(dg.id);
+
   console.log("Données de démonstration du guide prêtes.");
+}
+
+// ---------------------------------------------------------------------------
+// Module « Activités récurrentes » : modèles actifs avec checklist,
+// programmations, six semaines d'historique (validées, soumises en retard,
+// en retard, non réalisées), 30 jours d'occurrences à venir, et trois cas
+// utilisés par les captures : une activité à faire, une en cours
+// d'exécution, une soumise en attente de contrôle. Recréé à chaque passage
+// (ids fixes « guide-act-* ») pour que les dates restent relatives à
+// aujourd'hui.
+// ---------------------------------------------------------------------------
+
+const H = 3_600_000;
+
+async function seedGuideActivities(dgId: string) {
+  const user = (email: string) => prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } }).then((u) => u.id);
+  const [collab, manager, chef] = await Promise.all([
+    user("collaborateur@afriflow.local"),
+    user("manager@afriflow.local"),
+    user("chefprojet@afriflow.local"),
+  ]);
+  const dept = async (name: string) => (await prisma.department.findFirst({ where: { name }, select: { id: true } }))?.id ?? null;
+  const [commercial, infra, direction] = await Promise.all([dept("Département Commercial"), dept("Infrastructure"), dept("Direction Générale")]);
+
+  // Nettoyage des données de démonstration précédentes (cascade : étapes,
+  // pièces, soumissions, décisions).
+  const oldIds = (await prisma.activityTemplate.findMany({ where: { id: { startsWith: "guide-act-" } }, select: { id: true } })).map((t) => t.id);
+  await prisma.activityInstance.deleteMany({ where: { templateId: { in: oldIds } } });
+  await prisma.activitySchedule.deleteMany({ where: { templateId: { in: oldIds } } });
+  await prisma.activityTemplate.deleteMany({ where: { id: { in: oldIds } } });
+  await prisma.activitySettings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
+
+  type Step = { intitule: string; typeReponse: "CASE" | "TEXTE" | "NOMBRE" | "DATE" | "CHOIX" | "OUI_NON" | "COMMENTAIRE"; obligatoire?: boolean; choix?: string[]; pieceJointeRequise?: boolean; consigne?: string };
+  const templates: {
+    id: string; code: string; intitule: string; categorie: "CAISSE" | "STOCK" | "COMMERCIAL" | "FINANCE" | "RELATION_CLIENT";
+    departmentId: string | null; priorite: "NORMALE" | "ELEVEE"; statut: "ACTIF" | "BROUILLON"; description: string; livrables: string;
+    steps: Step[]; schedule?: Partial<ScheduleRule> & { responsableId: string; superviseurId: string };
+  }[] = [
+    {
+      id: "guide-act-caisse", code: "ACT-0001", intitule: "Clôture journalière des caisses", categorie: "CAISSE", departmentId: commercial, priorite: "ELEVEE", statut: "ACTIF",
+      description: "Compter les espèces de chaque caisse, rapprocher avec les ventes et encaissements du jour, justifier tout écart.",
+      livrables: "Journal de caisse clôturé ; état des encaissements ; justification des écarts.",
+      steps: [
+        { intitule: "Compter les espèces de chaque caisse (FCFA)", typeReponse: "NOMBRE" },
+        { intitule: "Rapprochement avec le journal des ventes", typeReponse: "CHOIX", choix: ["Conforme", "Écart justifié", "Écart non justifié"] },
+        { intitule: "Joindre le journal de caisse clôturé", typeReponse: "CASE", pieceJointeRequise: true },
+        { intitule: "Observations", typeReponse: "COMMENTAIRE", obligatoire: false },
+      ],
+      schedule: { frequence: "QUOTIDIENNE", joursSemaine: [], heureDebut: "16:00", heureEcheance: "18:00", responsableId: collab, superviseurId: chef },
+    },
+    {
+      id: "guide-act-inventaire", code: "ACT-0002", intitule: "Inventaire tournant", categorie: "STOCK", departmentId: infra, priorite: "NORMALE", statut: "ACTIF",
+      description: "Compter un rayon par semaine et comparer avec le stock théorique.",
+      livrables: "Fiche d'inventaire et écarts.",
+      steps: [
+        { intitule: "Rayon inventorié", typeReponse: "TEXTE" },
+        { intitule: "Écarts constatés ?", typeReponse: "OUI_NON" },
+        { intitule: "Joindre la fiche d'inventaire", typeReponse: "CASE", pieceJointeRequise: true },
+      ],
+      schedule: { frequence: "HEBDOMADAIRE", joursSemaine: [1], heureDebut: "08:00", heureEcheance: "17:00", responsableId: manager, superviseurId: chef },
+    },
+    {
+      id: "guide-act-ventes", code: "ACT-0003", intitule: "Rapport hebdomadaire des ventes", categorie: "COMMERCIAL", departmentId: commercial, priorite: "NORMALE", statut: "ACTIF",
+      description: "Synthèse des ventes et commandes de la semaine, par canal.",
+      livrables: "Rapport des ventes et commandes.",
+      steps: [
+        { intitule: "Chiffre d'affaires de la semaine (FCFA)", typeReponse: "NOMBRE" },
+        { intitule: "Commentaire sur la tendance", typeReponse: "COMMENTAIRE" },
+      ],
+      schedule: { frequence: "HEBDOMADAIRE", joursSemaine: [5], heureDebut: "09:00", heureEcheance: "17:00", responsableId: collab, superviseurId: chef },
+    },
+    {
+      id: "guide-act-cloture", code: "ACT-0004", intitule: "Clôture financière mensuelle", categorie: "FINANCE", departmentId: direction, priorite: "ELEVEE", statut: "ACTIF",
+      description: "Pièces justificatives, caisses, banques et Mobile Money, créances, situation de trésorerie.",
+      livrables: "Situation financière et rapport mensuel.",
+      steps: [{ intitule: "Rapport financier mensuel produit", typeReponse: "CASE", pieceJointeRequise: true }],
+      schedule: { frequence: "MENSUELLE", regleMensuelle: "DERNIER_JOUR_OUVRE", heureDebut: "08:00", heureEcheance: "18:00", delaiEcheanceJours: 2, responsableId: manager, superviseurId: dgId },
+    },
+    {
+      id: "guide-act-reclamations", code: "ACT-0005", intitule: "Suivi des réclamations", categorie: "RELATION_CLIENT", departmentId: commercial, priorite: "NORMALE", statut: "BROUILLON",
+      description: "Fréquence indicative : quotidienne (à confirmer par la Direction).",
+      livrables: "Réclamations traitées ou escaladées.",
+      steps: [],
+    },
+  ];
+
+  const today = todayCivil();
+  const now = Date.now();
+  const holidays = await prisma.holiday.findMany({ select: { date: true, recurrenceAnnuelle: true } });
+  const calendar = { joursOuvres: [1, 2, 3, 4, 5, 6], feries: expandHolidays(holidays, addCivilDays(today, -60), addCivilDays(today, 40)) };
+
+  for (const t of templates) {
+    await prisma.activityTemplate.create({
+      data: {
+        id: t.id, code: t.code, intitule: t.intitule, categorie: t.categorie, departmentId: t.departmentId, prioriteDefaut: t.priorite,
+        statut: t.statut, description: t.description, livrables: t.livrables, preconfigure: t.statut === "BROUILLON", createdById: dgId,
+        responsableId: t.schedule?.responsableId, superviseurId: t.schedule?.superviseurId,
+        checklist: { create: t.steps.map((st, i) => ({ ordre: i + 1, intitule: st.intitule, consigne: st.consigne, obligatoire: st.obligatoire ?? true, typeReponse: st.typeReponse, choix: st.choix ?? [], pieceJointeRequise: st.pieceJointeRequise ?? false })) },
+      },
+    });
+    if (!t.schedule) continue;
+    const rule: ScheduleRule = {
+      frequence: "QUOTIDIENNE", joursSemaine: [], regleMensuelle: "JOUR_FIXE", jourDuMois: null, moisReference: null, intervalle: null, uniteIntervalle: null,
+      dateDebut: addCivilDays(today, -42), dateFin: null, heureDebut: "08:00", heureEcheance: "18:00", delaiEcheanceJours: 0, regleJourNonOuvre: "REPORTER",
+      ...t.schedule,
+    };
+    const schedule = await prisma.activitySchedule.create({
+      data: {
+        id: `${t.id}-prog`, templateId: t.id, frequence: rule.frequence, joursSemaine: rule.joursSemaine, regleMensuelle: rule.regleMensuelle,
+        dateDebut: rule.dateDebut, heureDebut: rule.heureDebut, heureEcheance: rule.heureEcheance, delaiEcheanceJours: rule.delaiEcheanceJours,
+        regleJourNonOuvre: rule.regleJourNonOuvre, priorite: t.priorite, responsableId: t.schedule.responsableId, superviseurId: t.schedule.superviseurId, createdById: dgId,
+      },
+    });
+
+    // Historique (jusqu'à hier) et occurrences à venir (à partir de demain).
+    const occurrences = [
+      ...computeOccurrences(rule, calendar, addCivilDays(today, -42), addCivilDays(today, -1)),
+      ...computeOccurrences(rule, calendar, addCivilDays(today, 1), addCivilDays(today, 30)),
+    ];
+    for (const [i, o] of occurrences.entries()) {
+      const base = { scheduleId: schedule.id, templateId: t.id, datePrevue: o.datePrevue, debutLe: o.debutLe, echeanceLe: o.echeanceLe, reportee: o.reportee, priorite: t.priorite, responsableId: t.schedule.responsableId, superviseurId: t.schedule.superviseurId };
+      if (o.echeanceLe.getTime() > now) {
+        await prisma.activityInstance.create({ data: base });
+        continue;
+      }
+      // Résultats variés mais déterministes : surtout validées à temps.
+      const ageDays = (now - o.echeanceLe.getTime()) / (24 * H);
+      const kind = i % 10 <= 6 ? "ok" : i % 10 === 7 ? "tard" : ageDays < 7 ? "retard" : "non";
+      if (kind === "retard") {
+        await prisma.activityInstance.create({ data: base });
+      } else if (kind === "non") {
+        await prisma.activityInstance.create({ data: { ...base, statut: "NON_REALISEE", motifNonRealisation: "Caissier absent, clôture faite le lendemain.", clotureLe: o.echeanceLe } });
+      } else {
+        const soumisLe = new Date(o.echeanceLe.getTime() + (kind === "ok" ? -1.5 * H : 3 * H));
+        const decideLe = new Date(soumisLe.getTime() + (4 + (i % 5) * 3) * H);
+        const inst = await prisma.activityInstance.create({
+          data: { ...base, statut: "VALIDEE", demarreLe: new Date(soumisLe.getTime() - H), soumiseLe: soumisLe, clotureLe: decideLe },
+        });
+        await prisma.activitySubmission.create({
+          data: {
+            instanceId: inst.id, version: 1, soumisParId: t.schedule.responsableId, soumisLe, dansLesDelais: kind === "ok", contenu: { etapes: [], pieces: [] },
+            decision: { create: { decision: "VALIDEE", decideurId: t.schedule.superviseurId, decideLe } },
+          },
+        });
+      }
+    }
+  }
+
+  // Cas utilisés par les captures (version 0 : aucune collision avec les occurrences générées).
+  const steps = await prisma.activityChecklistStep.findMany({ where: { templateId: "guide-act-caisse" }, orderBy: { ordre: "asc" } });
+  const snapshot = (answers: { fait?: boolean; valeur?: string }[]) =>
+    steps.map((st, i) => ({
+      ordre: st.ordre, intitule: st.intitule, consigne: st.consigne, obligatoire: st.obligatoire, typeReponse: st.typeReponse, choix: st.choix,
+      pieceJointeRequise: st.pieceJointeRequise, fait: answers[i]?.fait ?? false, valeur: answers[i]?.valeur ?? null,
+      renseigneParId: answers[i] ? collab : null, renseigneLe: answers[i] ? new Date(now - 30 * 60_000) : null,
+    }));
+
+  // 1. En cours d'exécution (collaborateur) : rapport des ventes, 2 étapes.
+  const ventesSteps = await prisma.activityChecklistStep.findMany({ where: { templateId: "guide-act-ventes" }, orderBy: { ordre: "asc" } });
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-encours", scheduleId: "guide-act-ventes-prog", scheduleVersion: 0, templateId: "guide-act-ventes", datePrevue: today,
+      debutLe: new Date(now - 2 * H), echeanceLe: new Date(now + 5 * H), priorite: "NORMALE", statut: "EN_COURS", demarreLe: new Date(now - H),
+      responsableId: collab, superviseurId: chef,
+      steps: {
+        create: ventesSteps.map((st, i) => ({
+          ordre: st.ordre, intitule: st.intitule, consigne: st.consigne, obligatoire: st.obligatoire, typeReponse: st.typeReponse, choix: st.choix,
+          pieceJointeRequise: st.pieceJointeRequise, fait: false, valeur: i === 0 ? "3450000" : null,
+          renseigneParId: i === 0 ? collab : null, renseigneLe: i === 0 ? new Date(now - 30 * 60_000) : null,
+        })),
+      },
+    },
+  });
+  // 2. À faire (collaborateur) : la clôture de caisse du jour.
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-afaire", scheduleId: "guide-act-caisse-prog", scheduleVersion: 0, templateId: "guide-act-caisse", datePrevue: today,
+      debutLe: new Date(now - H), echeanceLe: new Date(now + 6 * H), priorite: "ELEVEE", responsableId: collab, superviseurId: chef,
+    },
+  });
+  // 2 bis. En retard (collaborateur) : une clôture d'avant-hier jamais soumise.
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-retard", scheduleId: "guide-act-caisse-prog", scheduleVersion: 0, templateId: "guide-act-caisse", datePrevue: addCivilDays(today, -2),
+      debutLe: new Date(now - 52 * H), echeanceLe: new Date(now - 50 * H), priorite: "ELEVEE", responsableId: collab, superviseurId: chef,
+    },
+  });
+  // 3. Soumise depuis 30 h, en attente de contrôle (chef de projet superviseur).
+  const soumisLe = new Date(now - 30 * H);
+  const soumise = await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-soumise", scheduleId: "guide-act-caisse-prog", scheduleVersion: 0, templateId: "guide-act-caisse", datePrevue: addCivilDays(today, -1),
+      debutLe: new Date(now - 34 * H), echeanceLe: new Date(now - 28 * H), priorite: "ELEVEE", statut: "SOUMISE", demarreLe: new Date(now - 33 * H), soumiseLe: soumisLe,
+      responsableId: collab, superviseurId: chef,
+      steps: { create: snapshot([{ valeur: "198500" }, { valeur: "Écart justifié" }, { fait: true }, { valeur: "Écart de 1 500 FCFA : monnaie rendue en trop, client recontacté." }]) },
+    },
+    include: { steps: { orderBy: { ordre: "asc" } } },
+  });
+  // Pièce exigée à l'étape 3 (fichier fictif : seul le nom s'affiche sur la capture).
+  await prisma.activityAttachment.create({
+    data: {
+      instanceId: soumise.id, stepId: soumise.steps[2].id, nom: "journal-caisse-14-12.pdf", url: "https://utfs.io/f/guide-demo-journal-caisse",
+      mimeType: "application/pdf", sizeBytes: 182_000, uploadedById: collab, createdAt: new Date(now - 31 * H),
+    },
+  });
+  await prisma.activitySubmission.create({
+    data: {
+      instanceId: soumise.id, version: 1, soumisParId: collab, soumisLe, dansLesDelais: true, commentaire: "Journée chargée, un petit écart expliqué en étape 4.",
+      contenu: {
+        etapes: soumise.steps.map((st) => ({ id: st.id, ordre: st.ordre, intitule: st.intitule, typeReponse: st.typeReponse, fait: st.fait, valeur: st.valeur, commentaire: null })),
+        pieces: [{ nom: "journal-caisse-14-12.pdf" }],
+      },
+    },
+  });
+  console.log("Activités récurrentes de démonstration prêtes.");
 }
 
 main()

@@ -87,4 +87,52 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
     caption: "Ce que voit un partenaire externe connecté à son portail.",
     markers: ["Menu du portail, adapté au profil du contact", "Uniquement les projets et opportunités qui le concernent", "Déconnexion"],
   },
+  "activites-mes-activites": {
+    title: "Mes activités",
+    caption: "L'espace d'un collaborateur dans le module Activités récurrentes.",
+    markers: [
+      "Onglets du module (ils dépendent de vos droits)",
+      "Filtres par statut, avec le nombre d'activités dans chacun",
+      "Une activité à faire : cliquez pour l'ouvrir",
+    ],
+  },
+  "activites-execution": {
+    title: "Exécuter une activité",
+    caption: "Une activité démarrée, en cours de renseignement par le collaborateur.",
+    markers: [
+      "Statut de l'occurrence",
+      "Étape renseignée (coche verte) ; l'astérisque signale une étape obligatoire",
+      "Joindre une pièce justificative à l'étape",
+      "Soumettre au superviseur : les éléments manquants s'affichent si la soumission est refusée",
+    ],
+  },
+  "activites-validation": {
+    title: "Contrôler une activité soumise",
+    caption: "Ce que voit le superviseur sur une activité qui attend sa décision. Les versions soumises et les décisions restent consultables plus bas sur la fiche.",
+    markers: [
+      "Signalée en retard de validation au-delà du délai de contrôle (24 h par défaut)",
+      "Commentaire global, obligatoire pour demander une correction ; le lien en dessous permet de commenter des étapes précises",
+      "Valider (l'activité est clôturée et verrouillée) ou demander une correction",
+    ],
+  },
+  "activites-modele": {
+    title: "Fiche d'un modèle d'activité",
+    caption: "Un modèle de la Bibliothèque, vu par la Direction.",
+    markers: [
+      "Statut du modèle : seul un modèle actif génère des occurrences",
+      "Checklist d'exécution : étapes, réponses attendues, pièces exigées",
+      "Programmer : fréquence, heures, responsable et superviseur",
+      "Programmation en place et prochaine occurrence",
+    ],
+  },
+  "activites-tableau-de-bord": {
+    title: "Tableau de bord des activités",
+    caption: "Les indicateurs de la Direction pour le mois en cours.",
+    markers: [
+      "Filtres : période, département, collaborateur, superviseur, catégorie, priorité, statut, programmation",
+      "Exports PDF et Excel des données filtrées",
+      "Chiffres clés de la période",
+      "Indicateurs, avec le détail de leur calcul",
+    ],
+  },
 };

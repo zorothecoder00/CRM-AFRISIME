@@ -472,6 +472,7 @@ export default function GuidePage() {
                 <strong>soumise avant l&apos;échéance n&apos;est jamais en retard</strong>, même si sa validation tarde. Toutes les heures sont celles de Lomé.
               </p>
             </Panel>
+            <GuideFigure id="activites-mes-activites" />
             <Grid>
               <Panel title="Pour le collaborateur : Mes activités">
                 <Bullets
@@ -497,6 +498,8 @@ export default function GuidePage() {
                 />
               </Panel>
             </Grid>
+            <GuideFigure id="activites-execution" />
+            <GuideFigure id="activites-validation" />
             <Panel title="Programmer une activité (responsables de département et Direction)">
               <Bullets
                 items={[
@@ -512,6 +515,7 @@ export default function GuidePage() {
                 La checklist est copiée dans l&apos;occurrence quand le collaborateur la démarre : modifier la checklist d&apos;un modèle ne change jamais une exécution déjà commencée.
               </p>
             </Panel>
+            <GuideFigure id="activites-modele" />
             <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
                 <thead className="bg-muted/60">
@@ -572,6 +576,7 @@ export default function GuidePage() {
                 </p>
               </Panel>
             </Grid>
+            <GuideFigure id="activites-tableau-de-bord" />
             <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
                 <thead className="bg-muted/60">

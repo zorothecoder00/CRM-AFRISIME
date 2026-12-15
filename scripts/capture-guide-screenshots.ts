@@ -27,12 +27,25 @@ const VIEWPORT = { width: 1440, height: 900 };
 
 type Account = "collaborateur" | "chefprojet" | "dg" | "portail" | null;
 
+type BadgeSide = "top" | "left" | "right" | "topRight";
+
 type Shot = {
   id: string;
   account: Account;
   path: () => Promise<string>;
   /** Attente supplementaire avant la capture (contenu charge cote client). */
   ready?: (page: Page) => Promise<void>;
+  /**
+   * Dezoom (0-1) pour les pages longues : la page est rendue dans une fenetre
+   * plus grande puis reduite, l'image reste en 1440×900 et les reperes restent
+   * alignes (contrairement a un zoom CSS).
+   */
+  scale?: number;
+  /**
+   * Position de la pastille de certains reperes (index 1-based), quand
+   * l'emplacement par defaut (au-dessus, a gauche) masquerait un element voisin.
+   */
+  badges?: Record<number, BadgeSide>;
   /** Un locator par repere, dans l'ordre des legendes (1, 2, 3...). */
   markers?: (page: Page) => Locator[];
 };
@@ -139,6 +152,69 @@ const SHOTS: Shot[] = [
     path: async () => "/tableaux-de-bord",
     markers: (p) => [p.locator("header input[type=search]"), p.getByRole("button", { name: /Configurer/ }), p.locator("main").getByText("Tâches en retard", { exact: true }).first()],
   },
+  // Module « Activités récurrentes » — données de scripts/seed-guide-demo.ts
+  // (seedGuideActivities). Pages longues : zoom réduit pour que les repères
+  // tiennent dans le cadre 1440×900.
+  {
+    id: "activites-mes-activites",
+    account: "collaborateur",
+    path: async () => "/activites/mes-activites",
+    markers: (p) => [
+      p.locator("nav[aria-label='Activités récurrentes']"),
+      p.locator("main").getByRole("link", { name: /^En retard/ }).locator(".."),
+      p.locator("main").getByText("Clôture journalière des caisses").first(),
+    ],
+  },
+  {
+    id: "activites-execution",
+    account: "collaborateur",
+    path: async () => "/activites/occurrences/guide-act-inst-encours",
+    scale: 0.72,
+    markers: (p) => [
+      p.locator("main").getByText("En cours", { exact: true }).first(),
+      p.locator("main li").filter({ hasText: "Chiffre d'affaires de la semaine" }).first().locator("p").first(),
+      p.locator("main").getByText("Joindre une pièce").first(),
+      p.getByRole("button", { name: /Soumettre/ }),
+    ],
+  },
+  {
+    id: "activites-validation",
+    account: "chefprojet",
+    path: async () => "/activites/occurrences/guide-act-inst-soumise",
+    scale: 0.8,
+    badges: { 2: "left", 3: "left" },
+    markers: (p) => [
+      p.locator("main").getByText("Retard de validation", { exact: true }).first(),
+      p.locator("#commentaireDecision"),
+      p.getByRole("button", { name: "Valider", exact: true }).locator(".."),
+    ],
+  },
+  {
+    id: "activites-modele",
+    account: "dg",
+    path: async () => "/activites/bibliotheque/guide-act-caisse",
+    scale: 0.8,
+    badges: { 4: "left" },
+    markers: (p) => [
+      p.locator("main").getByText("Actif", { exact: true }).first(),
+      p.locator("main").getByText("Checklist d'exécution", { exact: true }),
+      p.getByRole("button", { name: /^Programmer$/ }),
+      p.locator("main").getByText(/^Prochaine occurrence/).first(),
+    ],
+  },
+  {
+    id: "activites-tableau-de-bord",
+    account: "dg",
+    path: async () => "/activites/tableau-de-bord",
+    scale: 0.8,
+    badges: { 1: "topRight", 2: "right" },
+    markers: (p) => [
+      p.locator("main form").first(),
+      p.locator("main").getByRole("link", { name: /Excel/ }).locator(".."),
+      p.locator("main").getByText("Prévues sur la période", { exact: true }),
+      p.locator("main").getByText("Indicateurs", { exact: true }),
+    ],
+  },
   {
     id: "portail",
     account: "portail",
@@ -154,13 +230,16 @@ const SHOTS: Shot[] = [
 async function login(context: BrowserContext, account: Exclude<Account, null>) {
   const page = await context.newPage();
   if (account === "portail") {
-    await page.goto(`${BASE_URL}/portail/connexion`);
+    await page.goto(`${BASE_URL}/portail/connexion`, { waitUntil: "networkidle" });
     await page.fill("#email", "afi.amegah@demo.local");
     await page.fill("#password", PASSWORD);
     await page.click("button[type=submit]");
     await page.waitForURL(/\/portail(\/|$)(?!connexion)/, { timeout: 120_000 });
   } else {
-    await page.goto(`${BASE_URL}/login`);
+    // Attendre l'hydratation : sur un serveur de dev qui vient de compiler
+    // la page, remplir les champs trop tot laisse l'etat React vide et le
+    // formulaire envoie des identifiants vides.
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
     await page.fill("#email", `${account}@afriflow.local`);
     await page.fill("#password", PASSWORD);
     await page.click("button[type=submit]");
@@ -169,15 +248,24 @@ async function login(context: BrowserContext, account: Exclude<Account, null>) {
   await page.close();
 }
 
-async function annotate(page: Page, markers: Locator[], shotId: string) {
+async function annotate(page: Page, markers: Locator[], shotId: string, sides: BadgeSide[] = []) {
   const boxes = [];
   for (const [i, marker] of markers.entries()) {
     const box = await marker.boundingBox();
     if (!box) throw new Error(`[${shotId}] repere ${i + 1} introuvable ou invisible`);
     boxes.push(box);
   }
-  await page.evaluate((list) => {
+  await page.evaluate(({ list, sides }) => {
     for (const [i, b] of list.entries()) {
+      const side = sides[i] ?? "top";
+      const pos =
+        side === "left"
+          ? { left: b.x - 34, top: b.y + b.height / 2 - 13 }
+          : side === "right"
+            ? { left: b.x + b.width + 10, top: b.y + b.height / 2 - 13 }
+            : side === "topRight"
+              ? { left: b.x + b.width - 20, top: b.y >= 36 ? b.y - 34 : b.y + b.height + 8 }
+              : { left: Math.max(2, b.x - 6), top: b.y >= 36 ? b.y - 34 : b.y + b.height + 8 };
       const ring = document.createElement("div");
       Object.assign(ring.style, {
         position: "fixed", left: `${b.x - 4}px`, top: `${b.y - 4}px`, width: `${b.width + 8}px`, height: `${b.height + 8}px`,
@@ -188,13 +276,13 @@ async function annotate(page: Page, markers: Locator[], shotId: string) {
       Object.assign(badge.style, {
         // Pastille au-dessus du cadre (ou dessous si pas la place) pour ne
         // jamais masquer le texte de l'element signale.
-        position: "fixed", left: `${Math.max(2, b.x - 6)}px`, top: `${b.y >= 36 ? b.y - 34 : b.y + b.height + 8}px`, width: "26px", height: "26px",
+        position: "fixed", left: `${pos.left}px`, top: `${pos.top}px`, width: "26px", height: "26px",
         borderRadius: "50%", background: "#e08a12", color: "#fff", font: "700 14px/26px system-ui, sans-serif", textAlign: "center",
         boxShadow: "0 1px 4px rgba(0,0,0,.35)", zIndex: "2147483647", pointerEvents: "none",
       });
       document.body.append(ring, badge);
     }
-  }, boxes);
+  }, { list: boxes, sides });
 }
 
 // Une seule connexion par compte : la connexion est limitee a 8 tentatives
@@ -210,7 +298,13 @@ async function capture(browser: Browser, shot: Shot) {
     sessions.set(shot.account, await loginContext.storageState());
     await loginContext.close();
   }
-  const context = await browser.newContext({ ...contextOptions, storageState: shot.account ? sessions.get(shot.account) : undefined });
+  const scale = shot.scale ?? 1;
+  const context = await browser.newContext({
+    ...contextOptions,
+    viewport: { width: Math.round(VIEWPORT.width / scale), height: Math.round(VIEWPORT.height / scale) },
+    deviceScaleFactor: scale,
+    storageState: shot.account ? sessions.get(shot.account) : undefined,
+  });
   try {
     const page = await context.newPage();
     await page.goto(`${BASE_URL}${await shot.path()}`, { waitUntil: "networkidle", timeout: 180_000 });
@@ -228,7 +322,8 @@ async function capture(browser: Browser, shot: Shot) {
     if (markers.length !== legend.length) {
       throw new Error(`[${shot.id}] ${markers.length} repere(s) poses pour ${legend.length} legende(s)`);
     }
-    if (markers.length) await annotate(page, markers, shot.id);
+    const sides = markers.map((_, i) => shot.badges?.[i + 1] ?? "top");
+    if (markers.length) await annotate(page, markers, shot.id, sides);
     await page.screenshot({ path: path.join(OUT_DIR, `${shot.id}.jpg`), type: "jpeg", quality: 82 });
     console.log(`✓ ${shot.id}`);
   } finally {
@@ -239,7 +334,8 @@ async function capture(browser: Browser, shot: Shot) {
 async function main() {
   const only = process.argv.slice(2);
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  const browser = await chromium.launch();
+  // Interface du navigateur en francais (format des champs date, etc.).
+  const browser = await chromium.launch({ args: ["--lang=fr-FR"] });
   try {
     for (const shot of SHOTS.filter((s) => only.length === 0 || only.includes(s.id))) {
       await capture(browser, shot);
