@@ -147,13 +147,18 @@ export function canExecuteInstance(user: ActivityUser, instance: InstanceAccess)
   return instance.responsableId === user.id;
 }
 
+/** « Équipe X », sans doublon si le nom commence déjà par « Équipe ». */
+export function teamLabel(nom: string): string {
+  return /^équipe\b/i.test(nom.trim()) ? nom : `Équipe ${nom}`;
+}
+
 /** Libellé de l'affectation : la personne, ou l'équipe tant que personne n'a pris en charge. */
 export function assigneeLabel(instance: {
   responsable?: { name: string } | null;
   equipe?: { nom: string } | null;
 }): string {
   if (instance.responsable) return instance.responsable.name;
-  if (instance.equipe) return `Équipe ${instance.equipe.nom}`;
+  if (instance.equipe) return teamLabel(instance.equipe.nom);
   return "—";
 }
 

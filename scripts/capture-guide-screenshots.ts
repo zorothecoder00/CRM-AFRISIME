@@ -216,6 +216,59 @@ const SHOTS: Shot[] = [
     ],
   },
   {
+    id: "activites-ponctuelle",
+    account: "dg",
+    path: async () => "/activites/mes-activites",
+    scale: 0.8,
+    ready: async (p) => {
+      await p.getByRole("button", { name: /Activité ponctuelle/ }).click();
+      await p.getByRole("dialog").waitFor();
+      await p.locator("#intitule").fill("Visite du fournisseur Lomé Distribution");
+    },
+    badges: { 1: "left", 2: "left", 3: "left", 4: "left" },
+    markers: (p) => [
+      p.locator("#intitule"),
+      p.locator("#debut").locator("../.."),
+      p.getByRole("dialog").getByRole("button", { name: "Une équipe" }).locator(".."),
+      p.getByRole("button", { name: /Créer l'activité/ }),
+    ],
+  },
+  {
+    id: "activites-equipe",
+    account: "collaborateur",
+    path: async () => "/activites/occurrences/guide-act-inst-equipe",
+    scale: 0.8,
+    badges: { 1: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/pas encore prise en charge/).first(),
+      p.getByRole("button", { name: /Prendre en charge et démarrer/ }),
+    ],
+  },
+  {
+    id: "activites-motif",
+    account: "chefprojet",
+    path: async () => "/activites/occurrences/guide-act-inst-motif",
+    scale: 0.8,
+    badges: { 2: "left", 3: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/Motif en attente d'examen/).locator(".."),
+      p.locator("#commentaireMotif"),
+      p.getByRole("button", { name: /Accepter le motif/ }).locator(".."),
+    ],
+  },
+  {
+    id: "activites-anomalie",
+    account: "dg",
+    path: async () => "/activites/occurrences/guide-act-inst-anomalie",
+    scale: 0.66,
+    badges: { 2: "left", 3: "right" },
+    markers: (p) => [
+      p.getByRole("button", { name: /Signaler une anomalie/ }),
+      p.locator("main li").filter({ hasText: "Écart de 12 000 FCFA" }).first(),
+      p.getByRole("button", { name: /Clôturer/ }).first(),
+    ],
+  },
+  {
     id: "portail",
     account: "portail",
     path: async () => "/portail",

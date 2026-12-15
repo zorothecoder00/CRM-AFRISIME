@@ -330,6 +330,63 @@ async function seedGuideActivities(dgId: string) {
       },
     },
   });
+  // 4. Équipe « Caisse » (collaborateur + manager) et une clôture qui lui est
+  //    confiée, pas encore prise en charge.
+  await prisma.team.upsert({
+    where: { id: "guide-team-caisse" },
+    update: { nom: "Caisse principale" },
+    create: { id: "guide-team-caisse", nom: "Caisse principale", departmentId: commercial ?? direction!, createdById: dgId },
+  });
+  for (const userId of [collab, manager]) {
+    await prisma.teamMember.upsert({
+      where: { teamId_userId: { teamId: "guide-team-caisse", userId } },
+      update: {},
+      create: { teamId: "guide-team-caisse", userId },
+    });
+  }
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-equipe", scheduleId: "guide-act-caisse-prog", scheduleVersion: 0, templateId: "guide-act-caisse",
+      datePrevue: addCivilDays(today, 1), debutLe: new Date(now - 30 * 60_000), echeanceLe: new Date(now + 5 * H), priorite: "ELEVEE",
+      equipeId: "guide-team-caisse", superviseurId: chef,
+    },
+  });
+  // 5. Non-réalisation déclarée par le collaborateur, motif en attente d'examen.
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-motif", scheduleId: "guide-act-inventaire-prog", scheduleVersion: 0, templateId: "guide-act-inventaire",
+      datePrevue: addCivilDays(today, -3), debutLe: new Date(now - 75 * H), echeanceLe: new Date(now - 66 * H), priorite: "NORMALE",
+      statut: "NON_REALISEE", clotureLe: new Date(now - 67 * H), responsableId: collab, superviseurId: chef,
+      motifNonRealisation: "Rayon inaccessible : livraison fournisseur en cours de déchargement toute la journée.", motifStatut: "EN_ATTENTE",
+    },
+  });
+  // 6. Clôture validée sur laquelle un contrôle a signalé une anomalie critique.
+  const controlee = await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-anomalie", scheduleId: "guide-act-caisse-prog", scheduleVersion: 0, templateId: "guide-act-caisse",
+      datePrevue: addCivilDays(today, -4), debutLe: new Date(now - 98 * H), echeanceLe: new Date(now - 96 * H), priorite: "ELEVEE",
+      statut: "VALIDEE", demarreLe: new Date(now - 97.5 * H), soumiseLe: new Date(now - 96.5 * H), clotureLe: new Date(now - 90 * H),
+      responsableId: collab, superviseurId: chef,
+    },
+  });
+  await prisma.activitySubmission.create({
+    data: {
+      instanceId: controlee.id, version: 1, soumisParId: collab, soumisLe: new Date(now - 96.5 * H), dansLesDelais: true, contenu: { etapes: [], pieces: [] },
+      decision: { create: { decision: "VALIDEE", decideurId: chef, decideLe: new Date(now - 90 * H) } },
+    },
+  });
+  await prisma.activityAnomaly.create({
+    data: {
+      instanceId: controlee.id, gravite: "CRITIQUE", signaleParId: dgId, createdAt: new Date(now - 20 * H),
+      description: "Écart de 12 000 FCFA entre le comptage déclaré et le relevé de la caisse 2 ; aucun justificatif joint.",
+    },
+  });
+  await prisma.activityAnomaly.create({
+    data: {
+      instanceId: controlee.id, gravite: "MINEURE", signaleParId: dgId, createdAt: new Date(now - 30 * H), statut: "RESOLUE",
+      description: "Journal de caisse joint sans signature du caissier.", reponse: "Journal signé ajouté au dossier.", traiteParId: chef, traiteLe: new Date(now - 26 * H),
+    },
+  });
   console.log("Activités récurrentes de démonstration prêtes.");
 }
 

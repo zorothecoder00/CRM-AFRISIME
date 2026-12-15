@@ -8,7 +8,7 @@ import {
   displayStatus,
 } from "@/lib/activities/status";
 import { formatLomeDate, formatLomeDateTime, formatLomeTime } from "@/lib/activities/time";
-import { assigneeLabel } from "@/lib/activities/access";
+import { assigneeLabel, teamLabel } from "@/lib/activities/access";
 
 export type InstanceRow = {
   id: string;
@@ -58,7 +58,7 @@ export function InstanceList({
                   {formatLomeTime(i.debutLe)} → échéance {formatLomeDateTime(i.echeanceLe)}
                   {i.reportee && " · reportée (jour non ouvré)"}
                   {showResponsable && (i.responsable || i.equipe) && ` · ${assigneeLabel(i)}`}
-                  {!i.responsable && i.equipe && !showResponsable && ` · équipe ${i.equipe.nom}, à prendre en charge`}
+                  {!i.responsable && i.equipe && !showResponsable && ` · ${teamLabel(i.equipe.nom)}, à prendre en charge`}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1.5">

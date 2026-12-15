@@ -505,6 +505,8 @@ export default function GuidePage() {
             </Grid>
             <GuideFigure id="activites-execution" />
             <GuideFigure id="activites-validation" />
+            <GuideFigure id="activites-equipe" />
+            <GuideFigure id="activites-motif" />
             <Panel title="Programmer une activité (responsables de département et Direction)">
               <Bullets
                 items={[
@@ -533,6 +535,7 @@ export default function GuidePage() {
                 ]}
               />
             </Panel>
+            <GuideFigure id="activites-ponctuelle" />
             <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
                 <thead className="bg-muted/60">
@@ -640,6 +643,7 @@ export default function GuidePage() {
                 </p>
               </Panel>
             </Grid>
+            <GuideFigure id="activites-anomalie" />
             <Note title="Les preuves restent dans l'application" tone="info">
               Une pièce justificative s&apos;ouvre et se lit dans l&apos;application, pour toute personne qui voit l&apos;activité. Le <strong>téléchargement</strong> est réservé à
               celui qui l&apos;a déposée, au superviseur et aux responsables du département.

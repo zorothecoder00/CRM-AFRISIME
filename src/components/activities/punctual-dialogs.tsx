@@ -156,7 +156,7 @@ export function PunctualActivityDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+        <DialogHeader className="flex-col items-start gap-1">
           <DialogTitle>Nouvelle activité ponctuelle</DialogTitle>
           <DialogDescription>
             Une activité exceptionnelle, à faire une seule fois (réunion exceptionnelle, visite fournisseur, campagne spéciale…). Elle suit
@@ -267,7 +267,7 @@ export function ExceptionalOccurrenceDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+        <DialogHeader className="flex-col items-start gap-1">
           <DialogTitle>Ajouter une occurrence exceptionnelle</DialogTitle>
           <DialogDescription>
             Une exécution supplémentaire de cette activité, en dehors de sa programmation (ex. un inventaire exceptionnel). Elle est comptée

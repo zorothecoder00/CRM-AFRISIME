@@ -15,6 +15,7 @@ import {
   canReportAnomaly,
   canReviewInstance,
   isValidationLate,
+  teamLabel,
   visibleInstancesWhere,
 } from "@/lib/activities/access";
 import { ANOMALY_STATUT_LABELS, GRAVITE_LABELS } from "@/lib/activities/status";
@@ -448,8 +449,8 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                 label="Responsable"
                 value={
                   instance.responsable
-                    ? `${instance.responsable.name}${instance.equipe ? ` (équipe ${instance.equipe.nom})` : ""}`
-                    : `Équipe ${instance.equipe?.nom ?? "—"} — pas encore prise en charge`
+                    ? `${instance.responsable.name}${instance.equipe ? ` (${teamLabel(instance.equipe.nom)})` : ""}`
+                    : `${instance.equipe ? teamLabel(instance.equipe.nom) : "—"} — pas encore prise en charge`
                 }
               />
               <Info label="Superviseur" value={instance.superviseur?.name ?? "— (contrôle par le responsable du département)"} />

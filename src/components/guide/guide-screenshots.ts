@@ -135,4 +135,40 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
       "Indicateurs, avec le détail de leur calcul",
     ],
   },
+  "activites-ponctuelle": {
+    title: "Créer une activité ponctuelle",
+    caption: "Le formulaire ouvert par le bouton « Activité ponctuelle », en haut du module.",
+    markers: [
+      "Intitulé de l'activité exceptionnelle",
+      "Début et échéance, à l'heure de Lomé",
+      "Confier l'activité à une personne ou à une équipe",
+      "Créer : le responsable (ou toute l'équipe) est prévenu",
+    ],
+  },
+  "activites-equipe": {
+    title: "Une activité confiée à une équipe",
+    caption: "Ce que voit un membre de l'équipe tant que personne n'a pris l'activité en charge.",
+    markers: [
+      "Confiée à l'équipe, pas encore prise en charge",
+      "Le premier membre qui clique en devient le responsable",
+    ],
+  },
+  "activites-motif": {
+    title: "Examiner un motif de non-réalisation",
+    caption: "Ce que voit le superviseur quand un collaborateur déclare une activité non réalisée.",
+    markers: [
+      "Le motif déclaré, en attente d'examen",
+      "Commentaire : obligatoire pour refuser le motif ou rouvrir l'activité",
+      "Accepter, refuser (non-réalisation non justifiée) ou rouvrir l'activité",
+    ],
+  },
+  "activites-anomalie": {
+    title: "Anomalies signalées sur une activité",
+    caption: "Une clôture de caisse validée, contrôlée après coup, vue par la Direction.",
+    markers: [
+      "Signaler une anomalie (contrôleur, auditeur, Direction)",
+      "Anomalie ouverte, avec sa gravité et sa description",
+      "Prendre en traitement, puis clôturer avec une réponse",
+    ],
+  },
 };

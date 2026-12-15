@@ -45,7 +45,7 @@ export function ReportAnomalyDialog({ instanceId }: { instanceId: string }) {
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
+        <DialogHeader className="flex-col items-start gap-1">
           <DialogTitle>Signaler une anomalie</DialogTitle>
           <DialogDescription>
             Le superviseur, les responsables du département et le responsable de l&apos;activité sont prévenus. Les résultats de
@@ -217,7 +217,7 @@ export function ReassignDialog({
         </Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
+        <DialogHeader className="flex-col items-start gap-1">
           <DialogTitle>Réaffecter l&apos;activité</DialogTitle>
           <DialogDescription>
             Les réponses déjà saisies sont conservées ; la nouvelle personne ou équipe est prévenue.

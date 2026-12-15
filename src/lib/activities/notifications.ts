@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notify";
 import { PERMISSIONS } from "@/lib/permissions";
-import { assigneeLabel } from "@/lib/activities/access";
+import { assigneeLabel, teamLabel } from "@/lib/activities/access";
 import type { NotificationChannel, NotificationType } from "@/generated/prisma/enums";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { civilKey, formatLomeDateTime, formatLomeTime, lomeInstant, addCivilDays, todayCivil } from "@/lib/activities/time";
@@ -136,7 +136,7 @@ export function notifyScheduleAssigned(scheduleId: string) {
       userIds: await assignees(s),
       type: "ACTIVITE_ATTRIBUEE",
       titre: s.equipe
-        ? `Activité récurrente confiée à l'équipe ${s.equipe.nom} : ${s.template.intitule}`
+        ? `Activité récurrente confiée à : ${teamLabel(s.equipe.nom)} — ${s.template.intitule}`
         : `Activité récurrente attribuée : ${s.template.intitule}`,
       lien: "/activites/mes-activites?statut=a-venir",
       entityType: "ActivitySchedule",
@@ -169,7 +169,7 @@ export function notifyInstanceAssigned(instanceId: string, key?: string) {
     return send({
       userIds: await assignees(i),
       type: "ACTIVITE_ATTRIBUEE",
-      titre: `${key ? "Activité réaffectée" : "Activité ponctuelle"} ${i.equipe && !i.responsableId ? `à l'équipe ${i.equipe.nom}` : "à vous"} : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
+      titre: `${key ? "Activité réaffectée" : "Activité ponctuelle"}${i.equipe && !i.responsableId ? ` (${teamLabel(i.equipe.nom)})` : ""} : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
       lien: occurrenceLink(i.id),
       entityType: key ? "ActivityReassignment" : "ActivityInstance",
       entityId: key ? `${i.id}:${key}` : i.id,
