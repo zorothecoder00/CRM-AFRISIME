@@ -25,6 +25,7 @@ const ROLE_MATRIX: [string, number[]][] = [
   ["Valider les tâches et les demandes administratives", [1, 1, 1, 1, 1, 0, 0, 0]],
   ["Créer / modifier / supprimer des projets, gérer les équipes, corbeille", [1, 1, 1, 1, 0, 0, 0, 0]],
   ["Valider un projet, gérer les plans et départements", [1, 1, 1, 0, 0, 0, 0, 0]],
+  ["Programmer les activités récurrentes de son département, les contrôler, exporter leurs rapports", [1, 1, 1, 0, 1, 0, 0, 0]],
   ["Gouvernance (instances, décisions), export complet", [1, 1, 0, 0, 0, 0, 0, 0]],
   ["Centre de commande, Administration, sécurité, sauvegardes, circuits de validation", [1, 0, 0, 0, 0, 0, 0, 0]],
 ];
@@ -37,6 +38,10 @@ const GLOSSARY: [string, string][] = [
   ["Chemin critique", "Suite de tâches dont le moindre retard décale la date de fin du projet."],
   ["EVM", "Valeur acquise : compare ce qui a été dépensé et réalisé à ce qui était prévu."],
   ["Jalon", "Date clé d'un projet (ex. « remise du rapport intermédiaire »)."],
+  ["Modèle d'activité", "Fiche d'une activité récurrente (procédure, livrables, checklist), définie une seule fois dans la Bibliothèque et identifiée par un code ACT-0001…"],
+  ["Occurrence", "Une exécution datée d'une activité récurrente (ex. la clôture de caisse du mardi 15). Chaque occurrence a son propre statut, ses réponses et ses preuves."],
+  ["Programmation", "Règle qui génère les occurrences d'un modèle : fréquence, jours, heures, responsable et superviseur."],
+  ["Superviseur", "Personne qui contrôle une activité récurrente soumise : elle la valide ou la renvoie en correction."],
   ["Livrable", "Produit concret attendu (rapport, formation, bâtiment…)."],
   ["KPI", "Indicateur chiffré de performance, rattaché à un objectif, un projet ou une tâche."],
   ["OKR", "Objectif + résultats clés mesurables. La page Contribution OKR montre comment chaque projet sert la stratégie."],
@@ -58,6 +63,9 @@ const FAQ: [string, ReactNode][] = [
   ["Un partenaire externe peut-il voir nos autres projets ?", "Non. Le portail ne montre que les projets auxquels ce contact est rattaché, et seulement les éléments explicitement marqués comme partagés."],
   ["D'où viennent les opportunités dont la source est « Site web » ?", "Des formulaires du site public AfriSime (devis B2B, fournisseur, partenariat, investisseur). Elles arrivent toutes seules, à l'étape « Nouveau », avec un message qui reprend tout le formulaire. À vous de les qualifier puis de les faire avancer dans le pipeline."],
   ["Un client du site a écrit deux fois : aura-t-il deux fiches ?", "Non. Le contact est retrouvé par son téléphone ou son e-mail : la nouvelle demande s'ajoute à sa fiche (nouveau message, et nouvelle opportunité s'il s'agit d'une demande commerciale)."],
+  ["Une activité récurrente programmée n'apparaît pas dans Mes activités.", "Vérifiez que son modèle est « Actif » (un brouillon ne génère rien) et que la date de début est atteinte. Les occurrences sont créées 30 jours à l'avance : elles figurent d'abord dans l'onglet « À venir »."],
+  ["Je n'arrive pas à démarrer ou à soumettre une activité.", "« Démarrer » n'est possible qu'à partir de son heure d'ouverture. Pour soumettre, chaque étape obligatoire doit être renseignée et enregistrée, et chaque pièce exigée jointe : la liste des éléments manquants s'affiche sous le bouton."],
+  ["J'ai soumis avant l'échéance mais l'activité n'est pas encore validée : suis-je en retard ?", "Non. Une activité soumise à temps n'est jamais comptée en retard. Si la validation tarde, c'est un « retard de validation », suivi à part et signalé au superviseur."],
   ["Les chiffres « IA » sont-ils fiables ?", "Ce sont des calculs à partir de vos propres données, selon des règles fixes et explicables. Leur justesse dépend de la qualité de la saisie : dates, statuts et temps passés à jour."],
 ];
 
@@ -66,6 +74,7 @@ const LIMITS: [string, string, string][] = [
   ["E-mails", "Le service d'envoi existe mais n'est pas activé.", "Aucun e-mail ne part. Mot de passe oublié et invitations portail se font par lien transmis à la main."],
   ["SMS / WhatsApp", "Aucun fournisseur connecté.", "Les notifications passent par la cloche et les notifications push uniquement."],
   ["Intégrations", "Le site AfriSime envoie ses demandes au CRM (contacts, opportunités, messages). Pour les autres logiciels (AfriGes, Microsoft 365…), le cadre est prêt, sans échange sortant réel.", "Hors demandes du site, pas de synchronisation automatique avec d'autres logiciels pour l'instant."],
+  ["Activités récurrentes", "Les activités de caisse, stock, ventes ou crédit se planifient et se contrôlent ici, mais ces données métier vivent dans un autre logiciel (AfriGes).", "Pas de récupération automatique des chiffres de caisse ou de stock : le collaborateur joint ses états comme pièces justificatives."],
   ["Marketplace", "Catalogue d'applications prévues.", "Aucune application n'est encore installable."],
   ["Délégations", "Registre des délégations d'autorité.", "Ne redirige pas automatiquement les validations vers le délégataire."],
   ["Devises", "Taux de change saisis à la main dans l'administration.", "Pas de mise à jour automatique des taux."],
@@ -251,7 +260,7 @@ export default function GuidePage() {
             </div>
             <p className="text-sm text-muted-foreground">
               * Externe = Consultant externe, Prestataire, Invité : comptes internes à accès réduit (lecture, commentaires, messagerie). « ~ » : consultants et
-              prestataires peuvent commenter, l&apos;invité non. Le <strong>Super Admin</strong> a tous les droits. Ce tableau résume 92 droits ; le détail
+              prestataires peuvent commenter, l&apos;invité non. Le <strong>Super Admin</strong> a tous les droits. Ce tableau résume 97 droits ; le détail
               exact se règle dans Administration → Rôles &amp; permissions.
             </p>
             <Grid>
@@ -429,6 +438,171 @@ export default function GuidePage() {
             </Panel>
           </Chapter>
 
+          <Chapter
+            id="activites"
+            intro="Les activités qui reviennent (clôture de caisse, inventaire, rapport hebdomadaire…) se programment une seule fois. L'application crée ensuite chaque occurrence, la rappelle, la fait exécuter puis contrôler, et en mesure la réalisation."
+          >
+            <Flow
+              steps={[
+                { title: "Modèle", text: "Dans la Bibliothèque : intitulé, procédure, livrables attendus, checklist d'exécution. Un code ACT-0001… est attribué." },
+                { title: "Programmation", text: "Fréquence, jours, heure de début et d'échéance, responsable d'exécution et superviseur. Le modèle doit être « Actif » pour générer." },
+                { title: "Génération", text: "Les occurrences des 30 prochains jours sont créées chaque matin, sans jamais de doublon.", kind: "auto" },
+                { title: "Attribution et rappels", text: "Le responsable est prévenu de l'attribution, puis rappelé avant chaque échéance.", kind: "auto" },
+                { title: "Exécution", text: "« Démarrer », renseigner chaque étape de la checklist, joindre les preuves, puis « Soumettre »." },
+                { title: "Contrôle", text: "Le superviseur valide, ou renvoie en correction avec un commentaire. Après validation, l'occurrence est verrouillée." },
+              ]}
+            />
+            <Panel className="space-y-4">
+              <Block label="Les statuts d'une occurrence">
+                <Chain
+                  items={[
+                    <Badge key="a" variant="outline">À venir</Badge>,
+                    <Badge key="b" variant="info">À faire</Badge>,
+                    <Badge key="c" variant="violet">En cours</Badge>,
+                    <Badge key="d" variant="secondary">Soumise</Badge>,
+                    <Badge key="e" variant="success">Validée</Badge>,
+                  ]}
+                />
+                <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+                  À côté : <Badge variant="warning">À corriger</Badge> renvoyée par le superviseur · <Badge variant="destructive">En retard</Badge> échéance dépassée sans soumission · <Badge variant="destructive">Non réalisée</Badge> déclarée avec un motif · <Badge variant="outline">Annulée</Badge> par un responsable, avec un motif
+                </div>
+              </Block>
+              <p className="text-sm text-muted-foreground">
+                « À venir », « À faire » et « En retard » se calculent à partir de l&apos;heure : ils sont toujours justes, même sans action de personne. Une activité{" "}
+                <strong>soumise avant l&apos;échéance n&apos;est jamais en retard</strong>, même si sa validation tarde. Toutes les heures sont celles de Lomé.
+              </p>
+            </Panel>
+            <Grid>
+              <Panel title="Pour le collaborateur : Mes activités">
+                <Bullets
+                  items={[
+                    <>Onglets <strong>À faire, En retard, En cours, Soumises, À venir, Historique</strong>, avec un compteur sur chacun.</>,
+                    <>« Démarrer » n&apos;est possible qu&apos;à partir de l&apos;heure d&apos;ouverture de l&apos;activité.</>,
+                    <>Chaque étape attend une réponse : case à cocher, texte, nombre, date, choix dans une liste, oui / non ou commentaire. Enregistrez chaque étape modifiée.</>,
+                    <>Les <strong>pièces justificatives</strong> se joignent à une étape ou à l&apos;activité entière (PDF, image, Word, Excel, texte).</>,
+                    <>Si une étape obligatoire ou une pièce exigée manque, la soumission est refusée et <strong>la liste exacte des manques</strong> s&apos;affiche.</>,
+                    <>Activité impossible à réaliser : « Non réalisée », avec un motif obligatoire.</>,
+                  ]}
+                />
+              </Panel>
+              <Panel title="Pour le superviseur : Suivi et validation">
+                <Bullets
+                  items={[
+                    <>Trois listes : <strong>À contrôler</strong>, <strong>Renvoyées en correction</strong>, <strong>Validées</strong> sur 30 jours.</>,
+                    <>« Valider », ou « Demander une correction » avec un <strong>commentaire obligatoire</strong> ; on peut aussi commenter étape par étape.</>,
+                    <>Chaque nouvelle soumission est une version : les précédentes et leurs décisions restent consultables sur la fiche.</>,
+                    <>Au-delà de 24 h (réglable) sans décision, la soumission est signalée en <strong>retard de validation</strong>, suivi à part du retard d&apos;exécution.</>,
+                    <><strong>Personne ne valide sa propre activité</strong>, même avec tous les droits. Sans superviseur désigné, ce sont les responsables du département qui contrôlent.</>,
+                  ]}
+                />
+              </Panel>
+            </Grid>
+            <Panel title="Programmer une activité (responsables de département et Direction)">
+              <Bullets
+                items={[
+                  <><strong>Bibliothèque</strong> : créer un modèle (il démarre en brouillon), lui ajouter sa checklist, puis l&apos;activer. Le bouton « Importer les modèles de référence » ajoute en brouillon les 20 activités types d&apos;AfriSime (clôture de caisse, inventaire tournant, suivi des réclamations…), à confirmer avant activation.</>,
+                  <><strong>Fréquences</strong> : quotidienne (tous les jours ouvrés ou certains jours), hebdomadaire, mensuelle (jour fixe, dernier jour, dernier jour ouvré), trimestrielle, semestrielle, annuelle, ou personnalisée (tous les N jours, semaines ou mois).</>,
+                  <><strong>Jour férié ou non ouvré</strong> : reporter au prochain jour ouvré, exécuter quand même, ou ignorer. Une activité quotidienne n&apos;est jamais reportée : le jour fermé est simplement sauté.</>,
+                  <><strong>Modifier une programmation</strong> demande un motif. Ce qui est déjà démarré, soumis, validé ou en retard n&apos;est jamais touché ; les occurrences à venir non commencées sont annulées puis recréées selon la nouvelle règle.</>,
+                  <><strong>Suspendre</strong> une programmation ou un modèle arrête la génération ; l&apos;historique reste.</>,
+                  <>Un responsable de département ne gère que les activités de <strong>son</strong> département ; la Direction gère tous les départements et les activités transversales.</>,
+                ]}
+              />
+              <p className="text-sm text-muted-foreground">
+                La checklist est copiée dans l&apos;occurrence quand le collaborateur la démarre : modifier la checklist d&apos;un modèle ne change jamais une exécution déjà commencée.
+              </p>
+            </Panel>
+            <div className="overflow-x-auto rounded-lg border bg-card">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/60">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-semibold">Notification</th>
+                    <th className="px-3 py-2 text-left font-semibold">Qui la reçoit</th>
+                    <th className="px-3 py-2 text-left font-semibold">Quand</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["Activité attribuée", "Le responsable d'exécution", "À la programmation, ou à l'activation du modèle"],
+                    ["Rappel avant échéance", "Le responsable", "24 h avant (réglable)"],
+                    ["Échéance proche", "Le responsable", "1 h avant (réglable)"],
+                    ["Activité soumise", "Le superviseur (sinon les responsables du département)", "Immédiatement"],
+                    ["Activité à corriger", "Le responsable, avec le commentaire", "Immédiatement"],
+                    ["Activité validée", "Le responsable et les responsables du département", "Immédiatement"],
+                    ["En retard", "Le responsable et le superviseur", "Dès l'échéance dépassée"],
+                    ["Validation en attente", "Le superviseur", "Après le délai de contrôle (24 h)"],
+                    ["Retard persistant", "Les responsables du département et la Direction", "48 h après l'échéance (réglable)"],
+                    ["Synthèse", "Chacun : son jour ; les responsables : leur département", "Chaque matin, et chaque lundi pour la semaine"],
+                  ].map(([e, w, q]) => (
+                    <tr key={e} className="border-t">
+                      <td className="px-3 py-2 font-medium">{e}</td>
+                      <td className="px-3 py-2">{w}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{q}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Chaque notification n&apos;est envoyée qu&apos;une fois. Elles arrivent dans la cloche et, si vous l&apos;avez activé sur votre appareil, en notification push (jamais
+              pour les synthèses). Les rappels sont vérifiés toutes les heures.
+            </p>
+            <Grid>
+              <Panel title="Tableau de bord et rapports (Manager et plus)">
+                <Bullets
+                  items={[
+                    <><strong>Taux de réalisation</strong> : validées ÷ activités dont l&apos;échéance est arrivée.</>,
+                    <><strong>Soumission dans les délais</strong> : soumises au plus tard à l&apos;échéance ÷ échues.</>,
+                    <><strong>Taux de validation</strong> : validées ÷ soumises. <strong>Taux de retard</strong> : en retard ÷ échues.</>,
+                    <><strong>Délai moyen de validation</strong> : temps entre la soumission et la première décision.</>,
+                    <>Les activités <strong>annulées</strong> sont exclues des taux et comptées à part ; les <strong>non réalisées</strong> aussi.</>,
+                    <>Vues par département et par collaborateur, répartition par priorité et catégorie, évolution sur les périodes précédentes.</>,
+                  ]}
+                />
+              </Panel>
+              <Panel title="Filtres, rapports et exports">
+                <p className="text-sm">
+                  Période (jour, semaine, mois, trimestre, année ou dates libres, appliquée à l&apos;échéance), département, collaborateur, superviseur, catégorie, priorité,
+                  statut et programmation. L&apos;onglet <strong>Rapports</strong> liste les occurrences avec leurs résultats et motifs, avec une recherche, et donne le
+                  journal de toutes les actions du module. Les exports <strong>PDF et Excel</strong> reprennent exactement ce qui est filtré à l&apos;écran ; ils sont
+                  réservés aux responsables de département et à la Direction, et chaque export est journalisé.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  La vue par collaborateur consolide ses activités et leurs résultats ; ce n&apos;est pas une évaluation automatique de la personne.
+                </p>
+              </Panel>
+            </Grid>
+            <div className="overflow-x-auto rounded-lg border bg-card">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/60">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-semibold">Qui fait quoi (réglage par défaut)</th>
+                    <th className="px-3 py-2 text-left font-semibold">Onglets visibles</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["Tout le monde : exécuter ses activités", "Mes activités, Calendrier"],
+                    ["Superviseur désigné : contrôler les activités qui lui sont confiées", "+ Suivi et validation"],
+                    ["Manager : consulter toutes les activités", "+ Tableau de bord, Bibliothèque, Programmations, Rapports"],
+                    ["Responsable, Chef de département : modèles et programmations de son département, contrôle, exports", "Tous les onglets sauf Paramètres"],
+                    ["Directeur, Directeur général : tous les départements, contrôle, exports", "Tous les onglets sauf Paramètres"],
+                    ["Super Admin : paramètres (jours ouvrés, horizon, délais de rappel, de contrôle et d'escalade)", "Tous les onglets"],
+                  ].map(([w, o]) => (
+                    <tr key={w} className="border-t">
+                      <td className="px-3 py-2">{w}</td>
+                      <td className="px-3 py-2 text-muted-foreground">{o}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Note title="Les preuves restent dans l'application" tone="info">
+              Une pièce justificative s&apos;ouvre et se lit dans l&apos;application, pour toute personne qui voit l&apos;activité. Le <strong>téléchargement</strong> est réservé à
+              celui qui l&apos;a déposée, au superviseur et aux responsables du département.
+            </Note>
+          </Chapter>
+
           {/* 10 */}
           <Chapter id="collab">
             <Grid cols={3}>
@@ -437,7 +611,9 @@ export default function GuidePage() {
                 <p className="text-sm text-muted-foreground">Les réunions peuvent être récurrentes (série). Un contact externe invité répond présent / absent depuis son portail.</p>
               </Panel>
               <Panel title="Documents">
-                <p className="text-sm">Classement par dossiers, <strong>versions successives</strong> d&apos;un même fichier (on ne perd jamais l&apos;ancienne version), aperçu en ligne quand le format le permet, rattachement à un projet, une tâche ou une réunion. Un document peut être partagé vers le portail externe.</p>
+                <p className="text-sm">Classement par dossiers, <strong>versions successives</strong> d&apos;un même fichier (on ne perd jamais l&apos;ancienne version), rattachement à un projet, une tâche ou une réunion. Un document peut être partagé vers le portail externe.</p>
+                <p className="text-sm"><strong>Lecture dans l&apos;application</strong> : PDF, images, textes, Word (.docx) et Excel (.xlsx) s&apos;ouvrent directement dans la page, sans téléchargement. Le <strong>téléchargement</strong> est réservé à la personne qui a déposé le document et aux gestionnaires de documents ; il est journalisé.</p>
+                <p className="text-sm text-muted-foreground">Les anciens formats .doc et .xls n&apos;ont pas d&apos;aperçu. Côté portail, un contact externe lit les documents qui lui sont partagés mais ne télécharge que ceux qu&apos;il a lui-même déposés.</p>
               </Panel>
               <Panel title="Messagerie">
                 <p className="text-sm">Conversations directes et de groupe, plus un fil de discussion par projet et par équipe. Les @mentions notifient la personne citée. Les messages des contacts externes (portail) arrivent aussi ici.</p>
@@ -544,11 +720,14 @@ export default function GuidePage() {
                     "Photo des indicateurs du jour (pour les courbes d'évolution)",
                     "Analyses des agents (retards, risques, écarts d'objectifs), dépendances à risque, signaux faibles",
                     "Nettoyage des anciens journaux selon la politique de conservation",
+                    "Activités récurrentes : génération des 30 prochains jours, rappels, retards, escalades et synthèse du jour",
                   ]}
                 />
               </Panel>
               <Panel title="Chaque lundi à 7 h">
-                <Bullets items={["Revue hebdomadaire envoyée en notification (une par personne et par semaine)", "Alerte de surcharge, une fois par semaine maximum"]} />
+                <Bullets items={["Revue hebdomadaire envoyée en notification (une par personne et par semaine)", "Alerte de surcharge, une fois par semaine maximum", "Synthèse hebdomadaire des activités récurrentes (personnelle, et par département pour ses responsables)"]} />
+                <h4 className="pt-1 font-semibold">Toutes les heures</h4>
+                <Bullets items={["Rappels des activités récurrentes : échéance proche, retards, escalades (chaque alerte n'est envoyée qu'une fois)"]} />
                 <h4 className="pt-1 font-semibold">À chaque action</h4>
                 <Bullets
                   items={[
@@ -575,7 +754,7 @@ export default function GuidePage() {
               même si la règle est réglée en « automatique ». Elles attendent dans Gouvernance IA, sur trois niveaux : Suggestion, Validation humaine, Automatisation autorisée.
             </Note>
             <Panel title="Notifications">
-              <p className="text-sm">Toujours dans la <strong>cloche</strong> de l&apos;application. Aussi sur le <strong>téléphone ou l&apos;ordinateur</strong> si chacun l&apos;active pour son appareil dans Menu profil → Notifications. Types : nouvelle tâche, modification, commentaire, mention, validation, échéance proche, retard, surcharge, client sans suivi, budget dépassé, relance, tâche critique, contrat expiré, rapport hebdomadaire…</p>
+              <p className="text-sm">Toujours dans la <strong>cloche</strong> de l&apos;application. Aussi sur le <strong>téléphone ou l&apos;ordinateur</strong> si chacun l&apos;active pour son appareil dans Menu profil → Notifications. Types : nouvelle tâche, modification, commentaire, mention, validation, échéance proche, retard, surcharge, client sans suivi, budget dépassé, relance, tâche critique, contrat expiré, rapport hebdomadaire, activités récurrentes (attribution, rappel, à contrôler, à corriger, validée, retard persistant, synthèse)…</p>
             </Panel>
           </Chapter>
 
