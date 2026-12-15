@@ -8,7 +8,7 @@ export const createProgrammeSchema = z.object({
   statut: z.enum(["PLANIFIE", "PRET_POUR_EXECUTION", "EN_COURS", "EN_PAUSE", "TERMINE", "ANNULE"]).optional(),
   budget: z.string().optional(),
   dateDebut: z.string().optional(),
-  dateFin: z.string().optional(),
+  dateFin: z.string().optional(), 
 });
 
 export type CreateProgrammeInput = z.infer<typeof createProgrammeSchema>;
