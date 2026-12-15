@@ -63,7 +63,7 @@ export const GUIDE_MODULES: GuideModule[] = [
   // Collaboration
   { group: "collaboration", name: "Réunions", href: "/reunions", access: "tous", description: "Planifier, conduire et tracer les réunions.", actions: ["Créer (Manager +), réunion récurrente", "Ordre du jour, compte rendu, décisions & actions", "Inviter des participants internes et externes"] },
   { group: "collaboration", name: "Calendrier", href: "/calendrier", access: "tous", description: "Vue consolidée : tâches, réunions, congés, missions, événements.", actions: ["Demander un congé", "Créer un événement (Manager +)"] },
-  { group: "collaboration", name: "Documents", href: "/documents", access: "tous", description: "Gestion documentaire par dossiers, avec versions.", actions: ["Déposer un fichier (Collaborateur +)", "Nouvelle version, aperçu, téléchargement", "Gérer les dossiers (Chef de projet +)"] },
+  { group: "collaboration", name: "Documents", href: "/documents", access: "tous", description: "Gestion documentaire par dossiers, avec versions.", actions: ["Déposer un fichier (Collaborateur +)", "Nouvelle version, lecture dans l'application (PDF, images, Word, Excel)", "Téléchargement réservé au déposant et aux gestionnaires de documents", "Gérer les dossiers (Chef de projet +)"] },
   // Pilotage
   { group: "pilotage", name: "Rapports", href: "/rapports", access: "mgr", description: "Exporter les données de la plateforme.", actions: ["Export PDF, Excel, Word ou présentation"] },
   { group: "pilotage", name: "Marketplace", href: "/marketplace", access: "tous", description: "Catalogue d'applications prévues pour étendre la plateforme à d'autres métiers.", actions: ["Consultation uniquement (rien d'installable pour l'instant)"] },

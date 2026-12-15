@@ -121,7 +121,6 @@ export default async function GovernanceMeetingDetailPage({
               documents={meeting.documents.map((doc) => ({
                 id: doc.id,
                 nom: doc.nom,
-                url: doc.url,
                 uploadedByName: doc.uploadedBy.name,
               }))}
               canManage={canManage}

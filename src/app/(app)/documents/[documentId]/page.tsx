@@ -20,6 +20,8 @@ import { EntityTagsEditor } from "@/components/tags/entity-tags-editor";
 import { DeleteToTrashButton } from "@/components/trash/delete-to-trash-button";
 import { TrashItemActions } from "@/components/trash/trash-item-actions";
 import { BackLink } from "@/components/ui/back-link";
+import { DocumentViewer } from "@/components/documents/document-viewer";
+import { canDownloadDocument, canReadDocument } from "@/lib/document-access";
 
 const VALIDATION_LABELS: Record<string, string> = {
   NON_REQUISE: "Non requise",
@@ -38,28 +40,15 @@ const TYPE_LABELS: Record<string, string> = {
   AUTRE: "Autre",
 };
 
-function DocumentPreview({ url, mimeType, nom }: { url: string; mimeType: string | null; nom: string }) {
-  if (mimeType === "application/pdf") {
-    return <iframe src={url} title={nom} className="h-[70vh] w-full rounded-md border" />;
-  }
-  if (mimeType?.startsWith("image/")) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt={nom} className="max-h-[70vh] w-full rounded-md border object-contain" />;
-  }
-  return (
-    <p className="text-sm text-muted-foreground">
-      Aperçu en ligne non disponible pour ce type de fichier — utilisez le lien ci-dessous pour le
-      télécharger.
-    </p>
-  );
-}
-
 export default async function DocumentDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ documentId: string }>;
+  searchParams: Promise<{ version?: string }>;
 }) {
   const { documentId } = await params;
+  const { version: requestedVersionId } = await searchParams;
   const session = await getAppSession();
 
   const document = await prisma.document.findUnique({
@@ -82,15 +71,17 @@ export default async function DocumentDetailPage({
     notFound();
   }
 
-  // Controle d'acces par document (cahier des charges §10).
-  const isRestricted = document.accessGrants.length > 0;
-  const canAccess =
-    !isRestricted ||
-    document.uploadedById === session!.user.id ||
-    document.accessGrants.some((g) => g.userId === session!.user.id);
-  if (!canAccess) {
+  // Controle d'acces par document (cahier des charges §10) — memes regles que
+  // la route qui sert le fichier (src/lib/document-access.ts).
+  if (!canReadDocument(document, session!.user)) {
     notFound();
   }
+  const canDownload = canDownloadDocument(document, session!.user);
+  // Version consultee : la version demandee si elle existe, sinon la courante.
+  const viewedVersionIndex = requestedVersionId
+    ? document.versions.findIndex((v) => v.id === requestedVersionId)
+    : -1;
+  const viewedVersion = viewedVersionIndex > 0 ? document.versions[viewedVersionIndex] : null;
 
   const canManageAccess = session!.user.permissions.includes(PERMISSIONS.DOCUMENT_UPDATE);
   const canDeleteDocument = session!.user.permissions.includes(PERMISSIONS.DOCUMENT_DELETE);
@@ -175,15 +166,26 @@ export default async function DocumentDetailPage({
             <CardTitle className="text-base">Aperçu</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <DocumentPreview url={document.url} mimeType={document.mimeType} nom={document.nom} />
-            <a
-              href={document.url}
-              target="_blank"
-              rel="noreferrer"
-              className="break-all text-sm text-primary hover:underline"
-            >
-              {document.url}
-            </a>
+            {viewedVersion && (
+              <p className="text-sm text-muted-foreground">
+                Version {document.versions.length - viewedVersionIndex} du{" "}
+                {new Date(viewedVersion.createdAt).toLocaleString("fr-FR")} —{" "}
+                <Link href={`/documents/${document.id}`} className="text-primary hover:underline">
+                  revenir à la version actuelle
+                </Link>
+              </p>
+            )}
+            <DocumentViewer
+              fileHref={
+                viewedVersion
+                  ? `/api/documents/${document.id}/fichier?version=${encodeURIComponent(viewedVersion.id)}`
+                  : `/api/documents/${document.id}/fichier`
+              }
+              nom={document.nom}
+              url={viewedVersion?.url ?? document.url}
+              mimeType={viewedVersion ? viewedVersion.mimeType : document.mimeType}
+              canDownload={canDownload}
+            />
           </CardContent>
         </Card>
 
@@ -203,9 +205,16 @@ export default async function DocumentDetailPage({
                       {v.createdBy.name} · {new Date(v.createdAt).toLocaleString("fr-FR")}
                     </span>
                   </div>
-                  <a href={v.url} target="_blank" rel="noreferrer" className="break-all text-primary hover:underline">
-                    {v.url}
-                  </a>
+                  {i === viewedVersionIndex || (i === 0 && !viewedVersion) ? (
+                    <span className="text-muted-foreground">Affichée ci-dessus</span>
+                  ) : (
+                    <Link
+                      href={i === 0 ? `/documents/${document.id}` : `/documents/${document.id}?version=${v.id}`}
+                      className="text-primary hover:underline"
+                    >
+                      Consulter cette version
+                    </Link>
+                  )}
                   {v.note && <p className="mt-1 text-muted-foreground">{v.note}</p>}
                   <div className="mt-1.5">
                     <DocumentVersionValidationToggle

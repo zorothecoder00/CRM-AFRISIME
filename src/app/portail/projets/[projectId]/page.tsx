@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getPortalSession } from "@/lib/portal-auth";
@@ -155,18 +156,13 @@ export default async function PortalProjectDetailPage({
             <ul className="space-y-2">
               {project.documents.map((doc) => (
                 <li key={doc.id} className="rounded-lg border bg-card px-3 py-2 text-sm">
-                  <a
-                    href={doc.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-2 hover:underline"
-                  >
+                  <Link href={`/portail/documents/${doc.id}`} className="flex items-center justify-between gap-2 hover:underline">
                     <span className="flex items-center gap-2">
                       <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
                       {doc.nom}
                     </span>
                     <span className="text-xs text-muted-foreground">{doc.createdAt.toLocaleDateString("fr-FR")}</span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -117,7 +117,6 @@ export default async function ProcessusDetailPage({
               documents={processus.documents.map((doc) => ({
                 id: doc.id,
                 nom: doc.nom,
-                url: doc.url,
                 uploadedByName: doc.uploadedBy.name,
                 departmentName: doc.department?.name ?? null,
               }))}

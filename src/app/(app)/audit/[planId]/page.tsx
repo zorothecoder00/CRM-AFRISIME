@@ -115,7 +115,7 @@ export default async function AuditPlanDetailPage({
         </CardHeader>
         <CardContent>
           <AuditDocumentsSection
-            documents={plan.documents.map((d) => ({ id: d.id, nom: d.nom, url: d.url, uploadedByName: d.uploadedBy.name }))}
+            documents={plan.documents.map((d) => ({ id: d.id, nom: d.nom, uploadedByName: d.uploadedBy.name }))}
             canManage={canManage}
           />
         </CardContent>

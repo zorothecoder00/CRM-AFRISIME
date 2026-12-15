@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useAction } from "@/hooks/use-action";
 import { deleteGovernanceMeetingDocument } from "@/actions/gouvernance.actions";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,6 @@ import { X } from "lucide-react";
 export type GovernanceDocumentRow = {
   id: string;
   nom: string;
-  url: string;
   uploadedByName: string;
 };
 
@@ -32,9 +32,9 @@ export function GovernanceDocumentsSection({
           key={doc.id}
           className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm hover:bg-muted/50"
         >
-          <a href={doc.url} target="_blank" rel="noopener noreferrer" className="flex-1 hover:underline">
+          <Link href={`/fichiers/gouvernance/${doc.id}`} className="flex-1 hover:underline">
             {doc.nom}
-          </a>
+          </Link>
           <span className="text-xs text-muted-foreground">{doc.uploadedByName}</span>
           {canManage && (
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(doc.id)} disabled={removing}>
