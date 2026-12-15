@@ -10,6 +10,7 @@ import {
   type ActivityFilters,
 } from "@/lib/activities/reporting";
 import { CATEGORIE_LABELS, DISPLAY_STATUS_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
+import { MobileCollapsible } from "@/components/activities/mobile-collapsible";
 
 const SELECT_CLASS = "h-9 rounded-md border bg-background px-2 text-sm";
 
@@ -38,6 +39,18 @@ export function ActivityFiltersBar({
   schedules: Option[];
   showSearch?: boolean;
 }) {
+  // Filtres actifs (hors période), signalés sur le bouton replié du téléphone.
+  const activeCount = [
+    filters.departement,
+    filters.collaborateur,
+    filters.superviseur,
+    filters.categorie,
+    filters.priorite,
+    filters.type,
+    filters.statut,
+    filters.programmation,
+    filters.q,
+  ].filter(Boolean).length;
   const nav = (date: string) => `${action}?${filtersToSearchParams({ ...filters, date, du: undefined, au: undefined }).toString()}`;
 
   return (
@@ -60,6 +73,7 @@ export function ActivityFiltersBar({
         <p className="text-sm font-medium first-letter:uppercase">{periodLabel}</p>
       </div>
 
+      <MobileCollapsible label="Filtres" activeCount={activeCount}>
       <form action={action} className="flex flex-wrap items-center gap-2">
         <select name="periode" defaultValue={filters.periode} className={SELECT_CLASS} aria-label="Période">
           {PERIODES.map((p) => (
@@ -150,6 +164,7 @@ export function ActivityFiltersBar({
           <Link href={action}>Réinitialiser</Link>
         </Button>
       </form>
+      </MobileCollapsible>
     </div>
   );
 }

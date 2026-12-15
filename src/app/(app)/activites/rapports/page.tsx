@@ -224,7 +224,7 @@ export default async function ActivityReportsPage({
                   <tr key={r.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="px-3 py-2">
                       <Link href={`/activites/occurrences/${r.id}`} className="hover:underline">
-                        <span className="mr-1.5 font-mono text-xs text-muted-foreground">{r.code}</span>
+                        <span className="mr-1.5 whitespace-nowrap font-mono text-xs text-muted-foreground">{r.code}</span>
                         {r.intitule}
                       </Link>
                       <p className="text-xs text-muted-foreground">Priorité {PRIORITE_LABELS[r.priorite].toLowerCase()}</p>

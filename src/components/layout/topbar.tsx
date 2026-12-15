@@ -131,7 +131,9 @@ export function Topbar({
           </TooltipTrigger>
           <TooltipContent>Barre latérale</TooltipContent>
         </Tooltip>
-        <BrandMark />
+        {/* Sur téléphone, le logo seul : avec le nom, la barre (7 raccourcis)
+            dépassait 390 px et forçait toute la page à se dézoomer. */}
+        <BrandMark className="max-sm:[&>span:last-child]:hidden" />
       </div>
 
       <form action="/recherche" role="search" className="relative mx-auto hidden w-full max-w-[560px] sm:block">
