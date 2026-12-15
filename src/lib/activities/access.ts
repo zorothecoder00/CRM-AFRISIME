@@ -58,3 +58,56 @@ export async function nextActivityCode(db: {
   const max = codes.reduce((m, { code }) => Math.max(m, Number(code.slice(4)) || 0), 0);
   return `ACT-${String(max + 1).padStart(4, "0")}`;
 }
+
+// ---------- Phase 2 : exécution et contrôle ----------
+
+type InstanceAccess = { responsableId: string; superviseurId: string | null; departmentId: string | null };
+
+/** Seul le responsable d'exécution renseigne, joint des preuves et soumet. */
+export function canExecuteInstance(user: ActivityUser, instance: InstanceAccess): boolean {
+  return instance.responsableId === user.id;
+}
+
+/**
+ * Valider ou renvoyer en correction : le superviseur désigné, ou un
+ * gestionnaire du département de l'activité — jamais le responsable lui-même
+ * (on ne valide pas sa propre activité). Le paramétrage technique
+ * (ACTIVITY_SETTINGS) ne donne pas ce droit.
+ */
+export function canDecideInstance(user: ActivityUser, instance: InstanceAccess): boolean {
+  if (instance.responsableId === user.id) return false;
+  return instance.superviseurId === user.id || canManageActivityDepartment(user, instance.departmentId);
+}
+
+/** Annuler une occurrence : gestionnaire du département. */
+export function canCancelInstance(user: ActivityUser, instance: InstanceAccess): boolean {
+  return canManageActivityDepartment(user, instance.departmentId);
+}
+
+/** Déclarer « non réalisée » : le responsable ou un gestionnaire du département. */
+export function canDeclareNotRealized(user: ActivityUser, instance: InstanceAccess): boolean {
+  return canExecuteInstance(user, instance) || canManageActivityDepartment(user, instance.departmentId);
+}
+
+/** Occurrences qu'un utilisateur peut contrôler (superviseur désigné ou périmètre géré), hors les siennes. */
+export function decidableInstancesWhere(user: ActivityUser): Prisma.ActivityInstanceWhereInput {
+  const or: Prisma.ActivityInstanceWhereInput[] = [{ superviseurId: user.id }];
+  if (canManageAllActivities(user)) or.push({});
+  else if (user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && user.departmentId) {
+    or.push({ template: { departmentId: user.departmentId } });
+  }
+  return { AND: [{ responsableId: { not: user.id } }, { OR: or }] };
+}
+
+/** Retard de validation : soumise depuis plus longtemps que le délai de contrôle. */
+export function isValidationLate(
+  instance: { statut: string; soumiseLe: Date | null },
+  delaiValidationHeures: number,
+  now: Date = new Date()
+): boolean {
+  return (
+    instance.statut === "SOUMISE" &&
+    !!instance.soumiseLe &&
+    now.getTime() - instance.soumiseLe.getTime() > delaiValidationHeures * 3600 * 1000
+  );
+}

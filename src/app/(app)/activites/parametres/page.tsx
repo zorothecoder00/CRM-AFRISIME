@@ -42,6 +42,7 @@ export default async function ActivitySettingsPage() {
               heureDebutDefaut: settings.heureDebutDefaut,
               heureEcheanceDefaut: settings.heureEcheanceDefaut,
               horizonJours: settings.horizonJours,
+              delaiValidationHeures: settings.delaiValidationHeures,
             }}
           />
           <p className="border-t pt-3 text-sm text-muted-foreground">

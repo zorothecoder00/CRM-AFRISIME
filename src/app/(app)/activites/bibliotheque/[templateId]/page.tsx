@@ -9,6 +9,7 @@ import { TemplateStatusActions } from "@/components/activities/template-status-a
 import { ScheduleFormDialog, type ScheduleFormValues } from "@/components/activities/schedule-form-dialog";
 import { ScheduleActiveToggle } from "@/components/activities/schedule-active-toggle";
 import { InstanceList } from "@/components/activities/instance-list";
+import { ChecklistEditor } from "@/components/activities/checklist-editor";
 import {
   canManageActivityDepartment,
   canManageAllActivities,
@@ -38,6 +39,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
       responsable: { select: { name: true } },
       superviseur: { select: { name: true } },
       createdBy: { select: { name: true } },
+      checklist: { orderBy: { ordre: "asc" } },
       schedules: {
         include: { responsable: { select: { name: true } }, superviseur: { select: { name: true } } },
         orderBy: { createdAt: "asc" },
@@ -145,6 +147,28 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Checklist d&apos;exécution</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ChecklistEditor
+                templateId={template.id}
+                canManage={canManage}
+                steps={template.checklist.map((c) => ({
+                  id: c.id,
+                  ordre: c.ordre,
+                  intitule: c.intitule,
+                  consigne: c.consigne,
+                  obligatoire: c.obligatoire,
+                  typeReponse: c.typeReponse,
+                  choix: c.choix,
+                  pieceJointeRequise: c.pieceJointeRequise,
+                }))}
+              />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Programmations</CardTitle>

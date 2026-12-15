@@ -753,6 +753,10 @@ model User {
   activitySchedulesCreated            ActivitySchedule[]                 @relation("ActivityScheduleCreatedBy")
   activityInstancesResponsable        ActivityInstance[]                 @relation("ActivityInstanceResponsable")
   activityInstancesSuperviseur        ActivityInstance[]                 @relation("ActivityInstanceSuperviseur")
+  activityStepsRenseignes             ActivityInstanceStep[]             @relation("ActivityInstanceStepRenseignePar")
+  activityAttachmentsUploaded         ActivityAttachment[]               @relation("ActivityAttachmentUploadedBy")
+  activitySubmissions                 ActivitySubmission[]               @relation("ActivitySubmissionSoumisPar")
+  activityDecisions                   ActivityDecision[]                 @relation("ActivityDecisionDecideur")
 
   @@index([departmentId])
   @@index([roleId])
@@ -7326,34 +7330,35 @@ enum ActivityPriorite {
 // Modèle d'activité (activity_templates) : défini une seule fois, puis
 // programmé (ActivitySchedule) pour générer des occurrences.
 model ActivityTemplate {
-  id             String                 @id @default(cuid())
+  id                String                  @id @default(cuid())
   // ACT-0001, ACT-0002... attribué à la création (voir nextActivityCode).
-  code           String                 @unique
-  intitule       String
+  code              String                  @unique
+  intitule          String
   // Description / procédure d'exécution.
-  description    String?
-  categorie      ActivityCategorie
-  departmentId   String?
-  department     Department?            @relation("ActivityTemplateDepartment", fields: [departmentId], references: [id])
-  prioriteDefaut ActivityPriorite       @default(NORMALE)
+  description       String?
+  categorie         ActivityCategorie
+  departmentId      String?
+  department        Department?             @relation("ActivityTemplateDepartment", fields: [departmentId], references: [id])
+  prioriteDefaut    ActivityPriorite        @default(NORMALE)
   // Responsable et superviseur proposés par défaut aux programmations.
-  responsableId  String?
-  responsable    User?                  @relation("ActivityTemplateResponsable", fields: [responsableId], references: [id])
-  superviseurId  String?
-  superviseur    User?                  @relation("ActivityTemplateSuperviseur", fields: [superviseurId], references: [id])
-  livrables      String?
-  indicateurs    String?
+  responsableId     String?
+  responsable       User?                   @relation("ActivityTemplateResponsable", fields: [responsableId], references: [id])
+  superviseurId     String?
+  superviseur       User?                   @relation("ActivityTemplateSuperviseur", fields: [superviseurId], references: [id])
+  livrables         String?
+  indicateurs       String?
   // Règles de contrôle (texte) — le circuit outillé arrive en Phase 2.
   circuitValidation String?
-  statut         ActivityTemplateStatut @default(BROUILLON)
+  statut            ActivityTemplateStatut  @default(BROUILLON)
   // Modèles pré-remplis depuis l'annexe A du cahier des charges.
-  preconfigure   Boolean                @default(false)
-  createdById    String
-  createdBy      User                   @relation("ActivityTemplateCreatedBy", fields: [createdById], references: [id])
-  createdAt      DateTime               @default(now())
-  updatedAt      DateTime               @updatedAt
-  schedules      ActivitySchedule[]
-  instances      ActivityInstance[]
+  preconfigure      Boolean                 @default(false)
+  createdById       String
+  createdBy         User                    @relation("ActivityTemplateCreatedBy", fields: [createdById], references: [id])
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  schedules         ActivitySchedule[]
+  instances         ActivityInstance[]
+  checklist         ActivityChecklistStep[]
 
   @@index([departmentId])
   @@index([statut])
@@ -7453,30 +7458,35 @@ enum ActivityInstanceStatut {
 
 // Occurrence (activity_instances).
 model ActivityInstance {
-  id              String                 @id @default(cuid())
-  scheduleId      String?
-  schedule        ActivitySchedule?      @relation(fields: [scheduleId], references: [id])
-  scheduleVersion Int                    @default(1)
-  templateId      String
-  template        ActivityTemplate       @relation(fields: [templateId], references: [id])
+  id                  String                 @id @default(cuid())
+  scheduleId          String?
+  schedule            ActivitySchedule?      @relation(fields: [scheduleId], references: [id])
+  scheduleVersion     Int                    @default(1)
+  templateId          String
+  template            ActivityTemplate       @relation(fields: [templateId], references: [id])
   // Date civile prévue par la règle, AVANT un éventuel report (clé d'unicité).
-  datePrevue      DateTime
-  debutLe         DateTime
-  echeanceLe      DateTime
+  datePrevue          DateTime
+  debutLe             DateTime
+  echeanceLe          DateTime
   // true si la date a été reportée au prochain jour ouvré.
-  reportee        Boolean                @default(false)
-  priorite        ActivityPriorite       @default(NORMALE)
-  statut          ActivityInstanceStatut @default(PLANIFIEE)
-  responsableId   String
-  responsable     User                   @relation("ActivityInstanceResponsable", fields: [responsableId], references: [id])
-  superviseurId   String?
-  superviseur     User?                  @relation("ActivityInstanceSuperviseur", fields: [superviseurId], references: [id])
-  demarreLe       DateTime?
-  soumiseLe       DateTime?
-  clotureLe       DateTime?
-  motifAnnulation String?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  reportee            Boolean                @default(false)
+  priorite            ActivityPriorite       @default(NORMALE)
+  statut              ActivityInstanceStatut @default(PLANIFIEE)
+  responsableId       String
+  responsable         User                   @relation("ActivityInstanceResponsable", fields: [responsableId], references: [id])
+  superviseurId       String?
+  superviseur         User?                  @relation("ActivityInstanceSuperviseur", fields: [superviseurId], references: [id])
+  demarreLe           DateTime?
+  soumiseLe           DateTime?
+  clotureLe           DateTime?
+  motifAnnulation     String?
+  // Phase 2 — motif obligatoire d'une occurrence déclarée non réalisée.
+  motifNonRealisation String?
+  steps               ActivityInstanceStep[]
+  attachments         ActivityAttachment[]
+  submissions         ActivitySubmission[]
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
 
   @@unique([scheduleId, scheduleVersion, datePrevue])
   @@index([responsableId, debutLe])
@@ -7487,15 +7497,18 @@ model ActivityInstance {
 
 // Paramètres globaux du module (une seule ligne, id "default").
 model ActivitySettings {
-  id                  String   @id @default("default")
+  id                    String   @id @default("default")
   // Jours ouvrés (0=dimanche...6=samedi). Jours fériés : modèle Holiday.
-  joursOuvres         Int[]    @default([1, 2, 3, 4, 5, 6])
-  heureDebutDefaut    String   @default("08:00")
-  heureEcheanceDefaut String   @default("18:00")
+  joursOuvres           Int[]    @default([1, 2, 3, 4, 5, 6])
+  heureDebutDefaut      String   @default("08:00")
+  heureEcheanceDefaut   String   @default("18:00")
   // Génération anticipée des occurrences, en jours.
-  horizonJours        Int      @default(30)
-  updatedById         String?
-  updatedAt           DateTime @updatedAt
+  horizonJours          Int      @default(30)
+  // Délai de contrôle du superviseur après soumission, en heures : au-delà,
+  // « retard de validation » (suivi séparément du retard d'exécution).
+  delaiValidationHeures Int      @default(24)
+  updatedById           String?
+  updatedAt             DateTime @updatedAt
 }
 
 // Journal des passages du moteur de récurrence (reprise et diagnostic).
@@ -7510,4 +7523,123 @@ model ActivityEngineRun {
   userId      String?
 
   @@index([startedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Activités récurrentes — Phase 2 : exécution et contrôle.
+// ---------------------------------------------------------------------------
+
+enum ActivityTypeReponse {
+  // Simple case à cocher « fait ».
+  CASE
+  TEXTE
+  NOMBRE
+  DATE
+  CHOIX
+  OUI_NON
+  COMMENTAIRE
+}
+
+// Étape de checklist d'un modèle (activity_checklists). Copiée dans
+// l'occurrence au démarrage (ActivityInstanceStep) : modifier la checklist du
+// modèle ne change jamais une exécution déjà commencée.
+model ActivityChecklistStep {
+  id                 String              @id @default(cuid())
+  templateId         String
+  template           ActivityTemplate    @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  ordre              Int
+  intitule           String
+  consigne           String?
+  obligatoire        Boolean             @default(true)
+  typeReponse        ActivityTypeReponse @default(CASE)
+  // Valeurs proposées pour CHOIX.
+  choix              String[]
+  pieceJointeRequise Boolean             @default(false)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([templateId, ordre])
+}
+
+// Étape copiée dans une occurrence, avec la réponse du collaborateur.
+model ActivityInstanceStep {
+  id                     String               @id @default(cuid())
+  instanceId             String
+  instance               ActivityInstance     @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  ordre                  Int
+  intitule               String
+  consigne               String?
+  obligatoire            Boolean
+  typeReponse            ActivityTypeReponse
+  choix                  String[]
+  pieceJointeRequise     Boolean
+  fait                   Boolean              @default(false)
+  valeur                 String?
+  commentaire            String?
+  renseigneParId         String?
+  renseignePar           User?                @relation("ActivityInstanceStepRenseignePar", fields: [renseigneParId], references: [id])
+  renseigneLe            DateTime?
+  commentaireSuperviseur String?
+  attachments            ActivityAttachment[]
+
+  @@index([instanceId, ordre])
+}
+
+// Pièce justificative (activity_attachments), liée à l'occurrence et
+// éventuellement à une étape. Servie uniquement via la route protégée
+// /api/fichiers/activite/[id] (jamais par son adresse de stockage).
+model ActivityAttachment {
+  id           String                @id @default(cuid())
+  instanceId   String
+  instance     ActivityInstance      @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  stepId       String?
+  step         ActivityInstanceStep? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+  nom          String
+  url          String
+  mimeType     String?
+  sizeBytes    Int?
+  uploadedById String
+  uploadedBy   User                  @relation("ActivityAttachmentUploadedBy", fields: [uploadedById], references: [id])
+  createdAt    DateTime              @default(now())
+
+  @@index([instanceId])
+  @@index([stepId])
+}
+
+// Soumission (activity_submissions) : instantané figé des réponses et pièces
+// au moment de la soumission. Une correction donne une nouvelle version ; les
+// versions précédentes sont conservées.
+model ActivitySubmission {
+  id            String            @id @default(cuid())
+  instanceId    String
+  instance      ActivityInstance  @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  version       Int
+  soumisParId   String
+  soumisPar     User              @relation("ActivitySubmissionSoumisPar", fields: [soumisParId], references: [id])
+  soumisLe      DateTime          @default(now())
+  commentaire   String?
+  // [{ intitule, typeReponse, fait, valeur, commentaire }] + pièces jointes.
+  contenu       Json
+  // Soumise au plus tard à l'échéance (taux de soumission dans les délais).
+  dansLesDelais Boolean
+  decision      ActivityDecision?
+
+  @@unique([instanceId, version])
+}
+
+enum ActivityDecisionType {
+  VALIDEE
+  A_CORRIGER
+}
+
+// Décision du superviseur (activity_approvals) sur une soumission.
+model ActivityDecision {
+  id           String               @id @default(cuid())
+  submissionId String               @unique
+  submission   ActivitySubmission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  decision     ActivityDecisionType
+  commentaire  String?
+  decideurId   String
+  decideur     User                 @relation("ActivityDecisionDecideur", fields: [decideurId], references: [id])
+  decideLe     DateTime             @default(now())
 }

@@ -17,11 +17,11 @@ export default async function AttachedFilePage({ params }: { params: Promise<{ t
   const { type, id } = await params;
   const session = await getAppSession();
 
-  if (!isAttachedFileType(type) || !canReadAttachedFile(type, session!.user)) {
+  if (!isAttachedFileType(type)) {
     notFound();
   }
   const file = await findAttachedFile(type, id);
-  if (!file) {
+  if (!file || !canReadAttachedFile(type, file, session!.user)) {
     notFound();
   }
 

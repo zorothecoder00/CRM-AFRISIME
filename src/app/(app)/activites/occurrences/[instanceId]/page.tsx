@@ -5,7 +5,15 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BackLink } from "@/components/ui/back-link";
-import { canReadAllActivities, visibleInstancesWhere } from "@/lib/activities/access";
+import {
+  canCancelInstance,
+  canDecideInstance,
+  canDeclareNotRealized,
+  canExecuteInstance,
+  canReadAllActivities,
+  isValidationLate,
+  visibleInstancesWhere,
+} from "@/lib/activities/access";
 import {
   CATEGORIE_LABELS,
   DISPLAY_STATUS_LABELS,
@@ -15,46 +23,295 @@ import {
   describeSchedule,
   displayStatus,
 } from "@/lib/activities/status";
+import { TYPE_REPONSE_LABELS, formatAnswer, type TypeReponse } from "@/lib/activities/execution";
 import { formatCivilDate, formatLomeDateTime } from "@/lib/activities/time";
+import { getActivitySettings } from "@/lib/activities/engine";
+import { ExecutionPanel, SubmitPanel, type AttachmentRow } from "@/components/activities/execution-panel";
+import {
+  CancelInstanceButton,
+  DecisionPanel,
+  NotRealizedButton,
+  StartInstanceButton,
+} from "@/components/activities/instance-actions";
+
+const JOURNAL_LABELS: Record<string, string> = {
+  "activity_instance.started": "a démarré l'activité",
+  "activity_instance.submitted": "a soumis l'activité",
+  "activity_instance.validated": "a validé l'activité",
+  "activity_instance.correction_requested": "a demandé une correction",
+  "activity_instance.not_realized": "a déclaré l'activité non réalisée",
+  "activity_instance.cancelled": "a annulé l'occurrence",
+  "activity_instance.attachment_added": "a joint une pièce",
+  "activity_instance.attachment_removed": "a retiré une pièce",
+};
+
+type SubmissionContent = {
+  etapes?: { id: string; ordre: number; intitule: string; typeReponse: TypeReponse; fait: boolean; valeur: string | null; commentaire: string | null }[];
+  pieces?: { id: string; nom: string }[];
+};
 
 export default async function ActivityInstancePage({ params }: { params: Promise<{ instanceId: string }> }) {
   const { instanceId } = await params;
   const session = await getAppSession();
   const user = session!.user;
+  const now = new Date();
 
   const instance = await prisma.activityInstance.findFirst({
     where: { AND: [{ id: instanceId }, visibleInstancesWhere(user)] },
     include: {
-      template: { include: { department: { select: { name: true } } } },
+      template: {
+        include: {
+          department: { select: { name: true } },
+          checklist: { orderBy: { ordre: "asc" } },
+        },
+      },
       schedule: true,
       responsable: { select: { name: true } },
       superviseur: { select: { name: true } },
+      steps: {
+        orderBy: { ordre: "asc" },
+        include: {
+          renseignePar: { select: { name: true } },
+          attachments: { include: { uploadedBy: { select: { name: true } } }, orderBy: { createdAt: "asc" } },
+        },
+      },
+      attachments: {
+        where: { stepId: null },
+        include: { uploadedBy: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+      },
+      submissions: {
+        orderBy: { version: "desc" },
+        include: {
+          soumisPar: { select: { name: true } },
+          decision: { include: { decideur: { select: { name: true } } } },
+        },
+      },
     },
   });
   if (!instance) notFound();
 
-  const status = displayStatus(instance);
+  const [journal, settings] = await Promise.all([
+    prisma.auditLog.findMany({
+      where: { entityType: "ActivityInstance", entityId: instance.id },
+      include: { user: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+    getActivitySettings(),
+  ]);
+
   const t = instance.template;
+  const access = { responsableId: instance.responsableId, superviseurId: instance.superviseurId, departmentId: t.departmentId };
+  const status = displayStatus(instance, now);
+  const isExecutor = canExecuteInstance(user, access);
+  const editable = isExecutor && (instance.statut === "EN_COURS" || instance.statut === "A_CORRIGER");
+  const canStart = isExecutor && instance.statut === "PLANIFIEE" && instance.debutLe <= now;
+  const canDecide = canDecideInstance(user, access) && instance.statut === "SOUMISE";
+  const open = ["PLANIFIEE", "EN_COURS", "A_CORRIGER"].includes(instance.statut);
+  const validationLate = isValidationLate(instance, settings.delaiValidationHeures, now);
+  const lastDecision = instance.submissions[0]?.decision;
+
+  const toRow = (a: { id: string; nom: string; createdAt: Date; uploadedById: string; uploadedBy: { name: string } }): AttachmentRow => ({
+    id: a.id,
+    nom: a.nom,
+    uploadedByName: a.uploadedBy.name,
+    createdAt: a.createdAt.toISOString(),
+    mine: a.uploadedById === user.id,
+  });
 
   return (
     <div className="space-y-6">
-      <BackLink href="/activites/mes-activites" label="Retour à mes activités" />
-      <div className="space-y-2">
-        <p className="font-mono text-xs text-muted-foreground">{t.code}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold">{t.intitule}</h2>
-          <Badge variant={DISPLAY_STATUS_TONES[status]}>{DISPLAY_STATUS_LABELS[status]}</Badge>
-          <Badge variant={PRIORITE_TONES[instance.priorite]}>{PRIORITE_LABELS[instance.priorite]}</Badge>
+      <BackLink
+        href={canDecide ? "/activites/validation" : "/activites/mes-activites"}
+        label={canDecide ? "Retour au suivi et validation" : "Retour à mes activités"}
+      />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <p className="font-mono text-xs text-muted-foreground">{t.code}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold">{t.intitule}</h2>
+            <Badge variant={DISPLAY_STATUS_TONES[status]}>{DISPLAY_STATUS_LABELS[status]}</Badge>
+            <Badge variant={PRIORITE_TONES[instance.priorite]}>{PRIORITE_LABELS[instance.priorite]}</Badge>
+            {validationLate && <Badge variant="warning">Retard de validation</Badge>}
+          </div>
+          {canReadAllActivities(user) && (
+            <Link href={`/activites/bibliotheque/${t.id}`} className="text-sm text-primary hover:underline">
+              Voir le modèle et ses programmations
+            </Link>
+          )}
         </div>
-        {canReadAllActivities(user) && (
-          <Link href={`/activites/bibliotheque/${t.id}`} className="text-sm text-primary hover:underline">
-            Voir le modèle et ses programmations
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {canStart && <StartInstanceButton instanceId={instance.id} />}
+          {open && canDeclareNotRealized(user, access) && <NotRealizedButton instanceId={instance.id} />}
+          {instance.statut !== "VALIDEE" &&
+            instance.statut !== "ANNULEE" &&
+            instance.statut !== "NON_REALISEE" &&
+            canCancelInstance(user, access) && <CancelInstanceButton instanceId={instance.id} />}
+        </div>
       </div>
+
+      {instance.statut === "A_CORRIGER" && lastDecision && (
+        <div className="rounded-md border border-warning/50 bg-warning/5 p-3 text-sm">
+          <p className="font-medium">
+            Correction demandée par {lastDecision.decideur.name} le {formatLomeDateTime(lastDecision.decideLe)}
+          </p>
+          {lastDecision.commentaire && <p className="mt-1 whitespace-pre-wrap">{lastDecision.commentaire}</p>}
+        </div>
+      )}
+      {instance.statut === "NON_REALISEE" && instance.motifNonRealisation && (
+        <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <span className="font-medium">Non réalisée : </span>
+          {instance.motifNonRealisation}
+        </p>
+      )}
+      {instance.statut === "ANNULEE" && instance.motifAnnulation && (
+        <p className="rounded-md border p-3 text-sm text-muted-foreground">
+          <span className="font-medium">Annulée : </span>
+          {instance.motifAnnulation}
+        </p>
+      )}
+      {isExecutor && instance.statut === "PLANIFIEE" && instance.debutLe > now && (
+        <p className="rounded-md border p-3 text-sm text-muted-foreground">
+          Cette activité s&apos;ouvrira le {formatLomeDateTime(instance.debutLe)}.
+        </p>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {canDecide && (
+            <Card className="border-primary/40">
+              <CardHeader>
+                <CardTitle className="text-base">Contrôle de la soumission</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <DecisionPanel
+                  instanceId={instance.id}
+                  steps={instance.steps.map((s) => ({ id: s.id, ordre: s.ordre, intitule: s.intitule }))}
+                />
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Exécution</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {instance.statut === "PLANIFIEE" ? (
+                <div className="space-y-2 text-sm">
+                  <p className="text-muted-foreground">
+                    {canStart
+                      ? "Démarrez l'activité pour renseigner la checklist et joindre les preuves."
+                      : "L'exécution n'a pas encore commencé."}
+                  </p>
+                  {t.checklist.length > 0 && (
+                    <ol className="list-decimal space-y-0.5 pl-5">
+                      {t.checklist.map((c) => (
+                        <li key={c.id}>
+                          {c.intitule}
+                          <span className="text-xs text-muted-foreground">
+                            {" "}
+                            — {TYPE_REPONSE_LABELS[c.typeReponse]}
+                            {c.obligatoire ? ", obligatoire" : ""}
+                            {c.pieceJointeRequise ? ", pièce exigée" : ""}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              ) : (
+                <ExecutionPanel
+                  instanceId={instance.id}
+                  editable={editable}
+                  generalAttachments={instance.attachments.map(toRow)}
+                  steps={instance.steps.map((s) => ({
+                    id: s.id,
+                    ordre: s.ordre,
+                    intitule: s.intitule,
+                    consigne: s.consigne,
+                    obligatoire: s.obligatoire,
+                    typeReponse: s.typeReponse,
+                    choix: s.choix,
+                    pieceJointeRequise: s.pieceJointeRequise,
+                    fait: s.fait,
+                    valeur: s.valeur,
+                    commentaire: s.commentaire,
+                    renseignePar: s.renseignePar?.name ?? null,
+                    renseigneLe: s.renseigneLe?.toISOString() ?? null,
+                    commentaireSuperviseur: s.commentaireSuperviseur,
+                    attachments: s.attachments.map(toRow),
+                  }))}
+                />
+              )}
+            </CardContent>
+          </Card>
+
+          {editable && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">
+                  {instance.statut === "A_CORRIGER" ? "Soumettre la version corrigée" : "Soumission"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <SubmitPanel instanceId={instance.id} hasSupervisor={!!instance.superviseurId} />
+              </CardContent>
+            </Card>
+          )}
+
+          {instance.submissions.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Soumissions et décisions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {instance.submissions.map((sub) => {
+                  const content = sub.contenu as SubmissionContent;
+                  return (
+                    <details key={sub.id} open={sub === instance.submissions[0]} className="rounded-md border p-3 text-sm">
+                      <summary className="cursor-pointer">
+                        <span className="font-medium">Version {sub.version}</span> — soumise par {sub.soumisPar.name} le{" "}
+                        {formatLomeDateTime(sub.soumisLe)}
+                        {!sub.dansLesDelais && <Badge variant="warning" className="ml-2">Après l&apos;échéance</Badge>}
+                        {sub.decision && (
+                          <Badge variant={sub.decision.decision === "VALIDEE" ? "success" : "warning"} className="ml-2">
+                            {sub.decision.decision === "VALIDEE" ? "Validée" : "Renvoyée en correction"}
+                          </Badge>
+                        )}
+                      </summary>
+                      <div className="mt-2 space-y-2">
+                        {sub.commentaire && <p className="whitespace-pre-wrap text-muted-foreground">Note : {sub.commentaire}</p>}
+                        {content.etapes && content.etapes.length > 0 && (
+                          <ul className="space-y-0.5">
+                            {content.etapes.map((e) => (
+                              <li key={e.id}>
+                                {e.ordre}. {e.intitule} : <span className="font-medium">{formatAnswer(e)}</span>
+                                {e.commentaire && e.typeReponse !== "COMMENTAIRE" && (
+                                  <span className="text-muted-foreground"> — {e.commentaire}</span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {content.pieces && content.pieces.length > 0 && (
+                          <p className="text-muted-foreground">Pièces : {content.pieces.map((p) => p.nom).join(", ")}</p>
+                        )}
+                        {sub.decision && (
+                          <p className="rounded-md bg-muted/60 p-2">
+                            {sub.decision.decideur.name}, le {formatLomeDateTime(sub.decision.decideLe)}
+                            {sub.decision.commentaire ? ` : ${sub.decision.commentaire}` : ""}
+                          </p>
+                        )}
+                      </div>
+                    </details>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Procédure</CardTitle>
@@ -83,24 +340,57 @@ export default async function ActivityInstancePage({ params }: { params: Promise
           </Card>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Détails</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <Info label="Date prévue" value={formatCivilDate(instance.datePrevue, { dateStyle: "full" })} />
-            {instance.reportee && <p className="text-xs text-muted-foreground">Reportée au prochain jour ouvré.</p>}
-            <Info label="Début" value={formatLomeDateTime(instance.debutLe)} />
-            <Info label="Échéance" value={formatLomeDateTime(instance.echeanceLe)} />
-            <Info label="Responsable" value={instance.responsable.name} />
-            <Info label="Superviseur" value={instance.superviseur?.name ?? "—"} />
-            <Info label="Catégorie" value={CATEGORIE_LABELS[t.categorie]} />
-            <Info label="Département" value={t.department?.name ?? "—"} />
-            {instance.schedule && <Info label="Programmation" value={describeSchedule(instance.schedule)} />}
-            {instance.motifAnnulation && <Info label="Motif d'annulation" value={instance.motifAnnulation} />}
-            <p className="text-xs text-muted-foreground">Heures affichées à l&apos;heure de Lomé.</p>
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Détails</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <Info label="Date prévue" value={formatCivilDate(instance.datePrevue, { dateStyle: "full" })} />
+              {instance.reportee && <p className="text-xs text-muted-foreground">Reportée au prochain jour ouvré.</p>}
+              <Info label="Début" value={formatLomeDateTime(instance.debutLe)} />
+              <Info label="Échéance" value={formatLomeDateTime(instance.echeanceLe)} />
+              {instance.demarreLe && <Info label="Démarrée le" value={formatLomeDateTime(instance.demarreLe)} />}
+              {instance.soumiseLe && <Info label="Dernière soumission" value={formatLomeDateTime(instance.soumiseLe)} />}
+              {instance.clotureLe && <Info label="Clôturée le" value={formatLomeDateTime(instance.clotureLe)} />}
+              <Info label="Responsable" value={instance.responsable.name} />
+              <Info label="Superviseur" value={instance.superviseur?.name ?? "— (contrôle par le responsable du département)"} />
+              <Info label="Catégorie" value={CATEGORIE_LABELS[t.categorie]} />
+              <Info label="Département" value={t.department?.name ?? "—"} />
+              {instance.schedule && <Info label="Programmation" value={describeSchedule(instance.schedule)} />}
+              <p className="text-xs text-muted-foreground">Heures affichées à l&apos;heure de Lomé.</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Historique</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {journal.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Aucune action pour le moment.</p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {journal.map((j) => {
+                    const changes = (j.changes ?? {}) as { motif?: string; nom?: string; version?: number };
+                    return (
+                      <li key={j.id}>
+                        <p>
+                          <span className="font-medium">{j.user?.name ?? "Système"}</span>{" "}
+                          {JOURNAL_LABELS[j.action] ?? j.action}
+                          {changes.version ? ` (v${changes.version})` : ""}
+                          {changes.nom ? ` : ${changes.nom}` : ""}
+                        </p>
+                        {changes.motif && <p className="text-xs text-muted-foreground">Motif : {changes.motif}</p>}
+                        <p className="text-xs text-muted-foreground">{formatLomeDateTime(j.createdAt)}</p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

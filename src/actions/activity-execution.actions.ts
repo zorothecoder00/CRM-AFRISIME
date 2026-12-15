@@ -1,0 +1,473 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { logAudit } from "@/lib/audit";
+import {
+  addAttachmentSchema,
+  checklistStepSchema,
+  decideInstanceSchema,
+  instanceMotifSchema,
+  saveStepSchema,
+  submitInstanceSchema,
+  type AddAttachmentInput,
+  type ChecklistStepInput,
+  type DecideInstanceInput,
+  type SaveStepInput,
+} from "@/lib/validations/activity.schema";
+import {
+  canCancelInstance,
+  canDecideInstance,
+  canDeclareNotRealized,
+  canExecuteInstance,
+  canManageActivityDepartment,
+  type ActivityUser,
+} from "@/lib/activities/access";
+import { invalidValue, isAllowedAttachmentMime, missingForSubmission } from "@/lib/activities/execution";
+import { isStoredFileUrl } from "@/lib/document-access";
+
+// Module « Activités récurrentes » — Phase 2 : checklist des modèles,
+// exécution (démarrage, réponses, preuves, soumission) et contrôle
+// (validation, demande de correction), non-réalisation et annulation.
+// Chaque transition est journalisée (AuditLog, entityType ActivityInstance) :
+// c'est l'historique affiché sur la fiche de l'occurrence.
+
+async function requireUser(): Promise<ActivityUser> {
+  const session = await getServerSession(authOptions);
+  if (!session) throw new Error("Non authentifié");
+  return {
+    id: session.user.id,
+    permissions: session.user.permissions,
+    departmentId: session.user.departmentId,
+  };
+}
+
+function revalidateInstance(instanceId: string) {
+  revalidatePath(`/activites/occurrences/${instanceId}`);
+  revalidatePath("/activites", "layout");
+}
+
+async function loadInstance(instanceId: string) {
+  const instance = await prisma.activityInstance.findUniqueOrThrow({
+    where: { id: instanceId },
+    include: { template: { select: { id: true, departmentId: true } } },
+  });
+  return {
+    ...instance,
+    access: {
+      responsableId: instance.responsableId,
+      superviseurId: instance.superviseurId,
+      departmentId: instance.template.departmentId,
+    },
+  };
+}
+
+const EDITABLE = ["EN_COURS", "A_CORRIGER"] as const;
+
+function assertEditable(statut: string) {
+  if (!(EDITABLE as readonly string[]).includes(statut)) {
+    throw new Error("Cette activité n'est plus modifiable (elle est soumise, validée ou clôturée).");
+  }
+}
+
+// ---------- Checklist du modèle ----------
+
+async function assertCanManageTemplate(user: ActivityUser, templateId: string) {
+  const template = await prisma.activityTemplate.findUniqueOrThrow({
+    where: { id: templateId },
+    select: { departmentId: true, statut: true },
+  });
+  if (!canManageActivityDepartment(user, template.departmentId)) {
+    throw new Error("Vous ne pouvez gérer que les activités de votre département.");
+  }
+  if (template.statut === "ARCHIVE") throw new Error("Un modèle archivé ne peut plus être modifié.");
+}
+
+export async function addChecklistStep(templateId: string, input: ChecklistStepInput) {
+  const user = await requireUser();
+  await assertCanManageTemplate(user, templateId);
+  const data = checklistStepSchema.parse(input);
+  const last = await prisma.activityChecklistStep.findFirst({
+    where: { templateId },
+    orderBy: { ordre: "desc" },
+    select: { ordre: true },
+  });
+  const step = await prisma.activityChecklistStep.create({
+    data: { templateId, ordre: (last?.ordre ?? 0) + 1, ...data },
+  });
+  await logAudit({
+    userId: user.id,
+    action: "activity_checklist.step_added",
+    entityType: "ActivityTemplate",
+    entityId: templateId,
+    changes: { intitule: data.intitule },
+  });
+  revalidatePath(`/activites/bibliotheque/${templateId}`);
+  return { id: step.id };
+}
+
+export async function updateChecklistStep(stepId: string, input: ChecklistStepInput) {
+  const user = await requireUser();
+  const existing = await prisma.activityChecklistStep.findUniqueOrThrow({ where: { id: stepId } });
+  await assertCanManageTemplate(user, existing.templateId);
+  const data = checklistStepSchema.parse(input);
+  await prisma.activityChecklistStep.update({ where: { id: stepId }, data });
+  await logAudit({
+    userId: user.id,
+    action: "activity_checklist.step_updated",
+    entityType: "ActivityTemplate",
+    entityId: existing.templateId,
+    changes: { avant: existing.intitule, apres: data.intitule },
+  });
+  revalidatePath(`/activites/bibliotheque/${existing.templateId}`);
+}
+
+export async function deleteChecklistStep(stepId: string) {
+  const user = await requireUser();
+  const existing = await prisma.activityChecklistStep.findUniqueOrThrow({ where: { id: stepId } });
+  await assertCanManageTemplate(user, existing.templateId);
+  await prisma.$transaction(async (tx) => {
+    await tx.activityChecklistStep.delete({ where: { id: stepId } });
+    // Renumérotation continue 1..n.
+    const rest = await tx.activityChecklistStep.findMany({
+      where: { templateId: existing.templateId },
+      orderBy: { ordre: "asc" },
+      select: { id: true },
+    });
+    for (const [i, s] of rest.entries()) {
+      await tx.activityChecklistStep.update({ where: { id: s.id }, data: { ordre: i + 1 } });
+    }
+  });
+  await logAudit({
+    userId: user.id,
+    action: "activity_checklist.step_deleted",
+    entityType: "ActivityTemplate",
+    entityId: existing.templateId,
+    changes: { intitule: existing.intitule },
+  });
+  revalidatePath(`/activites/bibliotheque/${existing.templateId}`);
+}
+
+export async function moveChecklistStep(stepId: string, direction: "up" | "down") {
+  const user = await requireUser();
+  const existing = await prisma.activityChecklistStep.findUniqueOrThrow({ where: { id: stepId } });
+  await assertCanManageTemplate(user, existing.templateId);
+  const neighbour = await prisma.activityChecklistStep.findFirst({
+    where: {
+      templateId: existing.templateId,
+      ordre: direction === "up" ? { lt: existing.ordre } : { gt: existing.ordre },
+    },
+    orderBy: { ordre: direction === "up" ? "desc" : "asc" },
+  });
+  if (!neighbour) return;
+  await prisma.$transaction([
+    prisma.activityChecklistStep.update({ where: { id: existing.id }, data: { ordre: neighbour.ordre } }),
+    prisma.activityChecklistStep.update({ where: { id: neighbour.id }, data: { ordre: existing.ordre } }),
+  ]);
+  revalidatePath(`/activites/bibliotheque/${existing.templateId}`);
+}
+
+// ---------- Exécution ----------
+
+/** Prise en charge : copie la checklist du modèle dans l'occurrence et passe « En cours ». */
+export async function startActivityInstance(instanceId: string) {
+  const user = await requireUser();
+  const instance = await loadInstance(instanceId);
+  if (!canExecuteInstance(user, instance.access)) {
+    throw new Error("Seul le responsable de l'activité peut la démarrer.");
+  }
+  if (instance.statut !== "PLANIFIEE") throw new Error("Cette activité a déjà été démarrée ou clôturée.");
+  const now = new Date();
+  if (instance.debutLe > now) throw new Error("Cette activité n'est pas encore ouverte.");
+
+  await prisma.$transaction(async (tx) => {
+    const steps = await tx.activityChecklistStep.findMany({
+      where: { templateId: instance.templateId },
+      orderBy: { ordre: "asc" },
+    });
+    const already = await tx.activityInstanceStep.count({ where: { instanceId } });
+    if (already === 0 && steps.length > 0) {
+      await tx.activityInstanceStep.createMany({
+        data: steps.map((s) => ({
+          instanceId,
+          ordre: s.ordre,
+          intitule: s.intitule,
+          consigne: s.consigne,
+          obligatoire: s.obligatoire,
+          typeReponse: s.typeReponse,
+          choix: s.choix,
+          pieceJointeRequise: s.pieceJointeRequise,
+        })),
+      });
+    }
+    // Garde contre un double démarrage concurrent.
+    const { count } = await tx.activityInstance.updateMany({
+      where: { id: instanceId, statut: "PLANIFIEE" },
+      data: { statut: "EN_COURS", demarreLe: now },
+    });
+    if (count === 0) throw new Error("Cette activité a déjà été démarrée.");
+  });
+
+  await logAudit({ userId: user.id, action: "activity_instance.started", entityType: "ActivityInstance", entityId: instanceId });
+  revalidateInstance(instanceId);
+}
+
+export async function saveActivityStep(input: SaveStepInput) {
+  const user = await requireUser();
+  const data = saveStepSchema.parse(input);
+  const step = await prisma.activityInstanceStep.findUniqueOrThrow({ where: { id: data.stepId } });
+  const instance = await loadInstance(step.instanceId);
+  if (!canExecuteInstance(user, instance.access)) throw new Error("Seul le responsable peut renseigner cette activité.");
+  assertEditable(instance.statut);
+
+  const raw = data.valeur?.trim();
+  // Virgule décimale acceptée à la saisie, stockée avec un point.
+  const valeur = raw ? (step.typeReponse === "NOMBRE" ? raw.replace(",", ".") : raw) : null;
+  const error = invalidValue(step, valeur);
+  if (error) throw new Error(`Étape ${step.ordre} : ${error}`);
+
+  await prisma.activityInstanceStep.update({
+    where: { id: step.id },
+    data: {
+      fait: data.fait ?? step.fait,
+      valeur: data.valeur === undefined ? step.valeur : valeur,
+      commentaire: data.commentaire === undefined ? step.commentaire : data.commentaire.trim() || null,
+      renseigneParId: user.id,
+      renseigneLe: new Date(),
+    },
+  });
+  revalidatePath(`/activites/occurrences/${step.instanceId}`);
+}
+
+export async function addActivityAttachment(input: AddAttachmentInput) {
+  const user = await requireUser();
+  const data = addAttachmentSchema.parse(input);
+  const instance = await loadInstance(data.instanceId);
+  if (!canExecuteInstance(user, instance.access)) throw new Error("Seul le responsable peut joindre des preuves.");
+  assertEditable(instance.statut);
+  // L'adresse vient du navigateur : n'accepter que des fichiers réellement
+  // déposés dans le stockage de l'application.
+  if (!isStoredFileUrl(data.url)) throw new Error("Fichier non reconnu : déposez-le depuis l'application.");
+  if (!isAllowedAttachmentMime(data.mimeType)) throw new Error("Format non autorisé (PDF, image, Word, Excel, texte).");
+  if (data.stepId) {
+    const step = await prisma.activityInstanceStep.findUnique({ where: { id: data.stepId }, select: { instanceId: true } });
+    if (step?.instanceId !== data.instanceId) throw new Error("Étape inconnue.");
+  }
+
+  const attachment = await prisma.activityAttachment.create({
+    data: {
+      instanceId: data.instanceId,
+      stepId: data.stepId,
+      nom: data.nom,
+      url: data.url,
+      mimeType: data.mimeType,
+      sizeBytes: data.sizeBytes,
+      uploadedById: user.id,
+    },
+  });
+  await logAudit({
+    userId: user.id,
+    action: "activity_instance.attachment_added",
+    entityType: "ActivityInstance",
+    entityId: data.instanceId,
+    changes: { nom: data.nom },
+  });
+  revalidatePath(`/activites/occurrences/${data.instanceId}`);
+  return { id: attachment.id };
+}
+
+export async function removeActivityAttachment(attachmentId: string) {
+  const user = await requireUser();
+  const attachment = await prisma.activityAttachment.findUniqueOrThrow({ where: { id: attachmentId } });
+  const instance = await loadInstance(attachment.instanceId);
+  if (attachment.uploadedById !== user.id) throw new Error("Vous ne pouvez retirer que vos propres pièces.");
+  assertEditable(instance.statut);
+  // Les pièces déjà incluses dans une soumission restent référencées par son
+  // instantané (nom, date) ; le fichier lui-même n'est retiré que de l'occurrence.
+  await prisma.activityAttachment.delete({ where: { id: attachmentId } });
+  await logAudit({
+    userId: user.id,
+    action: "activity_instance.attachment_removed",
+    entityType: "ActivityInstance",
+    entityId: attachment.instanceId,
+    changes: { nom: attachment.nom },
+  });
+  revalidatePath(`/activites/occurrences/${attachment.instanceId}`);
+}
+
+export type SubmitResult = { ok: true; version: number } | { ok: false; manquants: string[] };
+
+/**
+ * Soumission au superviseur. Les manques (étapes obligatoires, pièces
+ * exigées) sont RENVOYÉS, pas levés en exception, pour que le collaborateur
+ * voie la liste précise (scénario 7).
+ */
+export async function submitActivityInstance(input: { instanceId: string; commentaire?: string }): Promise<SubmitResult> {
+  const user = await requireUser();
+  const data = submitInstanceSchema.parse(input);
+  const instance = await loadInstance(data.instanceId);
+  if (!canExecuteInstance(user, instance.access)) throw new Error("Seul le responsable peut soumettre cette activité.");
+  assertEditable(instance.statut);
+
+  const [steps, attachments, lastSubmission] = await Promise.all([
+    prisma.activityInstanceStep.findMany({ where: { instanceId: instance.id }, orderBy: { ordre: "asc" } }),
+    prisma.activityAttachment.findMany({
+      where: { instanceId: instance.id },
+      select: { id: true, nom: true, stepId: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.activitySubmission.findFirst({ where: { instanceId: instance.id }, orderBy: { version: "desc" }, select: { version: true } }),
+  ]);
+
+  const byStep = new Map<string, number>();
+  for (const a of attachments) if (a.stepId) byStep.set(a.stepId, (byStep.get(a.stepId) ?? 0) + 1);
+  const manquants = missingForSubmission(steps, byStep);
+  if (manquants.length > 0) return { ok: false, manquants };
+
+  const now = new Date();
+  const version = (lastSubmission?.version ?? 0) + 1;
+  await prisma.$transaction(async (tx) => {
+    await tx.activitySubmission.create({
+      data: {
+        instanceId: instance.id,
+        version,
+        soumisParId: user.id,
+        soumisLe: now,
+        commentaire: data.commentaire,
+        dansLesDelais: now <= instance.echeanceLe,
+        contenu: {
+          etapes: steps.map((s) => ({
+            id: s.id,
+            ordre: s.ordre,
+            intitule: s.intitule,
+            typeReponse: s.typeReponse,
+            fait: s.fait,
+            valeur: s.valeur,
+            commentaire: s.commentaire,
+            renseigneLe: s.renseigneLe?.toISOString() ?? null,
+          })),
+          pieces: attachments.map((a) => ({ id: a.id, nom: a.nom, stepId: a.stepId, deposeLe: a.createdAt.toISOString() })),
+        },
+      },
+    });
+    const { count } = await tx.activityInstance.updateMany({
+      where: { id: instance.id, statut: { in: [...EDITABLE] } },
+      data: { statut: "SOUMISE", soumiseLe: now },
+    });
+    if (count === 0) throw new Error("Cette activité a déjà été soumise.");
+  });
+
+  await logAudit({
+    userId: user.id,
+    action: "activity_instance.submitted",
+    entityType: "ActivityInstance",
+    entityId: instance.id,
+    changes: { version, dansLesDelais: now <= instance.echeanceLe, commentaire: data.commentaire ?? null },
+  });
+  revalidateInstance(instance.id);
+  return { ok: true, version };
+}
+
+/** Décision du superviseur sur la dernière soumission : validation ou retour à corriger. */
+export async function decideActivityInstance(input: DecideInstanceInput) {
+  const user = await requireUser();
+  const data = decideInstanceSchema.parse(input);
+  const instance = await loadInstance(data.instanceId);
+  if (!canDecideInstance(user, instance.access)) {
+    throw new Error(
+      instance.responsableId === user.id
+        ? "Vous ne pouvez pas valider votre propre activité."
+        : "Seul le superviseur ou un responsable du département peut contrôler cette activité."
+    );
+  }
+  if (instance.statut !== "SOUMISE") throw new Error("Seule une activité soumise peut être contrôlée.");
+
+  const submission = await prisma.activitySubmission.findFirstOrThrow({
+    where: { instanceId: instance.id },
+    orderBy: { version: "desc" },
+    include: { decision: { select: { id: true } } },
+  });
+  if (submission.decision) throw new Error("Cette soumission a déjà fait l'objet d'une décision.");
+
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    await tx.activityDecision.create({
+      data: {
+        submissionId: submission.id,
+        decision: data.decision,
+        commentaire: data.commentaire,
+        decideurId: user.id,
+        decideLe: now,
+      },
+    });
+    for (const c of data.commentairesEtapes) {
+      await tx.activityInstanceStep.updateMany({
+        where: { id: c.stepId, instanceId: instance.id },
+        data: { commentaireSuperviseur: c.commentaire.trim() || null },
+      });
+    }
+    const { count } = await tx.activityInstance.updateMany({
+      where: { id: instance.id, statut: "SOUMISE" },
+      data:
+        data.decision === "VALIDEE"
+          ? { statut: "VALIDEE", clotureLe: now }
+          : { statut: "A_CORRIGER" },
+    });
+    if (count === 0) throw new Error("Cette activité vient d'être modifiée, rechargez la page.");
+  });
+
+  await logAudit({
+    userId: user.id,
+    action: data.decision === "VALIDEE" ? "activity_instance.validated" : "activity_instance.correction_requested",
+    entityType: "ActivityInstance",
+    entityId: instance.id,
+    changes: { version: submission.version, commentaire: data.commentaire ?? null },
+  });
+  revalidateInstance(instance.id);
+}
+
+export async function declareActivityNotRealized(input: { instanceId: string; motif: string }) {
+  const user = await requireUser();
+  const data = instanceMotifSchema.parse(input);
+  const instance = await loadInstance(data.instanceId);
+  if (!canDeclareNotRealized(user, instance.access)) throw new Error("Permission refusée.");
+  if (!["PLANIFIEE", "EN_COURS", "A_CORRIGER"].includes(instance.statut)) {
+    throw new Error("Seule une activité non soumise peut être déclarée non réalisée.");
+  }
+  await prisma.activityInstance.update({
+    where: { id: instance.id },
+    data: { statut: "NON_REALISEE", motifNonRealisation: data.motif, clotureLe: new Date() },
+  });
+  await logAudit({
+    userId: user.id,
+    action: "activity_instance.not_realized",
+    entityType: "ActivityInstance",
+    entityId: instance.id,
+    changes: { motif: data.motif },
+  });
+  revalidateInstance(instance.id);
+}
+
+export async function cancelActivityInstance(input: { instanceId: string; motif: string }) {
+  const user = await requireUser();
+  const data = instanceMotifSchema.parse(input);
+  const instance = await loadInstance(data.instanceId);
+  if (!canCancelInstance(user, instance.access)) throw new Error("Seul un responsable du département peut annuler une activité.");
+  if (["VALIDEE", "ANNULEE", "NON_REALISEE"].includes(instance.statut)) {
+    throw new Error("Cette activité est déjà clôturée.");
+  }
+  await prisma.activityInstance.update({
+    where: { id: instance.id },
+    data: { statut: "ANNULEE", motifAnnulation: data.motif, clotureLe: new Date() },
+  });
+  await logAudit({
+    userId: user.id,
+    action: "activity_instance.cancelled",
+    entityType: "ActivityInstance",
+    entityId: instance.id,
+    changes: { motif: data.motif },
+  });
+  revalidateInstance(instance.id);
+}

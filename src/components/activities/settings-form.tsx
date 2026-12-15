@@ -54,7 +54,7 @@ export function ActivitySettingsForm({ initial }: { initial: ActivitySettingsInp
         </div>
         {errors.joursOuvres && <p className="text-sm text-destructive">{errors.joursOuvres.message}</p>}
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="heureDebutDefaut">Heure de début par défaut</Label>
           <Input id="heureDebutDefaut" type="time" {...register("heureDebutDefaut")} />
@@ -74,6 +74,19 @@ export function ActivitySettingsForm({ initial }: { initial: ActivitySettingsInp
             {...register("horizonJours", { setValueAs: (v) => (v === "" ? undefined : Number(v)) })}
           />
           {errors.horizonJours && <p className="text-sm text-destructive">{errors.horizonJours.message}</p>}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="delaiValidationHeures">Délai de contrôle du superviseur (heures)</Label>
+          <Input
+            id="delaiValidationHeures"
+            type="number"
+            min={1}
+            max={720}
+            {...register("delaiValidationHeures", { setValueAs: (v) => (v === "" ? undefined : Number(v)) })}
+          />
+          {errors.delaiValidationHeures && (
+            <p className="text-sm text-destructive">{errors.delaiValidationHeures.message}</p>
+          )}
         </div>
       </div>
       <p className="text-xs text-muted-foreground">

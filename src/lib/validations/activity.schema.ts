@@ -145,9 +145,79 @@ export const activitySettingsSchema = z
     heureDebutDefaut: hhmm,
     heureEcheanceDefaut: hhmm,
     horizonJours: z.number().int().min(7).max(180),
+    delaiValidationHeures: z.number().int().min(1).max(720),
   })
   .refine((d) => d.heureEcheanceDefaut > d.heureDebutDefaut, {
     message: "L'échéance par défaut doit suivre l'heure de début.",
     path: ["heureEcheanceDefaut"],
   });
 export type ActivitySettingsInput = z.input<typeof activitySettingsSchema>;
+
+// ---------- Phase 2 : checklist, exécution, contrôle ----------
+
+export const TYPES_REPONSE = ["CASE", "TEXTE", "NOMBRE", "DATE", "CHOIX", "OUI_NON", "COMMENTAIRE"] as const;
+
+export const checklistStepSchema = z
+  .object({
+    intitule: z.string().trim().min(2, "Intitulé requis").max(300),
+    consigne: optionalText,
+    obligatoire: z.boolean(),
+    typeReponse: z.enum(TYPES_REPONSE),
+    // Une valeur par ligne pour CHOIX.
+    choixTexte: z.string().optional(),
+    pieceJointeRequise: z.boolean(),
+  })
+  .transform(({ choixTexte, ...d }) => ({
+    ...d,
+    choix:
+      d.typeReponse === "CHOIX"
+        ? [...new Set((choixTexte ?? "").split("\n").map((c) => c.trim()).filter(Boolean))]
+        : [],
+  }))
+  .refine((d) => d.typeReponse !== "CHOIX" || d.choix.length >= 2, {
+    message: "Indiquez au moins deux choix (un par ligne).",
+    path: ["choixTexte"],
+  });
+export type ChecklistStepInput = z.input<typeof checklistStepSchema>;
+
+export const saveStepSchema = z.object({
+  stepId: z.string().min(1),
+  fait: z.boolean().optional(),
+  valeur: z.string().max(5000).optional(),
+  commentaire: z.string().max(5000).optional(),
+});
+export type SaveStepInput = z.input<typeof saveStepSchema>;
+
+export const addAttachmentSchema = z.object({
+  instanceId: z.string().min(1),
+  stepId: optionalId,
+  nom: z.string().trim().min(1).max(300),
+  url: z.string().url(),
+  mimeType: z.string().optional(),
+  sizeBytes: z.number().int().nonnegative().optional(),
+});
+export type AddAttachmentInput = z.input<typeof addAttachmentSchema>;
+
+export const submitInstanceSchema = z.object({
+  instanceId: z.string().min(1),
+  commentaire: optionalText,
+});
+
+export const decideInstanceSchema = z
+  .object({
+    instanceId: z.string().min(1),
+    decision: z.enum(["VALIDEE", "A_CORRIGER"]),
+    commentaire: optionalText,
+    // Commentaires du superviseur par étape.
+    commentairesEtapes: z.array(z.object({ stepId: z.string().min(1), commentaire: z.string().max(5000) })).default([]),
+  })
+  .refine((d) => d.decision !== "A_CORRIGER" || (d.commentaire && d.commentaire.length >= 3), {
+    message: "Un commentaire est obligatoire pour demander une correction.",
+    path: ["commentaire"],
+  });
+export type DecideInstanceInput = z.input<typeof decideInstanceSchema>;
+
+export const instanceMotifSchema = z.object({
+  instanceId: z.string().min(1),
+  motif: z.string().trim().min(3, "Motif obligatoire."),
+});

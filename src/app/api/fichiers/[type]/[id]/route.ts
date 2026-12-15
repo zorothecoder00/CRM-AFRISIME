@@ -20,11 +20,11 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/fichiers/[ty
   }
 
   const { type, id } = await ctx.params;
-  if (!isAttachedFileType(type) || !canReadAttachedFile(type, session.user)) {
+  if (!isAttachedFileType(type)) {
     return new Response("Fichier introuvable", { status: 404 });
   }
   const file = await findAttachedFile(type, id);
-  if (!file) {
+  if (!file || !canReadAttachedFile(type, file, session.user)) {
     return new Response("Fichier introuvable", { status: 404 });
   }
 
