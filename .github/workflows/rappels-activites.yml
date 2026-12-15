@@ -1,0 +1,47 @@
+# Rappels horaires du module « Activités récurrentes ».
+#
+# Le forfait Vercel Hobby limite les tâches planifiées à une par jour
+# (vercel.json : daily-checks à 6 h). L'alerte « échéance proche » (1 h avant
+# l'échéance par défaut) a besoin d'un passage toutes les heures : ce workflow
+# appelle l'adresse /api/cron/activites de la production, protégée par
+# CRON_SECRET. Le traitement est idempotent (une alerte n'est jamais envoyée
+# deux fois), un passage en double ou en retard est donc sans conséquence.
+#
+# Secrets du dépôt requis : CRON_SECRET (même valeur que sur Vercel) et
+# AFRIFLOW_APP_URL (adresse de la production, sans « / » final).
+#
+# GitHub peut décaler un déclenchement planifié de quelques minutes, et
+# suspend les workflows planifiés d'un dépôt public après 60 jours sans
+# commit (réactivation en un clic dans l'onglet Actions).
+
+name: Rappels des activités récurrentes
+
+on:
+  schedule:
+    # Toutes les heures, à la 17e minute (hors de l'heure pile, très chargée).
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: rappels-activites
+  cancel-in-progress: false
+
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Déclencher les rappels
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ secrets.AFRIFLOW_APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then
+            echo "Secrets CRON_SECRET / AFRIFLOW_APP_URL manquants." >&2
+            exit 1
+          fi
+          curl --fail-with-body -sS --max-time 120 --retry 2 --retry-delay 15 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${APP_URL}/api/cron/activites"
