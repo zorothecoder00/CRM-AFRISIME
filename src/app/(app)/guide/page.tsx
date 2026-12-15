@@ -644,6 +644,18 @@ export default function GuidePage() {
               </Panel>
             </Grid>
             <GuideFigure id="activites-anomalie" />
+            <h3 className="text-xl font-semibold">Sur téléphone</h3>
+            <p className="max-w-3xl text-muted-foreground">
+              Le module s&apos;utilise aussi sur téléphone : consulter ses activités, les renseigner et joindre une photo comme preuve, prendre en
+              charge une activité d&apos;équipe depuis la notification. Sur petit écran, les filtres du tableau de bord et des rapports sont repliés
+              derrière un bouton « Filtres ».
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <GuideFigure id="activites-mobile-mes-activites" />
+              <GuideFigure id="activites-mobile-execution" />
+              <GuideFigure id="activites-mobile-equipe" />
+              <GuideFigure id="activites-mobile-tableau-de-bord" />
+            </div>
             <Note title="Les preuves restent dans l'application" tone="info">
               Une pièce justificative s&apos;ouvre et se lit dans l&apos;application, pour toute personne qui voit l&apos;activité. Le <strong>téléchargement</strong> est réservé à
               celui qui l&apos;a déposée, au superviseur et aux responsables du département.

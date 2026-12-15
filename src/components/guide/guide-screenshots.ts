@@ -10,9 +10,12 @@ export type GuideScreenshot = {
   title: string;
   caption: string;
   markers: string[];
+  /** Capture prise sur un écran de téléphone (390 × 844, en double résolution). */
+  device?: "phone";
 };
 
 export const GUIDE_SCREENSHOT_SIZE = { width: 1440, height: 900 };
+export const GUIDE_PHONE_SCREENSHOT_SIZE = { width: 780, height: 1688 };
 
 export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
   connexion: {
@@ -170,5 +173,29 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
       "Anomalie ouverte, avec sa gravité et sa description",
       "Prendre en traitement, puis clôturer avec une réponse",
     ],
+  },
+  "activites-mobile-mes-activites": {
+    device: "phone",
+    title: "Mes activités sur téléphone",
+    caption: "La liste du collaborateur, filtrée par statut.",
+    markers: ["Filtres par statut, avec leur nombre", "Une activité : touchez pour l'ouvrir"],
+  },
+  "activites-mobile-execution": {
+    device: "phone",
+    title: "Renseigner une activité sur téléphone",
+    caption: "La checklist s'affiche en pleine largeur ; les preuves peuvent être prises en photo.",
+    markers: ["Étape renseignée", "Joindre une pièce (photo, PDF…)"],
+  },
+  "activites-mobile-equipe": {
+    device: "phone",
+    title: "Prendre en charge une activité d'équipe",
+    caption: "Un membre de l'équipe ouvre l'activité depuis la notification.",
+    markers: ["Le premier qui touche ce bouton en devient le responsable"],
+  },
+  "activites-mobile-tableau-de-bord": {
+    device: "phone",
+    title: "Tableau de bord sur téléphone",
+    caption: "Les filtres sont repliés pour laisser voir les chiffres.",
+    markers: ["Ouvrir les filtres (le nombre de filtres actifs s'affiche)", "Exports PDF et Excel", "Chiffres clés de la période"],
   },
 };

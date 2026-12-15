@@ -41,6 +41,8 @@ type Shot = {
    * alignes (contrairement a un zoom CSS).
    */
   scale?: number;
+  /** Capture sur téléphone (390 × 844, double résolution, écran tactile). */
+  device?: "phone";
   /**
    * Position de la pastille de certains reperes (index 1-based), quand
    * l'emplacement par defaut (au-dessus, a gauche) masquerait un element voisin.
@@ -268,6 +270,55 @@ const SHOTS: Shot[] = [
       p.getByRole("button", { name: /Clôturer/ }).first(),
     ],
   },
+  // Versions téléphone (390 × 844).
+  {
+    id: "activites-mobile-mes-activites",
+    account: "collaborateur",
+    device: "phone",
+    badges: { 2: "topRight" },
+    path: async () => "/activites/mes-activites",
+    markers: (p) => [
+      p.locator("main").getByRole("link", { name: /^En retard/ }).locator(".."),
+      p.locator("main ul li").first(),
+    ],
+  },
+  {
+    id: "activites-mobile-execution",
+    account: "collaborateur",
+    device: "phone",
+    badges: { 2: "left" },
+    path: async () => "/activites/occurrences/guide-act-inst-encours",
+    ready: async (p) => {
+      await p.locator("main").getByText("Exécution", { exact: true }).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+      // Les boutons d'envoi de fichier s'activent une fois leur configuration chargée.
+      await p.waitForFunction(() => !document.querySelector("[data-ut-element='button'][data-state='readying']"), null, { timeout: 15_000 }).catch(() => {});
+      await p.waitForTimeout(1500);
+    },
+    markers: (p) => [
+      p.locator("main li").filter({ hasText: "Chiffre d'affaires de la semaine" }).first().locator("p").first(),
+      p.locator("main").getByText("Joindre une pièce").first(),
+    ],
+  },
+  {
+    id: "activites-mobile-equipe",
+    account: "collaborateur",
+    device: "phone",
+    badges: { 1: "right" },
+    path: async () => "/activites/occurrences/guide-act-inst-equipe",
+    markers: (p) => [p.getByRole("button", { name: /Prendre en charge et démarrer/ })],
+  },
+  {
+    id: "activites-mobile-tableau-de-bord",
+    account: "dg",
+    device: "phone",
+    badges: { 1: "right", 3: "topRight" },
+    path: async () => "/activites/tableau-de-bord",
+    markers: (p) => [
+      p.getByRole("button", { name: /^Filtres/ }),
+      p.locator("main").getByRole("link", { name: /Excel/ }).locator(".."),
+      p.locator("main").getByText("Prévues sur la période", { exact: true }).locator("../../.."),
+    ],
+  },
   {
     id: "portail",
     account: "portail",
@@ -354,8 +405,9 @@ async function capture(browser: Browser, shot: Shot) {
   const scale = shot.scale ?? 1;
   const context = await browser.newContext({
     ...contextOptions,
-    viewport: { width: Math.round(VIEWPORT.width / scale), height: Math.round(VIEWPORT.height / scale) },
-    deviceScaleFactor: scale,
+    ...(shot.device === "phone"
+      ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+      : { viewport: { width: Math.round(VIEWPORT.width / scale), height: Math.round(VIEWPORT.height / scale) }, deviceScaleFactor: scale }),
     storageState: shot.account ? sessions.get(shot.account) : undefined,
   });
   try {

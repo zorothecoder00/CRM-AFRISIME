@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { GUIDE_SCREENSHOTS, GUIDE_SCREENSHOT_SIZE } from "./guide-screenshots";
+import { GUIDE_PHONE_SCREENSHOT_SIZE, GUIDE_SCREENSHOTS, GUIDE_SCREENSHOT_SIZE } from "./guide-screenshots";
+import { cn } from "@/lib/utils";
 
 /**
  * Capture d'ecran annotee du guide + legende de ses reperes. Cliquer
@@ -8,15 +9,17 @@ import { GUIDE_SCREENSHOTS, GUIDE_SCREENSHOT_SIZE } from "./guide-screenshots";
 export function GuideFigure({ id }: { id: string }) {
   const shot = GUIDE_SCREENSHOTS[id];
   const src = `/guide/${id}.jpg`;
+  const phone = shot.device === "phone";
+  const size = phone ? GUIDE_PHONE_SCREENSHOT_SIZE : GUIDE_SCREENSHOT_SIZE;
   return (
     <figure className="space-y-3 rounded-lg border bg-card p-3 sm:p-4">
       <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border" title="Ouvrir en taille réelle">
         <Image
           src={src}
           alt={`Capture d'écran : ${shot.title}`}
-          width={GUIDE_SCREENSHOT_SIZE.width}
-          height={GUIDE_SCREENSHOT_SIZE.height}
-          sizes="(min-width: 1024px) 70vw, 100vw"
+          width={size.width}
+          height={size.height}
+          sizes={phone ? "(min-width: 1024px) 18vw, (min-width: 640px) 45vw, 90vw" : "(min-width: 1024px) 70vw, 100vw"}
           className="h-auto w-full"
         />
       </a>
@@ -25,7 +28,7 @@ export function GuideFigure({ id }: { id: string }) {
           <span className="font-semibold">{shot.title}.</span> <span className="text-muted-foreground">{shot.caption}</span>
         </div>
         {shot.markers.length > 0 && (
-          <ol className="grid gap-x-6 gap-y-1.5 text-sm md:grid-cols-2">
+          <ol className={cn("grid gap-x-6 gap-y-1.5 text-sm", !phone && "md:grid-cols-2")}>
             {shot.markers.map((label, i) => (
               <li key={label} className="flex items-start gap-2">
                 <span className="inline-grid h-5 w-5 shrink-0 place-items-center rounded-full bg-warning font-mono text-[0.7rem] font-bold text-white">
