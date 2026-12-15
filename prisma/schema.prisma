@@ -949,6 +949,9 @@ model Team {
   conversation         Conversation?
   permissionOverrides  PermissionOverride[]
   activityReportShares ActivityReportShare[]
+  activityTemplates    ActivityTemplate[]    @relation("ActivityTemplateEquipe")
+  activitySchedules    ActivitySchedule[]    @relation("ActivityScheduleEquipe")
+  activityInstances    ActivityInstance[]    @relation("ActivityInstanceEquipe")
 
   @@index([departmentId])
   @@index([organizationId])
@@ -7364,6 +7367,9 @@ model ActivityTemplate {
   responsable       User?                   @relation("ActivityTemplateResponsable", fields: [responsableId], references: [id])
   superviseurId     String?
   superviseur       User?                   @relation("ActivityTemplateSuperviseur", fields: [superviseurId], references: [id])
+  // Équipe d'exécution proposée par défaut (à la place d'un responsable).
+  equipeId          String?
+  equipe            Team?                   @relation("ActivityTemplateEquipe", fields: [equipeId], references: [id])
   livrables         String?
   indicateurs       String?
   // Règles de contrôle (texte) — le circuit outillé arrive en Phase 2.
@@ -7447,8 +7453,12 @@ model ActivitySchedule {
   delaiEcheanceJours Int                       @default(0)
   regleJourNonOuvre  ActivityRegleJourNonOuvre @default(REPORTER)
   priorite           ActivityPriorite          @default(NORMALE)
-  responsableId      String
-  responsable        User                      @relation("ActivityScheduleResponsable", fields: [responsableId], references: [id])
+  // Affectation individuelle (responsableId) OU collective (equipeId) :
+  // exactement l'un des deux est renseigné.
+  responsableId      String?
+  responsable        User?                     @relation("ActivityScheduleResponsable", fields: [responsableId], references: [id])
+  equipeId           String?
+  equipe             Team?                     @relation("ActivityScheduleEquipe", fields: [equipeId], references: [id])
   superviseurId      String?
   superviseur        User?                     @relation("ActivityScheduleSuperviseur", fields: [superviseurId], references: [id])
   actif              Boolean                   @default(true)
@@ -7497,8 +7507,13 @@ model ActivityInstance {
   reportee            Boolean                @default(false)
   priorite            ActivityPriorite       @default(NORMALE)
   statut              ActivityInstanceStatut @default(PLANIFIEE)
-  responsableId       String
-  responsable         User                   @relation("ActivityInstanceResponsable", fields: [responsableId], references: [id])
+  // Occurrence confiée à une équipe : responsableId reste vide jusqu'à ce
+  // qu'un membre la prenne en charge en la démarrant ; il en devient alors
+  // le responsable (exécution et soumission individuelles).
+  responsableId       String?
+  responsable         User?                  @relation("ActivityInstanceResponsable", fields: [responsableId], references: [id])
+  equipeId            String?
+  equipe              Team?                  @relation("ActivityInstanceEquipe", fields: [equipeId], references: [id])
   superviseurId       String?
   superviseur         User?                  @relation("ActivityInstanceSuperviseur", fields: [superviseurId], references: [id])
   demarreLe           DateTime?
@@ -7516,6 +7531,7 @@ model ActivityInstance {
   @@unique([scheduleId, scheduleVersion, datePrevue])
   @@index([responsableId, debutLe])
   @@index([templateId])
+  @@index([equipeId])
   @@index([statut])
   @@index([debutLe])
 }

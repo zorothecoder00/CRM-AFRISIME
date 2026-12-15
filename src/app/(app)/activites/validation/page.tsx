@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { InstanceList } from "@/components/activities/instance-list";
-import { decidableInstancesWhere, isValidationLate } from "@/lib/activities/access";
+import { assigneeLabel, decidableInstancesWhere, isValidationLate } from "@/lib/activities/access";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { formatLomeDateTime } from "@/lib/activities/time";
 
@@ -30,6 +30,7 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
   const include = {
     template: { select: { code: true, intitule: true } },
     responsable: { select: { name: true } },
+    equipe: { select: { nom: true } },
   } as const;
 
   const [settings, aControler, enCorrection, validees] = await Promise.all([
@@ -99,7 +100,7 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
                         {i.template.intitule}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {i.responsable.name} · soumise le {i.soumiseLe ? formatLomeDateTime(i.soumiseLe) : "—"} · échéance{" "}
+                        {assigneeLabel(i)} · soumise le {i.soumiseLe ? formatLomeDateTime(i.soumiseLe) : "—"} · échéance{" "}
                         {formatLomeDateTime(i.echeanceLe)}
                       </p>
                     </div>

@@ -50,17 +50,22 @@ function revalidateInstance(instanceId: string) {
   revalidatePath("/activites", "layout");
 }
 
-async function loadInstance(instanceId: string) {
+async function loadInstance(instanceId: string, userId: string) {
   const instance = await prisma.activityInstance.findUniqueOrThrow({
     where: { id: instanceId },
     include: { template: { select: { id: true, departmentId: true } } },
   });
+  const isTeamMember =
+    instance.responsableId === null && instance.equipeId
+      ? !!(await prisma.teamMember.findUnique({ where: { teamId_userId: { teamId: instance.equipeId, userId } }, select: { id: true } }))
+      : false;
   return {
     ...instance,
     access: {
       responsableId: instance.responsableId,
       superviseurId: instance.superviseurId,
       departmentId: instance.template.departmentId,
+      isTeamMember,
     },
   };
 }
@@ -172,13 +177,22 @@ export async function moveChecklistStep(stepId: string, direction: "up" | "down"
 
 // ---------- Exécution ----------
 
-/** Prise en charge : copie la checklist du modèle dans l'occurrence et passe « En cours ». */
+/**
+ * Prise en charge : copie la checklist du modèle dans l'occurrence et passe
+ * « En cours ». Une occurrence confiée à une équipe est attribuée au membre
+ * qui la démarre (le premier, si deux membres cliquent en même temps).
+ */
 export async function startActivityInstance(instanceId: string) {
   const user = await requireUser();
-  const instance = await loadInstance(instanceId);
+  const instance = await loadInstance(instanceId, user.id);
   if (!canExecuteInstance(user, instance.access)) {
-    throw new Error("Seul le responsable de l'activité peut la démarrer.");
+    throw new Error(
+      instance.responsableId === null && instance.superviseurId === user.id
+        ? "Vous êtes le superviseur de cette activité : un autre membre de l'équipe doit la prendre en charge."
+        : "Seul le responsable de l'activité, ou un membre de l'équipe à qui elle est confiée, peut la démarrer."
+    );
   }
+  const claim = instance.responsableId === null;
   if (instance.statut !== "PLANIFIEE") throw new Error("Cette activité a déjà été démarrée ou clôturée.");
   const now = new Date();
   if (instance.debutLe > now) throw new Error("Cette activité n'est pas encore ouverte.");
@@ -203,15 +217,21 @@ export async function startActivityInstance(instanceId: string) {
         })),
       });
     }
-    // Garde contre un double démarrage concurrent.
+    // Garde contre un double démarrage concurrent (et, pour une équipe,
+    // contre une double prise en charge).
     const { count } = await tx.activityInstance.updateMany({
-      where: { id: instanceId, statut: "PLANIFIEE" },
-      data: { statut: "EN_COURS", demarreLe: now },
+      where: { id: instanceId, statut: "PLANIFIEE", ...(claim ? { responsableId: null } : {}) },
+      data: { statut: "EN_COURS", demarreLe: now, ...(claim ? { responsableId: user.id } : {}) },
     });
-    if (count === 0) throw new Error("Cette activité a déjà été démarrée.");
+    if (count === 0) throw new Error("Cette activité a déjà été démarrée ou prise en charge par un autre membre.");
   });
 
-  await logAudit({ userId: user.id, action: "activity_instance.started", entityType: "ActivityInstance", entityId: instanceId });
+  await logAudit({
+    userId: user.id,
+    action: claim ? "activity_instance.claimed" : "activity_instance.started",
+    entityType: "ActivityInstance",
+    entityId: instanceId,
+  });
   revalidateInstance(instanceId);
 }
 
@@ -219,7 +239,7 @@ export async function saveActivityStep(input: SaveStepInput) {
   const user = await requireUser();
   const data = saveStepSchema.parse(input);
   const step = await prisma.activityInstanceStep.findUniqueOrThrow({ where: { id: data.stepId } });
-  const instance = await loadInstance(step.instanceId);
+  const instance = await loadInstance(step.instanceId, user.id);
   if (!canExecuteInstance(user, instance.access)) throw new Error("Seul le responsable peut renseigner cette activité.");
   assertEditable(instance.statut);
 
@@ -245,7 +265,7 @@ export async function saveActivityStep(input: SaveStepInput) {
 export async function addActivityAttachment(input: AddAttachmentInput) {
   const user = await requireUser();
   const data = addAttachmentSchema.parse(input);
-  const instance = await loadInstance(data.instanceId);
+  const instance = await loadInstance(data.instanceId, user.id);
   if (!canExecuteInstance(user, instance.access)) throw new Error("Seul le responsable peut joindre des preuves.");
   assertEditable(instance.statut);
   // L'adresse vient du navigateur : n'accepter que des fichiers réellement
@@ -282,7 +302,7 @@ export async function addActivityAttachment(input: AddAttachmentInput) {
 export async function removeActivityAttachment(attachmentId: string) {
   const user = await requireUser();
   const attachment = await prisma.activityAttachment.findUniqueOrThrow({ where: { id: attachmentId } });
-  const instance = await loadInstance(attachment.instanceId);
+  const instance = await loadInstance(attachment.instanceId, user.id);
   if (attachment.uploadedById !== user.id) throw new Error("Vous ne pouvez retirer que vos propres pièces.");
   assertEditable(instance.statut);
   // Les pièces déjà incluses dans une soumission restent référencées par son
@@ -308,7 +328,7 @@ export type SubmitResult = { ok: true; version: number } | { ok: false; manquant
 export async function submitActivityInstance(input: { instanceId: string; commentaire?: string }): Promise<SubmitResult> {
   const user = await requireUser();
   const data = submitInstanceSchema.parse(input);
-  const instance = await loadInstance(data.instanceId);
+  const instance = await loadInstance(data.instanceId, user.id);
   if (!canExecuteInstance(user, instance.access)) throw new Error("Seul le responsable peut soumettre cette activité.");
   assertEditable(instance.statut);
 
@@ -377,7 +397,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
 export async function decideActivityInstance(input: DecideInstanceInput) {
   const user = await requireUser();
   const data = decideInstanceSchema.parse(input);
-  const instance = await loadInstance(data.instanceId);
+  const instance = await loadInstance(data.instanceId, user.id);
   if (!canDecideInstance(user, instance.access)) {
     throw new Error(
       instance.responsableId === user.id
@@ -441,7 +461,7 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
 export async function declareActivityNotRealized(input: { instanceId: string; motif: string }) {
   const user = await requireUser();
   const data = instanceMotifSchema.parse(input);
-  const instance = await loadInstance(data.instanceId);
+  const instance = await loadInstance(data.instanceId, user.id);
   if (!canDeclareNotRealized(user, instance.access)) throw new Error("Permission refusée.");
   if (!["PLANIFIEE", "EN_COURS", "A_CORRIGER"].includes(instance.statut)) {
     throw new Error("Seule une activité non soumise peut être déclarée non réalisée.");
@@ -463,7 +483,7 @@ export async function declareActivityNotRealized(input: { instanceId: string; mo
 export async function cancelActivityInstance(input: { instanceId: string; motif: string }) {
   const user = await requireUser();
   const data = instanceMotifSchema.parse(input);
-  const instance = await loadInstance(data.instanceId);
+  const instance = await loadInstance(data.instanceId, user.id);
   if (!canCancelInstance(user, instance.access)) throw new Error("Seul un responsable du département peut annuler une activité.");
   if (["VALIDEE", "ANNULEE", "NON_REALISEE"].includes(instance.statut)) {
     throw new Error("Cette activité est déjà clôturée.");

@@ -47,6 +47,7 @@ export const activityTemplateSchema = z
     departmentId: optionalId,
     prioriteDefaut: z.enum(PRIORITES),
     responsableId: optionalId,
+    equipeId: optionalId,
     superviseurId: optionalId,
     livrables: optionalText,
     indicateurs: optionalText,
@@ -55,6 +56,10 @@ export const activityTemplateSchema = z
   .refine((d) => !d.responsableId || d.responsableId !== d.superviseurId, {
     message: "Le superviseur doit être différent du responsable d'exécution.",
     path: ["superviseurId"],
+  })
+  .refine((d) => !(d.responsableId && d.equipeId), {
+    message: "Choisissez une personne ou une équipe, pas les deux.",
+    path: ["equipeId"],
   });
 export type ActivityTemplateInput = z.input<typeof activityTemplateSchema>;
 
@@ -88,13 +93,26 @@ const scheduleFields = z.object({
   delaiEcheanceJours: z.number().int().min(0).max(60).default(0),
   regleJourNonOuvre: z.enum(["REPORTER", "EXECUTER", "IGNORER"]).default("REPORTER"),
   priorite: z.enum(PRIORITES),
-  responsableId: z.string().min(1, "Responsable requis"),
+  // Affectation individuelle (responsableId) ou collective (equipeId).
+  responsableId: optionalId,
+  equipeId: optionalId,
   superviseurId: optionalId,
 });
 
 type ScheduleFields = z.output<typeof scheduleFields>;
 
+/** Exactement une personne OU une équipe. */
+function refineAssignee(d: { responsableId?: string; equipeId?: string }, ctx: z.RefinementCtx) {
+  if (!d.responsableId && !d.equipeId) {
+    ctx.addIssue({ code: "custom", message: "Choisissez un responsable ou une équipe.", path: ["responsableId"] });
+  }
+  if (d.responsableId && d.equipeId) {
+    ctx.addIssue({ code: "custom", message: "Choisissez une personne ou une équipe, pas les deux.", path: ["equipeId"] });
+  }
+}
+
 function refineSchedule(d: ScheduleFields, ctx: z.RefinementCtx) {
+  refineAssignee(d, ctx);
   if (d.frequence === "HEBDOMADAIRE" && d.joursSemaine.length === 0) {
     ctx.addIssue({ code: "custom", message: "Choisissez au moins un jour.", path: ["joursSemaine"] });
   }
@@ -235,11 +253,16 @@ const punctualTiming = {
   debut: localDateTime,
   echeance: localDateTime,
   priorite: z.enum(PRIORITES),
-  responsableId: z.string().min(1, "Responsable requis"),
+  responsableId: optionalId,
+  equipeId: optionalId,
   superviseurId: optionalId,
 };
 
-function refineTiming(d: { debut: string; echeance: string; responsableId: string; superviseurId?: string }, ctx: z.RefinementCtx) {
+function refineTiming(
+  d: { debut: string; echeance: string; responsableId?: string; equipeId?: string; superviseurId?: string },
+  ctx: z.RefinementCtx
+) {
+  refineAssignee(d, ctx);
   if (d.echeance <= d.debut) {
     ctx.addIssue({ code: "custom", message: "L'échéance doit suivre le début.", path: ["echeance"] });
   }

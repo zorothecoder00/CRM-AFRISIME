@@ -14,6 +14,7 @@ import {
 import { canManageActivityDepartment, nextActivityCode, type ActivityUser } from "@/lib/activities/access";
 import { notifyInstanceAssigned } from "@/lib/activities/notifications";
 import { parseLomeLocal } from "@/lib/activities/time";
+import { assertTeamUsable } from "@/lib/activities/teams";
 
 // Activités ponctuelles (cahier des charges §3.1) : activités exceptionnelles
 // ou non répétitives, créées à la main avec un responsable et une échéance.
@@ -42,6 +43,7 @@ export async function createPunctualActivity(input: PunctualActivityInput) {
   const user = await requireUser();
   const data = punctualActivitySchema.parse(input);
   assertCanManage(user, data.departmentId ?? null);
+  await assertTeamUsable(data.equipeId);
   const debut = parseLomeLocal(data.debut);
   const echeance = parseLomeLocal(data.echeance);
 
@@ -58,6 +60,7 @@ export async function createPunctualActivity(input: PunctualActivityInput) {
         departmentId: data.departmentId,
         prioriteDefaut: data.priorite,
         responsableId: data.responsableId,
+        equipeId: data.equipeId,
         superviseurId: data.superviseurId,
         livrables: data.livrables,
         createdById: user.id,
@@ -72,6 +75,7 @@ export async function createPunctualActivity(input: PunctualActivityInput) {
         echeanceLe: echeance.instant,
         priorite: data.priorite,
         responsableId: data.responsableId,
+        equipeId: data.equipeId,
         superviseurId: data.superviseurId,
       },
     });
@@ -101,6 +105,7 @@ export async function createPunctualActivity(input: PunctualActivityInput) {
 export async function addExceptionalOccurrence(input: ExceptionalOccurrenceInput) {
   const user = await requireUser();
   const data = exceptionalOccurrenceSchema.parse(input);
+  await assertTeamUsable(data.equipeId);
   const template = await prisma.activityTemplate.findUniqueOrThrow({
     where: { id: data.templateId },
     select: { id: true, statut: true, nature: true, departmentId: true },
@@ -120,6 +125,7 @@ export async function addExceptionalOccurrence(input: ExceptionalOccurrenceInput
       echeanceLe: echeance.instant,
       priorite: data.priorite,
       responsableId: data.responsableId,
+      equipeId: data.equipeId,
       superviseurId: data.superviseurId,
     },
   });

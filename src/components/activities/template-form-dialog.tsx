@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { OptionSelect, type Option } from "@/components/activities/option-select";
+import { AssigneeFields } from "@/components/activities/assignee-fields";
 
 const EMPTY: ActivityTemplateInput = {
   intitule: "",
@@ -28,6 +29,7 @@ const EMPTY: ActivityTemplateInput = {
   departmentId: "",
   prioriteDefaut: "NORMALE",
   responsableId: "",
+  equipeId: "",
   superviseurId: "",
   livrables: "",
   indicateurs: "",
@@ -38,12 +40,14 @@ export function TemplateFormDialog({
   template,
   departments,
   users,
+  teams,
   allowNoDepartment,
 }: {
   /** Absent = création. */
   template?: { id: string } & ActivityTemplateInput;
   departments: Option[];
   users: Option[];
+  teams: Option[];
   /** Seuls les gestionnaires de tous les départements peuvent laisser le département vide. */
   allowNoDepartment: boolean;
 }) {
@@ -135,15 +139,18 @@ export function TemplateFormDialog({
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Responsable d&apos;exécution (par défaut)</Label>
-              <OptionSelect
-                value={watch("responsableId")}
-                onChange={(v) => setValue("responsableId", v)}
-                options={users}
-                noneLabel="À définir à la programmation"
-              />
-            </div>
+            <AssigneeFields
+              responsableId={watch("responsableId")}
+              equipeId={watch("equipeId")}
+              users={users}
+              teams={teams}
+              noneLabel="À définir à la programmation"
+              onChange={(v) => {
+                setValue("responsableId", v.responsableId);
+                setValue("equipeId", v.equipeId, { shouldValidate: true });
+              }}
+              error={errors.equipeId?.message}
+            />
             <div className="space-y-2">
               <Label>Superviseur / validateur (par défaut)</Label>
               <OptionSelect

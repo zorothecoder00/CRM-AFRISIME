@@ -8,6 +8,7 @@ import {
   displayStatus,
 } from "@/lib/activities/status";
 import { formatLomeDate, formatLomeDateTime, formatLomeTime } from "@/lib/activities/time";
+import { assigneeLabel } from "@/lib/activities/access";
 
 export type InstanceRow = {
   id: string;
@@ -19,6 +20,7 @@ export type InstanceRow = {
   nature?: string;
   template: { code: string; intitule: string };
   responsable?: { name: string } | null;
+  equipe?: { nom: string } | null;
 };
 
 /** Liste d'occurrences (rendu serveur). */
@@ -55,7 +57,8 @@ export function InstanceList({
                   {formatLomeDate(i.debutLe, { weekday: "short", day: "numeric", month: "short" })} ·{" "}
                   {formatLomeTime(i.debutLe)} → échéance {formatLomeDateTime(i.echeanceLe)}
                   {i.reportee && " · reportée (jour non ouvré)"}
-                  {showResponsable && i.responsable && ` · ${i.responsable.name}`}
+                  {showResponsable && (i.responsable || i.equipe) && ` · ${assigneeLabel(i)}`}
+                  {!i.responsable && i.equipe && !showResponsable && ` · équipe ${i.equipe.nom}, à prendre en charge`}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1.5">

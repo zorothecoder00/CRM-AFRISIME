@@ -42,6 +42,7 @@ const GLOSSARY: [string, string][] = [
   ["Activité ponctuelle", "Activité exceptionnelle, créée à la main avec un responsable et une échéance, qui n'a qu'une seule occurrence (réunion exceptionnelle, visite fournisseur…)."],
   ["Occurrence", "Une exécution datée d'une activité récurrente (ex. la clôture de caisse du mardi 15). Chaque occurrence a son propre statut, ses réponses et ses preuves."],
   ["Programmation", "Règle qui génère les occurrences d'un modèle : fréquence, jours, heures, responsable et superviseur."],
+  ["Prise en charge", "Pour une activité confiée à une équipe : le membre qui la démarre en premier en devient le responsable d'exécution."],
   ["Superviseur", "Personne qui contrôle une activité récurrente soumise : elle la valide ou la renvoie en correction."],
   ["Livrable", "Produit concret attendu (rapport, formation, bâtiment…)."],
   ["KPI", "Indicateur chiffré de performance, rattaché à un objectif, un projet ou une tâche."],
@@ -480,6 +481,7 @@ export default function GuidePage() {
                   items={[
                     <>Onglets <strong>À faire, En retard, En cours, Soumises, À venir, Historique</strong>, avec un compteur sur chacun.</>,
                     <>« Démarrer » n&apos;est possible qu&apos;à partir de l&apos;heure d&apos;ouverture de l&apos;activité.</>,
+                    <>Une activité confiée à <strong>votre équipe</strong> apparaît chez chaque membre avec la mention « à prendre en charge ». Le premier qui clique « Prendre en charge et démarrer » en devient le responsable ; elle disparaît alors des listes des autres membres.</>,
                     <>Chaque étape attend une réponse : case à cocher, texte, nombre, date, choix dans une liste, oui / non ou commentaire. Enregistrez chaque étape modifiée.</>,
                     <>Les <strong>pièces justificatives</strong> se joignent à une étape ou à l&apos;activité entière (PDF, image, Word, Excel, texte).</>,
                     <>Si une étape obligatoire ou une pièce exigée manque, la soumission est refusée et <strong>la liste exacte des manques</strong> s&apos;affiche.</>,
@@ -509,6 +511,7 @@ export default function GuidePage() {
                   <><strong>Jour férié ou non ouvré</strong> : reporter au prochain jour ouvré, exécuter quand même, ou ignorer. Une activité quotidienne n&apos;est jamais reportée : le jour fermé est simplement sauté.</>,
                   <><strong>Modifier une programmation</strong> demande un motif. Ce qui est déjà démarré, soumis, validé ou en retard n&apos;est jamais touché ; les occurrences à venir non commencées sont annulées puis recréées selon la nouvelle règle.</>,
                   <><strong>Suspendre</strong> une programmation ou un modèle arrête la génération ; l&apos;historique reste.</>,
+                  <><strong>Une personne ou une équipe</strong> : une programmation, une activité ponctuelle ou une occurrence exceptionnelle peut être confiée à une équipe plutôt qu&apos;à une personne. Tous ses membres sont prévenus, le premier qui démarre devient le responsable. Le superviseur, même s&apos;il fait partie de l&apos;équipe, ne peut pas la prendre en charge.</>,
                   <>Un responsable de département ne gère que les activités de <strong>son</strong> département ; la Direction gère tous les départements et les activités transversales.</>,
                 ]}
               />
@@ -539,9 +542,9 @@ export default function GuidePage() {
                 </thead>
                 <tbody>
                   {[
-                    ["Activité attribuée", "Le responsable d'exécution", "À la programmation, ou à l'activation du modèle"],
-                    ["Rappel avant échéance", "Le responsable", "24 h avant (réglable)"],
-                    ["Échéance proche", "Le responsable", "1 h avant (réglable)"],
+                    ["Activité attribuée", "Le responsable d'exécution, ou tous les membres de l'équipe", "À la programmation, ou à l'activation du modèle"],
+                    ["Rappel avant échéance", "Le responsable (ou l'équipe tant que personne n'a pris en charge)", "24 h avant (réglable)"],
+                    ["Échéance proche", "Le responsable (ou l'équipe tant que personne n'a pris en charge)", "1 h avant (réglable)"],
                     ["Activité soumise", "Le superviseur (sinon les responsables du département)", "Immédiatement"],
                     ["Activité à corriger", "Le responsable, avec le commentaire", "Immédiatement"],
                     ["Activité validée", "Le responsable et les responsables du département", "Immédiatement"],

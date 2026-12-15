@@ -28,6 +28,7 @@ import { cancelUpcomingInstances, runRecurrenceEngine } from "@/lib/activities/e
 import { civilDate } from "@/lib/activities/time";
 import { ANNEX_A_PRESETS } from "@/lib/activities/presets";
 import { notifyScheduleAssigned } from "@/lib/activities/notifications";
+import { assertTeamUsable } from "@/lib/activities/teams";
 
 // Module « Activités récurrentes » — Phase 1 (bibliothèque, programmation,
 // moteur). Règle de modification d'une programmation (validée le 2026-12-15) :
@@ -74,6 +75,7 @@ export async function createActivityTemplate(input: ActivityTemplateInput) {
         departmentId: data.departmentId,
         prioriteDefaut: data.prioriteDefaut,
         responsableId: data.responsableId,
+        equipeId: data.equipeId,
         superviseurId: data.superviseurId,
         livrables: data.livrables,
         indicateurs: data.indicateurs,
@@ -111,6 +113,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
       departmentId: data.departmentId ?? null,
       prioriteDefaut: data.prioriteDefaut,
       responsableId: data.responsableId ?? null,
+      equipeId: data.equipeId ?? null,
       superviseurId: data.superviseurId ?? null,
       livrables: data.livrables ?? null,
       indicateurs: data.indicateurs ?? null,
@@ -242,7 +245,8 @@ function scheduleData(d: ReturnType<typeof createActivityScheduleSchema.parse>) 
     delaiEcheanceJours: d.delaiEcheanceJours,
     regleJourNonOuvre: d.regleJourNonOuvre,
     priorite: d.priorite,
-    responsableId: d.responsableId,
+    responsableId: d.responsableId ?? null,
+    equipeId: d.equipeId ?? null,
     superviseurId: d.superviseurId ?? null,
   } as const;
 }
@@ -250,6 +254,7 @@ function scheduleData(d: ReturnType<typeof createActivityScheduleSchema.parse>) 
 export async function createActivitySchedule(input: CreateActivityScheduleInput) {
   const user = await requireUser();
   const data = createActivityScheduleSchema.parse(input);
+  await assertTeamUsable(data.equipeId);
   const template = await prisma.activityTemplate.findUniqueOrThrow({
     where: { id: data.templateId },
     select: { id: true, statut: true, departmentId: true },
@@ -281,6 +286,7 @@ export async function createActivitySchedule(input: CreateActivityScheduleInput)
 export async function updateActivitySchedule(input: UpdateActivityScheduleInput) {
   const user = await requireUser();
   const data = updateActivityScheduleSchema.parse(input);
+  await assertTeamUsable(data.equipeId);
   const existing = await prisma.activitySchedule.findUniqueOrThrow({
     where: { id: data.scheduleId },
     include: { template: { select: { departmentId: true, statut: true } } },

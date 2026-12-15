@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { OptionSelect, type Option } from "@/components/activities/option-select";
+import { AssigneeFields } from "@/components/activities/assignee-fields";
 import { cn } from "@/lib/utils";
 
 // Un seul type de formulaire pour la création et la modification : en
@@ -39,12 +40,14 @@ export function ScheduleFormDialog({
   scheduleId,
   initial,
   users,
+  teams,
 }: {
   templateId: string;
   /** Présent = modification (motif obligatoire). */
   scheduleId?: string;
   initial: ScheduleFormValues;
   users: Option[];
+  teams: Option[];
 }) {
   const [open, setOpen] = useState(false);
   const editing = !!scheduleId;
@@ -271,13 +274,17 @@ export function ScheduleFormDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Responsable d&apos;exécution</Label>
-              <OptionSelect
-                value={watch("responsableId")}
-                onChange={(v) => setValue("responsableId", v, { shouldValidate: true })}
-                options={users}
+              <AssigneeFields
+                responsableId={watch("responsableId")}
+                equipeId={watch("equipeId")}
+                users={users}
+                teams={teams}
+                onChange={(v) => {
+                  setValue("responsableId", v.responsableId, { shouldValidate: true });
+                  setValue("equipeId", v.equipeId, { shouldValidate: true });
+                }}
+                error={errors.responsableId?.message ?? errors.equipeId?.message}
               />
-              {errors.responsableId && <p className="text-sm text-destructive">{errors.responsableId.message}</p>}
             </div>
             <div className="space-y-2">
               <Label>Superviseur / validateur</Label>

@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
-import { visibleInstancesWhere, type ActivityUser } from "@/lib/activities/access";
+import { assigneeLabel, visibleInstancesWhere, type ActivityUser } from "@/lib/activities/access";
 import { whereDisplayStatus, type ActivityDisplayStatus } from "@/lib/activities/status";
 import {
   addCivilDays,
@@ -213,7 +213,9 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       motifAnnulation: true,
       motifNonRealisation: true,
       responsableId: true,
+      equipeId: true,
       responsable: { select: { name: true } },
+      equipe: { select: { nom: true } },
       superviseur: { select: { name: true } },
       template: {
         select: { code: true, intitule: true, categorie: true, departmentId: true, department: { select: { name: true } } },
@@ -243,8 +245,9 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       categorie: r.template.categorie,
       departmentId: r.template.departmentId,
       departmentName: r.template.department?.name ?? null,
-      responsableId: r.responsableId,
-      responsableName: r.responsable.name,
+      // Occurrence d'équipe pas encore prise en charge : regroupée sous l'équipe.
+      responsableId: r.responsableId ?? `equipe:${r.equipeId ?? "aucune"}`,
+      responsableName: r.responsable ? r.responsable.name : `${assigneeLabel(r)} (non prise en charge)`,
       superviseurName: r.superviseur?.name ?? null,
       motif: r.motifNonRealisation ?? r.motifAnnulation,
     };
@@ -312,14 +315,20 @@ export async function loadFilterOptions() {
     prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.activitySchedule.findMany({
       where: { template: { statut: { not: "ARCHIVE" } } },
-      select: { id: true, frequence: true, template: { select: { code: true, intitule: true } }, responsable: { select: { name: true } } },
+      select: {
+        id: true,
+        frequence: true,
+        template: { select: { code: true, intitule: true } },
+        responsable: { select: { name: true } },
+        equipe: { select: { nom: true } },
+      },
       orderBy: [{ template: { code: "asc" } }, { createdAt: "asc" }],
     }),
   ]);
   return {
     departments: departments.map((d) => ({ id: d.id, label: d.name })),
     users: users.map((u) => ({ id: u.id, label: u.name })),
-    schedules: schedules.map((s) => ({ id: s.id, label: `${s.template.code} — ${s.template.intitule} (${s.responsable.name})` })),
+    schedules: schedules.map((s) => ({ id: s.id, label: `${s.template.code} — ${s.template.intitule} (${assigneeLabel(s)})` })),
   };
 }
 

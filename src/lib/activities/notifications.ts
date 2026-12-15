@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notify";
 import { PERMISSIONS } from "@/lib/permissions";
+import { assigneeLabel } from "@/lib/activities/access";
 import type { NotificationChannel, NotificationType } from "@/generated/prisma/enums";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { civilKey, formatLomeDateTime, formatLomeTime, lomeInstant, addCivilDays, todayCivil } from "@/lib/activities/time";
@@ -77,7 +78,27 @@ async function direction(): Promise<string[]> {
 }
 
 /** Contrôleurs d'une occurrence : le superviseur, sinon les responsables du département. */
-async function controllers(instance: { superviseurId: string | null; responsableId: string; departmentId: string | null }) {
+/**
+ * Destinataires « exécution » d'une occurrence : son responsable, ou tous les
+ * membres de l'équipe à qui elle est confiée tant que personne ne l'a prise
+ * en charge.
+ */
+async function assignees(instance: {
+  responsableId: string | null;
+  equipeId: string | null;
+  superviseurId?: string | null;
+}): Promise<string[]> {
+  if (instance.responsableId) return [instance.responsableId];
+  if (!instance.equipeId) return [];
+  const members = await prisma.teamMember.findMany({
+    where: { teamId: instance.equipeId, user: { isActive: true } },
+    select: { userId: true },
+  });
+  // Le superviseur, même membre de l'équipe, ne prend jamais en charge.
+  return members.map((m) => m.userId).filter((id) => id !== instance.superviseurId);
+}
+
+async function controllers(instance: { superviseurId: string | null; responsableId: string | null; departmentId: string | null }) {
   const ids = instance.superviseurId ? [instance.superviseurId] : await departmentManagers(instance.departmentId);
   return ids.filter((id) => id !== instance.responsableId);
 }
@@ -98,14 +119,25 @@ export function notifyScheduleAssigned(scheduleId: string) {
   return safely("attribution", async () => {
     const s = await prisma.activitySchedule.findUnique({
       where: { id: scheduleId },
-      select: { id: true, version: true, actif: true, responsableId: true, template: { select: { id: true, intitule: true, statut: true } } },
+      select: {
+        id: true,
+        version: true,
+        actif: true,
+        responsableId: true,
+        equipeId: true,
+        superviseurId: true,
+        equipe: { select: { nom: true } },
+        template: { select: { id: true, intitule: true, statut: true } },
+      },
     });
     // Rien à annoncer tant que le modèle ne génère pas d'occurrences.
     if (!s || !s.actif || s.template.statut !== "ACTIF") return 0;
     return send({
-      userIds: [s.responsableId],
+      userIds: await assignees(s),
       type: "ACTIVITE_ATTRIBUEE",
-      titre: `Activité récurrente attribuée : ${s.template.intitule}`,
+      titre: s.equipe
+        ? `Activité récurrente confiée à l'équipe ${s.equipe.nom} : ${s.template.intitule}`
+        : `Activité récurrente attribuée : ${s.template.intitule}`,
       lien: "/activites/mes-activites?statut=a-venir",
       entityType: "ActivitySchedule",
       // Une nouvelle version (modification) peut justifier une nouvelle annonce.
@@ -119,13 +151,21 @@ export function notifyInstanceAssigned(instanceId: string) {
   return safely("attribution ponctuelle", async () => {
     const i = await prisma.activityInstance.findUnique({
       where: { id: instanceId },
-      select: { id: true, responsableId: true, echeanceLe: true, template: { select: { intitule: true } } },
+      select: {
+        id: true,
+        responsableId: true,
+        equipeId: true,
+        superviseurId: true,
+        equipe: { select: { nom: true } },
+        echeanceLe: true,
+        template: { select: { intitule: true } },
+      },
     });
     if (!i) return 0;
     return send({
-      userIds: [i.responsableId],
+      userIds: await assignees(i),
       type: "ACTIVITE_ATTRIBUEE",
-      titre: `Activité ponctuelle attribuée : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
+      titre: `Activité ponctuelle ${i.equipe ? `confiée à l'équipe ${i.equipe.nom}` : "attribuée"} : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
       lien: occurrenceLink(i.id),
       entityType: "ActivityInstance",
       entityId: i.id,
@@ -147,7 +187,7 @@ export function notifySubmitted(instanceId: string, submissionId: string) {
     return send({
       userIds: await controllers({ ...i, departmentId: i.template.departmentId }),
       type: "ACTIVITE_SOUMISE",
-      titre: `À contrôler : ${i.template.intitule} (soumise par ${i.responsable.name})`,
+      titre: `À contrôler : ${i.template.intitule} (soumise par ${assigneeLabel(i)})`,
       lien: occurrenceLink(instanceId),
       entityType: "ActivitySubmission",
       entityId: submissionId,
@@ -165,12 +205,12 @@ export function notifyDecision(params: {
   return safely("décision", async () => {
     const i = await prisma.activityInstance.findUniqueOrThrow({
       where: { id: params.instanceId },
-      select: { responsableId: true, template: { select: { intitule: true, departmentId: true } } },
+      select: { responsableId: true, equipeId: true, template: { select: { intitule: true, departmentId: true } } },
     });
     if (params.decision === "A_CORRIGER") {
       const extrait = params.commentaire ? ` — « ${params.commentaire.slice(0, 120)}${params.commentaire.length > 120 ? "…" : ""} »` : "";
       return send({
-        userIds: [i.responsableId],
+        userIds: await assignees(i),
         type: "ACTIVITE_A_CORRIGER",
         titre: `À corriger : ${i.template.intitule}${extrait}`,
         lien: occurrenceLink(params.instanceId),
@@ -180,7 +220,7 @@ export function notifyDecision(params: {
     }
     const managers = (await departmentManagers(i.template.departmentId)).filter((id) => id !== params.decideurId);
     return send({
-      userIds: [i.responsableId, ...managers],
+      userIds: [...(await assignees(i)), ...managers],
       type: "ACTIVITE_VALIDEE",
       titre: `Validée : ${i.template.intitule}`,
       lien: occurrenceLink(params.instanceId),
@@ -214,9 +254,11 @@ export async function runActivityReminders(now: Date = new Date()): Promise<Remi
     id: true,
     echeanceLe: true,
     responsableId: true,
+    equipeId: true,
     superviseurId: true,
     soumiseLe: true,
     responsable: { select: { name: true } },
+    equipe: { select: { nom: true } },
     template: { select: { intitule: true, departmentId: true } },
   } as const;
 
@@ -230,7 +272,7 @@ export async function runActivityReminders(now: Date = new Date()): Promise<Remi
   });
   for (const i of toRemind) {
     result.rappels += await send({
-      userIds: [i.responsableId],
+      userIds: await assignees(i),
       type: "ACTIVITE_RAPPEL",
       titre: `Rappel : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
       lien: occurrenceLink(i.id),
@@ -245,7 +287,7 @@ export async function runActivityReminders(now: Date = new Date()): Promise<Remi
   });
   for (const i of soon) {
     result.echeancesProches += await send({
-      userIds: [i.responsableId],
+      userIds: await assignees(i),
       type: "ACTIVITE_ECHEANCE_PROCHE",
       titre: `Échéance proche : ${i.template.intitule} à ${formatLomeTime(i.echeanceLe)}`,
       lien: occurrenceLink(i.id),
@@ -264,9 +306,9 @@ export async function runActivityReminders(now: Date = new Date()): Promise<Remi
   });
   for (const i of late) {
     result.retards += await send({
-      userIds: [i.responsableId, ...(i.superviseurId ? [i.superviseurId] : [])],
+      userIds: [...(await assignees(i)), ...(i.superviseurId ? [i.superviseurId] : [])],
       type: "ACTIVITE_RETARD",
-      titre: `En retard : ${i.template.intitule} (${i.responsable.name}, échéance ${formatLomeDateTime(i.echeanceLe)})`,
+      titre: `En retard : ${i.template.intitule} (${assigneeLabel(i)}, échéance ${formatLomeDateTime(i.echeanceLe)})`,
       lien: occurrenceLink(i.id),
       entityType: "ActivityInstance",
       entityId: i.id,
@@ -309,7 +351,7 @@ export async function runActivityReminders(now: Date = new Date()): Promise<Remi
       result.escalades += await send({
         userIds: recipients,
         type: "ACTIVITE_ESCALADE",
-        titre: `Retard persistant : ${i.template.intitule} (${i.responsable.name}), échéance dépassée depuis le ${formatLomeDateTime(i.echeanceLe)}`,
+        titre: `Retard persistant : ${i.template.intitule} (${assigneeLabel(i)}), échéance dépassée depuis le ${formatLomeDateTime(i.echeanceLe)}`,
         lien: occurrenceLink(i.id),
         entityType: "ActivityInstance",
         entityId: i.id,
@@ -353,6 +395,17 @@ export async function runDailyActivityDigest(now: Date = new Date()): Promise<nu
     }),
   ]);
   const todoBy = countBy(todo.map((r) => ({ key: r.responsableId, count: r._count._all })));
+  // Occurrences d'équipe pas encore prises en charge : comptées « à faire »
+  // pour chaque membre de l'équipe.
+  const unclaimed = await prisma.activityInstance.groupBy({
+    by: ["equipeId"],
+    where: { responsableId: null, equipeId: { not: null }, statut: { in: [...OPEN_STATUSES] }, debutLe: { lt: endOfDay }, echeanceLe: { gte: now } },
+    _count: { _all: true },
+  });
+  for (const g of unclaimed) {
+    const members = await prisma.teamMember.findMany({ where: { teamId: g.equipeId!, user: { isActive: true } }, select: { userId: true } });
+    for (const m of members) todoBy.set(m.userId, (todoBy.get(m.userId) ?? 0) + g._count._all);
+  }
   const lateBy = countBy(late.map((r) => ({ key: r.responsableId, count: r._count._all })));
   const controlBy = countBy(toControl.map((r) => ({ key: r.superviseurId, count: r._count._all })));
 
@@ -401,7 +454,8 @@ export async function runWeeklyActivityDigest(weekKey: string, now: Date = new D
   const byUser = new Map<string, Tally>();
   const byDept = new Map<string, Tally>();
   for (const d of due) {
-    add(byUser.get(d.responsableId) ?? byUser.set(d.responsableId, empty()).get(d.responsableId)!, d.statut);
+    // Bilan personnel : seulement les occurrences prises en charge.
+    if (d.responsableId) add(byUser.get(d.responsableId) ?? byUser.set(d.responsableId, empty()).get(d.responsableId)!, d.statut);
     const dept = d.template.departmentId;
     if (dept) add(byDept.get(dept) ?? byDept.set(dept, empty()).get(dept)!, d.statut);
   }

@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { canReadAllActivities } from "@/lib/activities/access";
+import { assigneeLabel, canReadAllActivities } from "@/lib/activities/access";
 import { TEMPLATE_STATUT_LABELS, TEMPLATE_STATUT_TONES, describeSchedule } from "@/lib/activities/status";
 import { formatCivilDate, formatLomeDateTime } from "@/lib/activities/time";
 
@@ -35,6 +35,7 @@ export default async function ActivitySchedulesPage({
       include: {
         template: { select: { id: true, code: true, intitule: true, statut: true, department: { select: { name: true } } } },
         responsable: { select: { name: true } },
+        equipe: { select: { nom: true } },
         superviseur: { select: { name: true } },
       },
       orderBy: [{ template: { code: "asc" } }, { createdAt: "asc" }],
@@ -92,7 +93,7 @@ export default async function ActivitySchedulesPage({
                     </p>
                     <p className="text-xs text-muted-foreground">{describeSchedule(s)}</p>
                     <p className="text-xs text-muted-foreground">
-                      {s.template.department?.name ?? "Sans département"} · {s.responsable.name}
+                      {s.template.department?.name ?? "Sans département"} · {assigneeLabel(s)}
                       {s.superviseur ? ` → ${s.superviseur.name}` : ""} · depuis le {formatCivilDate(s.dateDebut)}
                       {s.dateFin ? ` jusqu'au ${formatCivilDate(s.dateFin)}` : ""}
                       {nextAt ? ` · prochaine : ${formatLomeDateTime(nextAt)}` : ""}

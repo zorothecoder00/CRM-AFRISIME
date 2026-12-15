@@ -43,7 +43,12 @@ export function canConfigureActivities(user: ActivityUser): boolean {
  */
 export function visibleInstancesWhere(user: ActivityUser): Prisma.ActivityInstanceWhereInput {
   if (user.permissions.includes(PERMISSIONS.ACTIVITY_READ) || canManageAllActivities(user)) return {};
-  const or: Prisma.ActivityInstanceWhereInput[] = [{ responsableId: user.id }, { superviseurId: user.id }];
+  const or: Prisma.ActivityInstanceWhereInput[] = [
+    { responsableId: user.id },
+    { superviseurId: user.id },
+    // Occurrences confiées à une de ses équipes, pas encore prises en charge.
+    unclaimedForUserWhere(user.id),
+  ];
   if (canManageSomeActivities(user) && user.departmentId) {
     or.push({ template: { departmentId: user.departmentId } });
   }
@@ -61,11 +66,37 @@ export async function nextActivityCode(db: {
 
 // ---------- Phase 2 : exécution et contrôle ----------
 
-type InstanceAccess = { responsableId: string; superviseurId: string | null; departmentId: string | null };
+type InstanceAccess = {
+  responsableId: string | null;
+  superviseurId: string | null;
+  departmentId: string | null;
+  /** Occurrence confiée à une équipe dont l'utilisateur est membre. */
+  isTeamMember?: boolean;
+};
 
-/** Seul le responsable d'exécution renseigne, joint des preuves et soumet. */
+/** Occurrence confiée à une équipe de l'utilisateur et pas encore prise en charge. */
+export function unclaimedForUserWhere(userId: string): Prisma.ActivityInstanceWhereInput {
+  return { responsableId: null, equipe: { members: { some: { userId } } } };
+}
+
+/**
+ * Seul le responsable d'exécution renseigne, joint des preuves et soumet.
+ * Une occurrence confiée à une équipe peut être prise en charge par
+ * n'importe lequel de ses membres, qui en devient le responsable.
+ */
 export function canExecuteInstance(user: ActivityUser, instance: InstanceAccess): boolean {
+  if (instance.responsableId === null) return !!instance.isTeamMember && instance.superviseurId !== user.id;
   return instance.responsableId === user.id;
+}
+
+/** Libellé de l'affectation : la personne, ou l'équipe tant que personne n'a pris en charge. */
+export function assigneeLabel(instance: {
+  responsable?: { name: string } | null;
+  equipe?: { nom: string } | null;
+}): string {
+  if (instance.responsable) return instance.responsable.name;
+  if (instance.equipe) return `Équipe ${instance.equipe.nom}`;
+  return "—";
 }
 
 /**
@@ -96,7 +127,9 @@ export function decidableInstancesWhere(user: ActivityUser): Prisma.ActivityInst
   else if (user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && user.departmentId) {
     or.push({ template: { departmentId: user.departmentId } });
   }
-  return { AND: [{ responsableId: { not: user.id } }, { OR: or }] };
+  // « Différent de moi » doit inclure les occurrences sans responsable : en
+  // SQL, NOT (responsableId = x) écarte les valeurs NULL.
+  return { AND: [{ OR: [{ responsableId: null }, { responsableId: { not: user.id } }] }, { OR: or }] };
 }
 
 /** Retard de validation : soumise depuis plus longtemps que le délai de contrôle. */

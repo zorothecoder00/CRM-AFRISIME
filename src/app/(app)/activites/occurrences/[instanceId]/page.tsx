@@ -38,6 +38,7 @@ const JOURNAL_LABELS: Record<string, string> = {
   "activity_instance.punctual_created": "a créé l'activité ponctuelle",
   "activity_instance.exceptional_created": "a ajouté cette occurrence exceptionnelle",
   "activity_instance.started": "a démarré l'activité",
+  "activity_instance.claimed": "a pris en charge et démarré l'activité",
   "activity_instance.submitted": "a soumis l'activité",
   "activity_instance.validated": "a validé l'activité",
   "activity_instance.correction_requested": "a demandé une correction",
@@ -69,6 +70,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
       },
       schedule: true,
       responsable: { select: { name: true } },
+      equipe: { select: { nom: true } },
       superviseur: { select: { name: true } },
       steps: {
         orderBy: { ordre: "asc" },
@@ -104,7 +106,21 @@ export default async function ActivityInstancePage({ params }: { params: Promise
   ]);
 
   const t = instance.template;
-  const access = { responsableId: instance.responsableId, superviseurId: instance.superviseurId, departmentId: t.departmentId };
+  // Occurrence confiée à une équipe, pas encore prise en charge : l'utilisateur
+  // peut-il la prendre ?
+  const unclaimed = instance.responsableId === null && !!instance.equipeId;
+  const isTeamMember = unclaimed
+    ? !!(await prisma.teamMember.findUnique({
+        where: { teamId_userId: { teamId: instance.equipeId!, userId: user.id } },
+        select: { id: true },
+      }))
+    : false;
+  const access = {
+    responsableId: instance.responsableId,
+    superviseurId: instance.superviseurId,
+    departmentId: t.departmentId,
+    isTeamMember,
+  };
   const status = displayStatus(instance, now);
   const isExecutor = canExecuteInstance(user, access);
   const editable = isExecutor && (instance.statut === "EN_COURS" || instance.statut === "A_CORRIGER");
@@ -145,7 +161,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {canStart && <StartInstanceButton instanceId={instance.id} />}
+          {canStart && <StartInstanceButton instanceId={instance.id} claim={unclaimed} />}
           {open && canDeclareNotRealized(user, access) && <NotRealizedButton instanceId={instance.id} />}
           {instance.statut !== "VALIDEE" &&
             instance.statut !== "ANNULEE" &&
@@ -356,7 +372,14 @@ export default async function ActivityInstancePage({ params }: { params: Promise
               {instance.demarreLe && <Info label="Démarrée le" value={formatLomeDateTime(instance.demarreLe)} />}
               {instance.soumiseLe && <Info label="Dernière soumission" value={formatLomeDateTime(instance.soumiseLe)} />}
               {instance.clotureLe && <Info label="Clôturée le" value={formatLomeDateTime(instance.clotureLe)} />}
-              <Info label="Responsable" value={instance.responsable.name} />
+              <Info
+                label="Responsable"
+                value={
+                  instance.responsable
+                    ? `${instance.responsable.name}${instance.equipe ? ` (équipe ${instance.equipe.nom})` : ""}`
+                    : `Équipe ${instance.equipe?.nom ?? "—"} — pas encore prise en charge`
+                }
+              />
               <Info label="Superviseur" value={instance.superviseur?.name ?? "— (contrôle par le responsable du département)"} />
               <Info label="Catégorie" value={CATEGORIE_LABELS[t.categorie]} />
               <Info label="Département" value={t.department?.name ?? "—"} />

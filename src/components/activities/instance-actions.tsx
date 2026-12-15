@@ -14,12 +14,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MotifDialog } from "@/components/activities/motif-dialog";
 
-export function StartInstanceButton({ instanceId }: { instanceId: string }) {
-  const { run, isPending } = useAction(startActivityInstance, { successMessage: "Activité démarrée." });
+export function StartInstanceButton({ instanceId, claim = false }: { instanceId: string; claim?: boolean }) {
+  const { run, isPending } = useAction(startActivityInstance, {
+    successMessage: claim ? "Activité prise en charge : vous en êtes maintenant le responsable." : "Activité démarrée.",
+  });
   return (
     <Button disabled={isPending} onClick={() => run(instanceId)}>
       <Play className="mr-1.5 h-4 w-4" />
-      Démarrer l&apos;activité
+      {claim ? "Prendre en charge et démarrer" : "Démarrer l'activité"}
     </Button>
   );
 }

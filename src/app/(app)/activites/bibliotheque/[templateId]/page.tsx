@@ -24,6 +24,8 @@ import {
   describeSchedule,
 } from "@/lib/activities/status";
 import { getActivitySettings } from "@/lib/activities/engine";
+import { teamOptions } from "@/lib/activities/teams";
+import { assigneeLabel } from "@/lib/activities/access";
 import { civilKey, formatCivilDate, todayCivil, toLomeLocalInput } from "@/lib/activities/time";
 
 export default async function ActivityTemplatePage({ params }: { params: Promise<{ templateId: string }> }) {
@@ -42,7 +44,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
       createdBy: { select: { name: true } },
       checklist: { orderBy: { ordre: "asc" } },
       schedules: {
-        include: { responsable: { select: { name: true } }, superviseur: { select: { name: true } } },
+        include: { responsable: { select: { name: true } }, equipe: { select: { nom: true } }, superviseur: { select: { name: true } } },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -52,7 +54,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
   const canManage = canManageActivityDepartment(user, template.departmentId) && template.statut !== "ARCHIVE";
   const manageAll = canManageAllActivities(user);
 
-  const [upcoming, recent, departments, users, settings, nextBySchedule] = await Promise.all([
+  const [upcoming, recent, departments, users, teams, settings, nextBySchedule] = await Promise.all([
     prisma.activityInstance.findMany({
       where: { templateId, statut: { not: "ANNULEE" }, echeanceLe: { gte: now } },
       include: { template: { select: { code: true, intitule: true } }, responsable: { select: { name: true } } },
@@ -75,6 +77,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
     canManage
       ? prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })
       : Promise.resolve([]),
+    canManage ? teamOptions() : Promise.resolve([]),
     getActivitySettings(),
     prisma.activityInstance.groupBy({
       by: ["scheduleId"],
@@ -99,6 +102,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
     regleJourNonOuvre: "REPORTER",
     priorite: template.prioriteDefaut,
     responsableId: template.responsableId ?? "",
+    equipeId: template.equipeId ?? "",
     superviseurId: template.superviseurId ?? "",
   };
 
@@ -129,6 +133,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                 departmentId: template.departmentId ?? "",
                 prioriteDefaut: template.prioriteDefaut,
                 responsableId: template.responsableId ?? "",
+                equipeId: template.equipeId ?? "",
                 superviseurId: template.superviseurId ?? "",
                 livrables: template.livrables ?? "",
                 indicateurs: template.indicateurs ?? "",
@@ -136,16 +141,19 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
               }}
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}
               users={userOptions}
+              teams={teams}
               allowNoDepartment={manageAll}
             />
             {!punctual && template.statut === "ACTIF" && (
               <ExceptionalOccurrenceDialog
                 templateId={template.id}
                 users={userOptions}
+              teams={teams}
                 defaults={{
                   debut: toLomeLocalInput(nextHour),
                   echeance: toLomeLocalInput(new Date(nextHour.getTime() + 48 * 3_600_000)),
                   responsableId: template.responsableId ?? "",
+                  equipeId: template.equipeId ?? "",
                   superviseurId: template.superviseurId ?? "",
                   priorite: template.prioriteDefaut,
                 }}
@@ -197,7 +205,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Programmations</CardTitle>
               {canManage && (
-                <ScheduleFormDialog templateId={template.id} initial={newScheduleDefaults} users={userOptions} />
+                <ScheduleFormDialog templateId={template.id} initial={newScheduleDefaults} users={userOptions} teams={teams} />
               )}
             </CardHeader>
             <CardContent>
@@ -221,7 +229,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                         <p className="text-xs text-muted-foreground">
                           Du {formatCivilDate(s.dateDebut)}
                           {s.dateFin ? ` au ${formatCivilDate(s.dateFin)}` : " (sans date de fin)"} · Responsable :{" "}
-                          {s.responsable.name}
+                          {assigneeLabel(s)}
                           {s.superviseur ? ` · Superviseur : ${s.superviseur.name}` : ""} · Priorité{" "}
                           {PRIORITE_LABELS[s.priorite].toLowerCase()}
                         </p>
@@ -235,6 +243,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                               templateId={template.id}
                               scheduleId={s.id}
                               users={userOptions}
+              teams={teams}
                               initial={{
                                 frequence: s.frequence,
                                 joursSemaine: s.joursSemaine,
@@ -250,7 +259,8 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                                 delaiEcheanceJours: s.delaiEcheanceJours,
                                 regleJourNonOuvre: s.regleJourNonOuvre,
                                 priorite: s.priorite,
-                                responsableId: s.responsableId,
+                                responsableId: s.responsableId ?? "",
+                                equipeId: s.equipeId ?? "",
                                 superviseurId: s.superviseurId ?? "",
                               }}
                             />

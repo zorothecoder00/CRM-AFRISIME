@@ -4,10 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 import { InstanceList } from "@/components/activities/instance-list";
 import { whereDisplayStatus, type ActivityDisplayStatus } from "@/lib/activities/status";
+import { unclaimedForUserWhere } from "@/lib/activities/access";
 import type { Prisma } from "@/generated/prisma/client";
 
-// Espace du collaborateur : ses occurrences par statut. L'exécution
-// (checklist, preuves, soumission) arrive en Phase 2.
+// Espace du collaborateur : ses occurrences par statut, y compris celles
+// confiées à ses équipes et pas encore prises en charge.
 
 const TABS: { key: string; label: string; statuses: ActivityDisplayStatus[]; order: "asc" | "desc" }[] = [
   { key: "a-faire", label: "À faire", statuses: ["A_FAIRE"], order: "asc" },
@@ -27,16 +28,19 @@ export default async function MyActivitiesPage({ searchParams }: { searchParams:
   const now = new Date();
 
   const tab = TABS.find((t) => t.key === statut) ?? TABS[0];
+  // Ses occurrences, plus celles confiées à ses équipes et pas encore prises en charge.
   const whereFor = (statuses: ActivityDisplayStatus[]): Prisma.ActivityInstanceWhereInput => ({
-    responsableId: userId,
-    OR: statuses.map((s) => whereDisplayStatus(s, now)),
+    AND: [
+      { OR: [{ responsableId: userId }, unclaimedForUserWhere(userId)] },
+      { OR: statuses.map((s) => whereDisplayStatus(s, now)) },
+    ],
   });
 
   const [counts, instances] = await Promise.all([
     Promise.all(TABS.map((t) => prisma.activityInstance.count({ where: whereFor(t.statuses) }))),
     prisma.activityInstance.findMany({
       where: whereFor(tab.statuses),
-      include: { template: { select: { code: true, intitule: true } } },
+      include: { template: { select: { code: true, intitule: true } }, equipe: { select: { nom: true } }, responsable: { select: { name: true } } },
       orderBy: { debutLe: tab.order },
       take: PAGE_SIZE,
     }),

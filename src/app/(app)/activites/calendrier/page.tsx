@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/generated/prisma/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { canReadAllActivities, visibleInstancesWhere } from "@/lib/activities/access";
+import { assigneeLabel, canReadAllActivities, visibleInstancesWhere } from "@/lib/activities/access";
 import { DISPLAY_STATUS_LABELS, displayStatus, WEEKDAY_SHORT, type ActivityDisplayStatus } from "@/lib/activities/status";
 import {
   addCivilDays,
@@ -86,6 +86,7 @@ export default async function ActivityCalendarPage({ searchParams }: { searchPar
       include: {
         template: { select: { code: true, intitule: true } },
         responsable: { select: { name: true } },
+        equipe: { select: { nom: true } },
       },
       orderBy: { debutLe: "asc" },
     }),
@@ -207,12 +208,12 @@ export default async function ActivityCalendarPage({ searchParams }: { searchPar
                   <Link
                     key={i.id}
                     href={`/activites/occurrences/${i.id}`}
-                    title={`${i.template.code} — ${i.template.intitule} · ${DISPLAY_STATUS_LABELS[status]} · ${i.responsable.name}`}
+                    title={`${i.template.code} — ${i.template.intitule} · ${DISPLAY_STATUS_LABELS[status]} · ${assigneeLabel(i)}`}
                     className={cn("block truncate rounded border px-1.5 py-0.5 text-xs hover:opacity-80", CHIP_TONE[status])}
                   >
                     <span className="tabular-nums">{formatLomeTime(i.debutLe)}</span> {i.template.intitule}
                     {vue === "semaine" && readAll && (
-                      <span className="block truncate text-[11px] text-muted-foreground">{i.responsable.name}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">{assigneeLabel(i)}</span>
                     )}
                   </Link>
                 );

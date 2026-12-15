@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { OptionSelect, type Option } from "@/components/activities/option-select";
+import { AssigneeFields } from "@/components/activities/assignee-fields";
 
 type Timing = { debut: string; echeance: string };
 
@@ -32,13 +33,15 @@ function TimingFields({
   setValue,
   errors,
   users,
+  teams,
 }: {
   // Formulaires différents, mêmes champs : typage volontairement souple.
   register: (name: "debut" | "echeance") => object;
   watch: (name: string) => string | undefined;
-  setValue: (name: "responsableId" | "superviseurId" | "priorite", value: string, opts?: object) => void;
+  setValue: (name: "responsableId" | "equipeId" | "superviseurId" | "priorite", value: string, opts?: object) => void;
   errors: Record<string, { message?: string } | undefined>;
   users: Option[];
+  teams: Option[];
 }) {
   return (
     <>
@@ -55,10 +58,18 @@ function TimingFields({
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-2">
-          <Label>Responsable d&apos;exécution</Label>
-          <OptionSelect value={watch("responsableId")} onChange={(v) => setValue("responsableId", v, { shouldValidate: true })} options={users} />
-          {errors.responsableId && <p className="text-sm text-destructive">{errors.responsableId.message}</p>}
+        <div className="sm:col-span-3">
+          <AssigneeFields
+            responsableId={watch("responsableId")}
+            equipeId={watch("equipeId")}
+            users={users}
+            teams={teams}
+            onChange={(v) => {
+              setValue("responsableId", v.responsableId, { shouldValidate: true });
+              setValue("equipeId", v.equipeId, { shouldValidate: true });
+            }}
+            error={errors.responsableId?.message ?? errors.equipeId?.message}
+          />
         </div>
         <div className="space-y-2">
           <Label>Superviseur / validateur</Label>
@@ -88,11 +99,13 @@ function TimingFields({
 export function PunctualActivityDialog({
   departments,
   users,
+  teams,
   allowNoDepartment,
   defaults,
 }: {
   departments: Option[];
   users: Option[];
+  teams: Option[];
   allowNoDepartment: boolean;
   defaults: Timing;
 }) {
@@ -106,6 +119,7 @@ export function PunctualActivityDialog({
     livrables: "",
     priorite: "NORMALE",
     responsableId: "",
+    equipeId: "",
     superviseurId: "",
     ...defaults,
   };
@@ -181,6 +195,7 @@ export function PunctualActivityDialog({
             setValue={setValue as never}
             errors={errors as never}
             users={users}
+            teams={teams}
           />
           <div className="space-y-2">
             <Label htmlFor="description">Consignes</Label>
@@ -208,11 +223,13 @@ export function PunctualActivityDialog({
 export function ExceptionalOccurrenceDialog({
   templateId,
   users,
+  teams,
   defaults,
 }: {
   templateId: string;
   users: Option[];
-  defaults: Timing & { responsableId: string; superviseurId: string; priorite: ExceptionalOccurrenceInput["priorite"] };
+  teams: Option[];
+  defaults: Timing & { responsableId: string; equipeId: string; superviseurId: string; priorite: ExceptionalOccurrenceInput["priorite"] };
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -264,6 +281,7 @@ export function ExceptionalOccurrenceDialog({
             setValue={setValue as never}
             errors={errors as never}
             users={users}
+            teams={teams}
           />
           <div className="space-y-2">
             <Label htmlFor="motif">Motif</Label>

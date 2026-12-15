@@ -31,7 +31,7 @@ export type AttachedFile = {
   backHref: string;
   backLabel: string;
   /** Contexte d'acces des preuves d'activite. */
-  activity?: { responsableId: string; superviseurId: string | null; departmentId: string | null };
+  activity?: { responsableId: string | null; superviseurId: string | null; departmentId: string | null };
 };
 
 const RULES: Record<Exclude<AttachedFileType, "activite">, { read: string; manage: string }> = {

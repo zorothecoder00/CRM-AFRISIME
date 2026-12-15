@@ -46,6 +46,7 @@ const scheduleSelect = {
   regleJourNonOuvre: true,
   priorite: true,
   responsableId: true,
+  equipeId: true,
   superviseurId: true,
 } as const;
 
@@ -70,7 +71,9 @@ async function generateForSchedule(
       echeanceLe: o.echeanceLe,
       reportee: o.reportee,
       priorite: schedule.priorite,
+      // Occurrence d'équipe : sans responsable jusqu'à sa prise en charge.
       responsableId: schedule.responsableId,
+      equipeId: schedule.equipeId,
       superviseurId: schedule.superviseurId,
     })),
     skipDuplicates: true,

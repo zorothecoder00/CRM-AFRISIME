@@ -20,6 +20,7 @@ import {
   TEMPLATE_STATUT_TONES,
 } from "@/lib/activities/status";
 import { CATEGORIES } from "@/lib/validations/activity.schema";
+import { teamOptions } from "@/lib/activities/teams";
 
 const SELECT_CLASS = "h-9 rounded-md border bg-background px-2 text-sm";
 
@@ -52,7 +53,7 @@ export default async function ActivityLibraryPage({
       : {}),
   };
 
-  const [templates, departments, users] = await Promise.all([
+  const [templates, departments, users, teams] = await Promise.all([
     prisma.activityTemplate.findMany({
       where,
       include: {
@@ -65,6 +66,7 @@ export default async function ActivityLibraryPage({
     canCreate
       ? prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })
       : Promise.resolve([]),
+    canCreate ? teamOptions() : Promise.resolve([]),
   ]);
 
   const formDepartments = (manageAll ? departments : departments.filter((d) => d.id === user.departmentId)).map((d) => ({
@@ -117,6 +119,7 @@ export default async function ActivityLibraryPage({
             <TemplateFormDialog
               departments={formDepartments}
               users={users.map((u) => ({ id: u.id, label: u.name }))}
+              teams={teams}
               allowNoDepartment={manageAll}
             />
           </div>

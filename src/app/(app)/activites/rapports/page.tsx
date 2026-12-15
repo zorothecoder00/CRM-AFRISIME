@@ -46,6 +46,7 @@ const JOURNAL_LABELS: Record<string, string> = {
   "activity_instance.punctual_created": "Activité ponctuelle créée",
   "activity_instance.exceptional_created": "Occurrence exceptionnelle ajoutée",
   "activity_instance.started": "Activité démarrée",
+  "activity_instance.claimed": "Activité prise en charge (équipe)",
   "activity_instance.submitted": "Activité soumise",
   "activity_instance.validated": "Activité validée",
   "activity_instance.correction_requested": "Correction demandée",
