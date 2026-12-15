@@ -8,7 +8,7 @@ import { canExportActivities, canReadAllActivities } from "@/lib/activities/acce
 import { getActivitySettings } from "@/lib/activities/engine";
 import { computeKpis, formatHours, formatRate, groupKpis, type GroupKpi } from "@/lib/activities/kpi";
 import { buildInstanceWhere, loadReportRows, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
-import { CATEGORIE_LABELS, DISPLAY_STATUS_LABELS, PRIORITE_LABELS, displayStatus } from "@/lib/activities/status";
+import { CATEGORIE_LABELS, DISPLAY_STATUS_LABELS, NATURE_LABELS, PRIORITE_LABELS, displayStatus } from "@/lib/activities/status";
 import { formatLomeDateTime } from "@/lib/activities/time";
 
 // Export du tableau de bord et des occurrences filtrées (PDF ou Excel), avec
@@ -102,11 +102,13 @@ export async function GET(req: NextRequest) {
       ),
       groupSection("Par collaborateur", groupKpis(rows, (r) => ({ key: r.responsableId, label: r.responsableName }), now, delai)),
       groupSection("Par catégorie", groupKpis(rows, (r) => ({ key: r.categorie, label: CATEGORIE_LABELS[r.categorie] }), now, delai)),
+      groupSection("Par type", groupKpis(rows, (r) => ({ key: r.nature, label: NATURE_LABELS[r.nature] }), now, delai)),
       {
         heading: "Occurrences",
         columns: [
           { key: "code", label: "Code" },
           { key: "intitule", label: "Activité" },
+          { key: "type", label: "Type" },
           { key: "departement", label: "Département" },
           { key: "responsable", label: "Responsable" },
           { key: "echeance", label: "Échéance" },
@@ -118,6 +120,7 @@ export async function GET(req: NextRequest) {
         rows: rows.map((r) => ({
           code: r.code,
           intitule: r.intitule,
+          type: NATURE_LABELS[r.nature],
           departement: r.departmentName ?? "",
           responsable: r.responsableName,
           echeance: formatLomeDateTime(r.echeanceLe),

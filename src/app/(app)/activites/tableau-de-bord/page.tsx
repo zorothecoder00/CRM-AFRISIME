@@ -30,7 +30,7 @@ import {
   resolvePeriod,
   rowsInBucket,
 } from "@/lib/activities/reporting";
-import { CATEGORIE_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
+import { CATEGORIE_LABELS, NATURE_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
 
 // Tableau de bord général du module (cahier des charges §11) : indicateurs
 // de la Direction sur la période filtrée, par département et collaborateur,
@@ -63,6 +63,7 @@ export default async function ActivityDashboardPage({
   const byCollaborator = groupKpis(rows, (r) => ({ key: r.responsableId, label: r.responsableName }), now, delai);
   const byPriority = groupKpis(rows, (r) => ({ key: r.priorite, label: PRIORITE_LABELS[r.priorite] }), now, delai);
   const byCategory = groupKpis(rows, (r) => ({ key: r.categorie, label: CATEGORIE_LABELS[r.categorie] }), now, delai);
+  const byType = groupKpis(rows, (r) => ({ key: r.nature, label: NATURE_LABELS[r.nature] }), now, delai);
   const evolution = buckets.map((b) => {
     const kb = computeKpis(rowsInBucket(evolutionRows, b), now, delai);
     return {
@@ -137,8 +138,12 @@ export default async function ActivityDashboardPage({
           <CardHeader>
             <CardTitle className="text-base">Répartition par priorité</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-5">
             <DistributionList groups={byPriority} />
+            <div className="space-y-2 border-t pt-4">
+              <p className="text-sm font-medium">Par type d&apos;activité</p>
+              <DistributionList groups={byType} />
+            </div>
           </CardContent>
         </Card>
       </div>

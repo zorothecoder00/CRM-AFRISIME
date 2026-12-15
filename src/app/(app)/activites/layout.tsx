@@ -1,7 +1,14 @@
 import { getAppSession } from "@/lib/auth";
 import { ActivityNav, type ActivityNavItem } from "@/components/activities/activity-nav";
 import { prisma } from "@/lib/prisma";
-import { canConfigureActivities, canManageSomeActivities, canReadAllActivities } from "@/lib/activities/access";
+import {
+  canConfigureActivities,
+  canManageAllActivities,
+  canManageSomeActivities,
+  canReadAllActivities,
+} from "@/lib/activities/access";
+import { PunctualActivityDialog } from "@/components/activities/punctual-dialogs";
+import { toLomeLocalInput } from "@/lib/activities/time";
 
 export default async function ActivitiesLayout({ children }: { children: React.ReactNode }) {
   const session = await getAppSession();
@@ -31,13 +38,40 @@ export default async function ActivitiesLayout({ children }: { children: React.R
     items.push({ href: "/activites/parametres", label: "Paramètres" });
   }
 
+  // Création d'une activité ponctuelle, depuis n'importe quel onglet.
+  const canCreate = canManageSomeActivities(user);
+  const manageAll = canManageAllActivities(user);
+  const [departments, users] = canCreate
+    ? await Promise.all([
+        prisma.department.findMany({
+          where: manageAll ? {} : { id: user.departmentId ?? "__aucun__" },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        }),
+        prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      ])
+    : [[], []];
+  // Par défaut : début à l'heure pleine suivante, échéance 48 h plus tard.
+  const now = new Date();
+  const nextHour = new Date(Math.ceil(now.getTime() / 3_600_000) * 3_600_000);
+
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Activités récurrentes</h1>
-        <p className="text-sm text-muted-foreground">
-          Planification, exécution et suivi des activités périodiques de l&apos;entreprise.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold">Activités récurrentes</h1>
+          <p className="text-sm text-muted-foreground">
+            Planification, exécution et suivi des activités périodiques et ponctuelles de l&apos;entreprise.
+          </p>
+        </div>
+        {canCreate && (
+          <PunctualActivityDialog
+            departments={departments.map((d) => ({ id: d.id, label: d.name }))}
+            users={users.map((u) => ({ id: u.id, label: u.name }))}
+            allowNoDepartment={manageAll}
+            defaults={{ debut: toLomeLocalInput(nextHour), echeance: toLomeLocalInput(new Date(nextHour.getTime() + 48 * 3_600_000)) }}
+          />
+        )}
       </div>
       <ActivityNav items={items} />
       {children}

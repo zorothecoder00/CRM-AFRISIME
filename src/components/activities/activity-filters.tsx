@@ -117,6 +117,11 @@ export function ActivityFiltersBar({
             </option>
           ))}
         </select>
+        <select name="type" defaultValue={filters.type ?? ""} className={SELECT_CLASS} aria-label="Type d'activité">
+          <option value="">Tous types</option>
+          <option value="RECURRENTE">Récurrentes</option>
+          <option value="PONCTUELLE">Ponctuelles</option>
+        </select>
         <select name="statut" defaultValue={filters.statut ?? ""} className={SELECT_CLASS} aria-label="Statut">
           <option value="">Tous statuts</option>
           {Object.entries(DISPLAY_STATUS_LABELS).map(([k, v]) => (

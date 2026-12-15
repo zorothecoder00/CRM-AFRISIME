@@ -43,6 +43,8 @@ const JOURNAL_LABELS: Record<string, string> = {
   "activity_schedule.resumed": "Programmation réactivée",
   "activity_settings.updated": "Paramètres modifiés",
   "activity_engine.run": "Moteur relancé",
+  "activity_instance.punctual_created": "Activité ponctuelle créée",
+  "activity_instance.exceptional_created": "Occurrence exceptionnelle ajoutée",
   "activity_instance.started": "Activité démarrée",
   "activity_instance.submitted": "Activité soumise",
   "activity_instance.validated": "Activité validée",

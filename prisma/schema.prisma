@@ -7307,6 +7307,15 @@ model AvailabilityRequest {
 // retrofit multi-tenant si une seconde organisation est accueillie.
 // ============================================================================
 
+// Type d'activité (cahier des charges §3.1) : récurrente (programmée, générée
+// par le moteur) ou ponctuelle (exceptionnelle, créée à la main avec un
+// responsable et une échéance). Les activités « opérationnelles » vivent dans
+// les modules métier (AfriGes) et ne sont pas représentées ici.
+enum ActivityNature {
+  RECURRENTE
+  PONCTUELLE
+}
+
 enum ActivityTemplateStatut {
   BROUILLON
   ACTIF
@@ -7359,6 +7368,9 @@ model ActivityTemplate {
   indicateurs       String?
   // Règles de contrôle (texte) — le circuit outillé arrive en Phase 2.
   circuitValidation String?
+  // PONCTUELLE : une activité exceptionnelle et sa seule occurrence, sans
+  // programmation ni génération par le moteur.
+  nature            ActivityNature          @default(RECURRENTE)
   statut            ActivityTemplateStatut  @default(BROUILLON)
   // Modèles pré-remplis depuis l'annexe A du cahier des charges.
   preconfigure      Boolean                 @default(false)
@@ -7474,6 +7486,9 @@ model ActivityInstance {
   scheduleVersion     Int                    @default(1)
   templateId          String
   template            ActivityTemplate       @relation(fields: [templateId], references: [id])
+  // PONCTUELLE : créée à la main (activité ponctuelle, ou occurrence
+  // exceptionnelle d'un modèle récurrent), sans programmation (scheduleId null).
+  nature              ActivityNature         @default(RECURRENTE)
   // Date civile prévue par la règle, AVANT un éventuel report (clé d'unicité).
   datePrevue          DateTime
   debutLe             DateTime

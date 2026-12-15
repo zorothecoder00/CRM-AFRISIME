@@ -10,6 +10,7 @@ import { ScheduleFormDialog, type ScheduleFormValues } from "@/components/activi
 import { ScheduleActiveToggle } from "@/components/activities/schedule-active-toggle";
 import { InstanceList } from "@/components/activities/instance-list";
 import { ChecklistEditor } from "@/components/activities/checklist-editor";
+import { ExceptionalOccurrenceDialog } from "@/components/activities/punctual-dialogs";
 import {
   canManageActivityDepartment,
   canManageAllActivities,
@@ -23,7 +24,7 @@ import {
   describeSchedule,
 } from "@/lib/activities/status";
 import { getActivitySettings } from "@/lib/activities/engine";
-import { civilKey, formatCivilDate, todayCivil } from "@/lib/activities/time";
+import { civilKey, formatCivilDate, todayCivil, toLomeLocalInput } from "@/lib/activities/time";
 
 export default async function ActivityTemplatePage({ params }: { params: Promise<{ templateId: string }> }) {
   const { templateId } = await params;
@@ -83,6 +84,8 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
   ]);
 
   const userOptions = users.map((u) => ({ id: u.id, label: u.name }));
+  const punctual = template.nature === "PONCTUELLE";
+  const nextHour = new Date(Math.ceil(now.getTime() / 3_600_000) * 3_600_000);
   const nextOccurrence = new Map(nextBySchedule.map((g) => [g.scheduleId, g._min.debutLe]));
   const newScheduleDefaults: ScheduleFormValues = {
     frequence: "QUOTIDIENNE",
@@ -108,6 +111,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold">{template.intitule}</h2>
             <Badge variant={TEMPLATE_STATUT_TONES[template.statut]}>{TEMPLATE_STATUT_LABELS[template.statut]}</Badge>
+            {punctual && <Badge variant="violet">Ponctuelle</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">
             {CATEGORIE_LABELS[template.categorie]} · {template.department?.name ?? "Sans département"} · priorité{" "}
@@ -134,11 +138,30 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
               users={userOptions}
               allowNoDepartment={manageAll}
             />
+            {!punctual && template.statut === "ACTIF" && (
+              <ExceptionalOccurrenceDialog
+                templateId={template.id}
+                users={userOptions}
+                defaults={{
+                  debut: toLomeLocalInput(nextHour),
+                  echeance: toLomeLocalInput(new Date(nextHour.getTime() + 48 * 3_600_000)),
+                  responsableId: template.responsableId ?? "",
+                  superviseurId: template.superviseurId ?? "",
+                  priorite: template.prioriteDefaut,
+                }}
+              />
+            )}
             <TemplateStatusActions templateId={template.id} statut={template.statut} scheduleCount={template.schedules.length} />
           </div>
         )}
       </div>
 
+      {punctual && (
+        <p className="rounded-md border border-violet-400/40 bg-violet-500/5 p-3 text-sm">
+          Activité ponctuelle : elle n&apos;a qu&apos;une seule occurrence, sans programmation. Ajoutez sa checklist avant que le responsable ne la
+          démarre.
+        </p>
+      )}
       {template.statut === "BROUILLON" && (
         <p className="rounded-md border border-info/40 bg-info/5 p-3 text-sm">
           Modèle en brouillon : ses programmations ne génèrent aucune occurrence tant qu&apos;il n&apos;est pas activé.
@@ -169,6 +192,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
             </CardContent>
           </Card>
 
+          {!punctual && (
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Programmations</CardTitle>
@@ -241,9 +265,11 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
             </CardContent>
           </Card>
 
+          )}
+
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Prochaines occurrences</CardTitle>
+              <CardTitle className="text-base">{punctual ? "Occurrence" : "Prochaines occurrences"}</CardTitle>
             </CardHeader>
             <CardContent>
               <InstanceList instances={upcoming} showResponsable now={now} emptyLabel="Aucune occurrence à venir." />

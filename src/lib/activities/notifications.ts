@@ -114,6 +114,25 @@ export function notifyScheduleAssigned(scheduleId: string) {
   });
 }
 
+/** Activité ponctuelle ou occurrence exceptionnelle attribuée (créée à la main). */
+export function notifyInstanceAssigned(instanceId: string) {
+  return safely("attribution ponctuelle", async () => {
+    const i = await prisma.activityInstance.findUnique({
+      where: { id: instanceId },
+      select: { id: true, responsableId: true, echeanceLe: true, template: { select: { intitule: true } } },
+    });
+    if (!i) return 0;
+    return send({
+      userIds: [i.responsableId],
+      type: "ACTIVITE_ATTRIBUEE",
+      titre: `Activité ponctuelle attribuée : ${i.template.intitule} — échéance le ${formatLomeDateTime(i.echeanceLe)}`,
+      lien: occurrenceLink(i.id),
+      entityType: "ActivityInstance",
+      entityId: i.id,
+    });
+  });
+}
+
 export function notifySubmitted(instanceId: string, submissionId: string) {
   return safely("soumission", async () => {
     const i = await prisma.activityInstance.findUniqueOrThrow({

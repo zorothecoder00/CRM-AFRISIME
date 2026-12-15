@@ -26,7 +26,7 @@ const SELECT_CLASS = "h-9 rounded-md border bg-background px-2 text-sm";
 export default async function ActivityLibraryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; categorie?: string; statut?: string; departement?: string }>;
+  searchParams: Promise<{ q?: string; categorie?: string; statut?: string; departement?: string; type?: string }>;
 }) {
   const filters = await searchParams;
   const session = await getAppSession();
@@ -40,6 +40,7 @@ export default async function ActivityLibraryPage({
     // Les archivés n'apparaissent que si on les demande explicitement.
     statut: filters.statut ? (filters.statut as Prisma.ActivityTemplateWhereInput["statut"]) : { not: "ARCHIVE" },
     ...(filters.categorie ? { categorie: filters.categorie as Prisma.ActivityTemplateWhereInput["categorie"] } : {}),
+    ...(filters.type === "RECURRENTE" || filters.type === "PONCTUELLE" ? { nature: filters.type } : {}),
     ...(filters.departement ? { departmentId: filters.departement === "aucun" ? null : filters.departement } : {}),
     ...(filters.q
       ? {
@@ -83,6 +84,11 @@ export default async function ActivityLibraryPage({
                 {CATEGORIE_LABELS[c]}
               </option>
             ))}
+          </select>
+          <select name="type" defaultValue={filters.type ?? ""} className={SELECT_CLASS} aria-label="Type">
+            <option value="">Récurrentes et ponctuelles</option>
+            <option value="RECURRENTE">Récurrentes</option>
+            <option value="PONCTUELLE">Ponctuelles</option>
           </select>
           <select name="statut" defaultValue={filters.statut ?? ""} className={SELECT_CLASS} aria-label="Statut">
             <option value="">Non archivés</option>
@@ -136,11 +142,13 @@ export default async function ActivityLibraryPage({
                     {t.intitule}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {CATEGORIE_LABELS[t.categorie]} · {t.department?.name ?? "Sans département"} · {t._count.schedules}{" "}
-                    programmation(s) · priorité {PRIORITE_LABELS[t.prioriteDefaut].toLowerCase()}
+                    {CATEGORIE_LABELS[t.categorie]} · {t.department?.name ?? "Sans département"} ·{" "}
+                    {t.nature === "PONCTUELLE" ? "une seule occurrence" : `${t._count.schedules} programmation(s)`} · priorité{" "}
+                    {PRIORITE_LABELS[t.prioriteDefaut].toLowerCase()}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
+                  {t.nature === "PONCTUELLE" && <Badge variant="violet">Ponctuelle</Badge>}
                   {t.preconfigure && t.statut === "BROUILLON" && <Badge variant="info">Référence à confirmer</Badge>}
                   <Badge variant={TEMPLATE_STATUT_TONES[t.statut]}>{TEMPLATE_STATUT_LABELS[t.statut]}</Badge>
                 </div>

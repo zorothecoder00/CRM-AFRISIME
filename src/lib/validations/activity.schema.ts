@@ -225,3 +225,52 @@ export const instanceMotifSchema = z.object({
   instanceId: z.string().min(1),
   motif: z.string().trim().min(3, "Motif obligatoire."),
 });
+
+// ---------- Activités ponctuelles (§3.1) ----------
+
+// "AAAA-MM-JJTHH:MM" (champ datetime-local), interprété à l'heure de Lomé.
+const localDateTime = z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/, "Date et heure requises");
+
+const punctualTiming = {
+  debut: localDateTime,
+  echeance: localDateTime,
+  priorite: z.enum(PRIORITES),
+  responsableId: z.string().min(1, "Responsable requis"),
+  superviseurId: optionalId,
+};
+
+function refineTiming(d: { debut: string; echeance: string; responsableId: string; superviseurId?: string }, ctx: z.RefinementCtx) {
+  if (d.echeance <= d.debut) {
+    ctx.addIssue({ code: "custom", message: "L'échéance doit suivre le début.", path: ["echeance"] });
+  }
+  if (d.superviseurId && d.superviseurId === d.responsableId) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Le superviseur doit être différent du responsable : on ne valide pas sa propre activité.",
+      path: ["superviseurId"],
+    });
+  }
+}
+
+/** Activité ponctuelle : sa fiche et sa seule occurrence, créées ensemble. */
+export const punctualActivitySchema = z
+  .object({
+    intitule: z.string().trim().min(3, "Intitulé trop court").max(200),
+    description: optionalText,
+    categorie: z.enum(CATEGORIES, { message: "Catégorie requise" }),
+    departmentId: optionalId,
+    livrables: optionalText,
+    ...punctualTiming,
+  })
+  .superRefine(refineTiming);
+export type PunctualActivityInput = z.input<typeof punctualActivitySchema>;
+
+/** Occurrence exceptionnelle d'un modèle récurrent (hors programmation). */
+export const exceptionalOccurrenceSchema = z
+  .object({
+    templateId: z.string().min(1),
+    motif: z.string().trim().min(3, "Indiquez pourquoi cette occurrence exceptionnelle est nécessaire."),
+    ...punctualTiming,
+  })
+  .superRefine(refineTiming);
+export type ExceptionalOccurrenceInput = z.input<typeof exceptionalOccurrenceSchema>;

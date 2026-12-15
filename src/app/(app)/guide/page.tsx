@@ -39,6 +39,7 @@ const GLOSSARY: [string, string][] = [
   ["EVM", "Valeur acquise : compare ce qui a été dépensé et réalisé à ce qui était prévu."],
   ["Jalon", "Date clé d'un projet (ex. « remise du rapport intermédiaire »)."],
   ["Modèle d'activité", "Fiche d'une activité récurrente (procédure, livrables, checklist), définie une seule fois dans la Bibliothèque et identifiée par un code ACT-0001…"],
+  ["Activité ponctuelle", "Activité exceptionnelle, créée à la main avec un responsable et une échéance, qui n'a qu'une seule occurrence (réunion exceptionnelle, visite fournisseur…)."],
   ["Occurrence", "Une exécution datée d'une activité récurrente (ex. la clôture de caisse du mardi 15). Chaque occurrence a son propre statut, ses réponses et ses preuves."],
   ["Programmation", "Règle qui génère les occurrences d'un modèle : fréquence, jours, heures, responsable et superviseur."],
   ["Superviseur", "Personne qui contrôle une activité récurrente soumise : elle la valide ou la renvoie en correction."],
@@ -440,7 +441,7 @@ export default function GuidePage() {
 
           <Chapter
             id="activites"
-            intro="Les activités qui reviennent (clôture de caisse, inventaire, rapport hebdomadaire…) se programment une seule fois. L'application crée ensuite chaque occurrence, la rappelle, la fait exécuter puis contrôler, et en mesure la réalisation."
+            intro="Les activités qui reviennent (clôture de caisse, inventaire, rapport hebdomadaire…) se programment une seule fois. L'application crée ensuite chaque occurrence, la rappelle, la fait exécuter puis contrôler, et en mesure la réalisation. Les activités exceptionnelles (activités ponctuelles) suivent le même circuit."
           >
             <Flow
               steps={[
@@ -516,6 +517,17 @@ export default function GuidePage() {
               </p>
             </Panel>
             <GuideFigure id="activites-modele" />
+            <Panel title="Activités ponctuelles (responsables de département et Direction)">
+              <Bullets
+                items={[
+                  <>Pour une activité <strong>exceptionnelle ou non répétitive</strong> (réunion exceptionnelle, visite fournisseur, campagne spéciale) : bouton <strong>« Activité ponctuelle »</strong> en haut du module, depuis n&apos;importe quel onglet.</>,
+                  <>On indique l&apos;intitulé, la catégorie, le département, le <strong>début et l&apos;échéance</strong>, le responsable et le superviseur. Le responsable est prévenu tout de suite.</>,
+                  <>Elle n&apos;a qu&apos;<strong>une seule occurrence</strong>, sans programmation, mais suit exactement le même circuit : checklist (à ajouter depuis sa fiche avant le démarrage), preuves, soumission, contrôle, rappels.</>,
+                  <>Sur la fiche d&apos;un modèle récurrent, <strong>« Occurrence exceptionnelle »</strong> ajoute une exécution supplémentaire hors programmation (ex. un inventaire exceptionnel), avec un motif obligatoire.</>,
+                  <>Les activités ponctuelles portent un badge violet « Ponctuelle ». Le tableau de bord, les rapports et les exports les distinguent par <strong>type d&apos;activité</strong>.</>,
+                ]}
+              />
+            </Panel>
             <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
                 <thead className="bg-muted/60">
@@ -590,7 +602,7 @@ export default function GuidePage() {
                     ["Tout le monde : exécuter ses activités", "Mes activités, Calendrier"],
                     ["Superviseur désigné : contrôler les activités qui lui sont confiées", "+ Suivi et validation"],
                     ["Manager : consulter toutes les activités", "+ Tableau de bord, Bibliothèque, Programmations, Rapports"],
-                    ["Responsable, Chef de département : modèles et programmations de son département, contrôle, exports", "Tous les onglets sauf Paramètres"],
+                    ["Responsable, Chef de département : modèles, programmations et activités ponctuelles de son département, contrôle, exports", "Tous les onglets sauf Paramètres"],
                     ["Directeur, Directeur général : tous les départements, contrôle, exports", "Tous les onglets sauf Paramètres"],
                     ["Super Admin : paramètres (jours ouvrés, horizon, délais de rappel, de contrôle et d'escalade)", "Tous les onglets"],
                   ].map(([w, o]) => (

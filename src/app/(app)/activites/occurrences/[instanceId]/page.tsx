@@ -35,6 +35,8 @@ import {
 } from "@/components/activities/instance-actions";
 
 const JOURNAL_LABELS: Record<string, string> = {
+  "activity_instance.punctual_created": "a créé l'activité ponctuelle",
+  "activity_instance.exceptional_created": "a ajouté cette occurrence exceptionnelle",
   "activity_instance.started": "a démarré l'activité",
   "activity_instance.submitted": "a soumis l'activité",
   "activity_instance.validated": "a validé l'activité",
@@ -133,6 +135,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
             <h2 className="text-xl font-semibold">{t.intitule}</h2>
             <Badge variant={DISPLAY_STATUS_TONES[status]}>{DISPLAY_STATUS_LABELS[status]}</Badge>
             <Badge variant={PRIORITE_TONES[instance.priorite]}>{PRIORITE_LABELS[instance.priorite]}</Badge>
+            {instance.nature === "PONCTUELLE" && <Badge variant="violet">Ponctuelle</Badge>}
             {validationLate && <Badge variant="warning">Retard de validation</Badge>}
           </div>
           {canReadAllActivities(user) && (
@@ -357,7 +360,11 @@ export default async function ActivityInstancePage({ params }: { params: Promise
               <Info label="Superviseur" value={instance.superviseur?.name ?? "— (contrôle par le responsable du département)"} />
               <Info label="Catégorie" value={CATEGORIE_LABELS[t.categorie]} />
               <Info label="Département" value={t.department?.name ?? "—"} />
-              {instance.schedule && <Info label="Programmation" value={describeSchedule(instance.schedule)} />}
+              {instance.schedule ? (
+                <Info label="Programmation" value={describeSchedule(instance.schedule)} />
+              ) : (
+                <Info label="Type" value={t.nature === "PONCTUELLE" ? "Activité ponctuelle" : "Occurrence exceptionnelle, hors programmation"} />
+              )}
               <p className="text-xs text-muted-foreground">Heures affichées à l&apos;heure de Lomé.</p>
             </CardContent>
           </Card>

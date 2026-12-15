@@ -106,6 +106,11 @@ export const CATEGORIE_LABELS: Record<string, string> = {
   DIRECTION: "Direction",
 };
 
+export const NATURE_LABELS: Record<string, string> = {
+  RECURRENTE: "Récurrente",
+  PONCTUELLE: "Ponctuelle",
+};
+
 export const TEMPLATE_STATUT_LABELS: Record<string, string> = {
   BROUILLON: "Brouillon",
   ACTIF: "Actif",

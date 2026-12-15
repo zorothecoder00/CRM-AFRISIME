@@ -93,3 +93,25 @@ export function formatLomeTime(date: Date): string {
 export function formatCivilDate(date: Date, options: Intl.DateTimeFormatOptions = { dateStyle: "medium" }): string {
   return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...options }).format(date);
 }
+
+/** "AAAA-MM-JJTHH:MM" saisi à l'heure de Lomé → jour civil et instant. */
+export function parseLomeLocal(value: string): { day: Date; instant: Date } {
+  const [date, time] = value.split("T");
+  const day = civilDate(date);
+  return { day, instant: lomeInstant(day, time) };
+}
+
+/** Instant → "AAAA-MM-JJTHH:MM" à l'heure de Lomé (valeur d'un champ datetime-local). */
+export function toLomeLocalInput(instant: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ACTIVITY_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}

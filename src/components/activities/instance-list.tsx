@@ -16,6 +16,7 @@ export type InstanceRow = {
   echeanceLe: Date;
   reportee: boolean;
   priorite: string;
+  nature?: string;
   template: { code: string; intitule: string };
   responsable?: { name: string } | null;
 };
@@ -58,6 +59,7 @@ export function InstanceList({
                 </p>
               </div>
               <div className="flex shrink-0 gap-1.5">
+                {i.nature === "PONCTUELLE" && <Badge variant="violet">Ponctuelle</Badge>}
                 <Badge variant={PRIORITE_TONES[i.priorite] ?? "outline"}>{PRIORITE_LABELS[i.priorite] ?? i.priorite}</Badge>
                 <Badge variant={DISPLAY_STATUS_TONES[status]}>{DISPLAY_STATUS_LABELS[status]}</Badge>
               </div>

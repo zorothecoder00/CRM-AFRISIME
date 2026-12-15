@@ -43,6 +43,8 @@ export type ActivityFilters = {
   priorite?: string;
   statut?: string;
   programmation?: string;
+  /** Type d'activité : RECURRENTE ou PONCTUELLE. */
+  type?: string;
   q?: string;
 };
 
@@ -70,6 +72,7 @@ export function parseActivityFilters(params: Record<string, string | string[] | 
     priorite: get("priorite"),
     statut: get("statut"),
     programmation: get("programmation"),
+    type: get("type") === "RECURRENTE" || get("type") === "PONCTUELLE" ? get("type") : undefined,
     q: get("q"),
   };
 }
@@ -149,6 +152,7 @@ function dimensionWhere(filters: ActivityFilters, user: ActivityUser, now: Date)
   if (filters.categorie) and.push({ template: { categorie: filters.categorie as Prisma.EnumActivityCategorieFilter["equals"] } });
   if (filters.priorite) and.push({ priorite: filters.priorite as Prisma.EnumActivityPrioriteFilter["equals"] });
   if (filters.programmation) and.push({ scheduleId: filters.programmation });
+  if (filters.type) and.push({ nature: filters.type as "RECURRENTE" | "PONCTUELLE" });
   if (filters.statut) and.push(whereDisplayStatus(filters.statut as ActivityDisplayStatus, now));
   if (filters.q) {
     and.push({
@@ -180,6 +184,7 @@ export function buildInstanceWhere(
 export type ReportRow = KpiRow & {
   id: string;
   priorite: string;
+  nature: string;
   code: string;
   intitule: string;
   categorie: string;
@@ -201,6 +206,7 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       id: true,
       statut: true,
       priorite: true,
+      nature: true,
       debutLe: true,
       echeanceLe: true,
       soumiseLe: true,
@@ -225,6 +231,7 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       id: r.id,
       statut: r.statut,
       priorite: r.priorite,
+      nature: r.nature,
       debutLe: r.debutLe,
       echeanceLe: r.echeanceLe,
       soumiseLe: r.soumiseLe,
