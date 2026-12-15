@@ -19,6 +19,7 @@ import { enforceRetentionPolicies, notifyTrashOverdue } from "@/lib/retention";
 import { runEarlyWarningCheck } from "@/lib/early-warning";
 import { expireOutdatedContracts } from "@/lib/contract-lifecycle";
 import { autoStartDueTasksAndProjects } from "@/lib/auto-start";
+import { runRecurrenceEngine } from "@/lib/activities/engine";
 
 // Numéro de semaine ISO — utilisé pour que l'alerte de surcharge (§14) ne se
 // répète qu'une fois par semaine par utilisateur (idempotence via la
@@ -63,6 +64,17 @@ export async function GET(request: NextRequest) {
   // que les verifications de retard/notifications ci-dessous s'appuient deja
   // sur les statuts a jour du jour.
   const autoStartResult = await autoStartDueTasksAndProjects();
+
+  // Activites recurrentes — generation anticipee des occurrences (horizon
+  // parametrable, 30 jours par defaut). Isole : une erreur du moteur est
+  // journalisee dans ActivityEngineRun et n'empeche pas le reste du cron.
+  let recurringActivities: { creees: number; erreurs: number } | { error: string };
+  try {
+    const engine = await runRecurrenceEngine({ declencheur: "cron" });
+    recurringActivities = { creees: engine.creees, erreurs: engine.erreurs.length };
+  } catch (error) {
+    recurringActivities = { error: error instanceof Error ? error.message : String(error) };
+  }
 
   await Promise.all(users.map((u) => generateDeadlineNotifications(u.id)));
   await Promise.all(users.map((u) => generatePlanningReminders(u.id)));
@@ -345,6 +357,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     usersChecked: users.length,
     autoStarted: autoStartResult,
+    recurringActivities,
     overloadedCount: overloaded.length,
     lateObjectivesCount: lateObjectives.length,
     lateProjectsCount: lateProjects.length,

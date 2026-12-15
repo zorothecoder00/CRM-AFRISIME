@@ -1,0 +1,267 @@
+import { notFound, redirect } from "next/navigation";
+import { getAppSession } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BackLink } from "@/components/ui/back-link";
+import { TemplateFormDialog } from "@/components/activities/template-form-dialog";
+import { TemplateStatusActions } from "@/components/activities/template-status-actions";
+import { ScheduleFormDialog, type ScheduleFormValues } from "@/components/activities/schedule-form-dialog";
+import { ScheduleActiveToggle } from "@/components/activities/schedule-active-toggle";
+import { InstanceList } from "@/components/activities/instance-list";
+import {
+  canManageActivityDepartment,
+  canManageAllActivities,
+  canReadAllActivities,
+} from "@/lib/activities/access";
+import {
+  CATEGORIE_LABELS,
+  PRIORITE_LABELS,
+  TEMPLATE_STATUT_LABELS,
+  TEMPLATE_STATUT_TONES,
+  describeSchedule,
+} from "@/lib/activities/status";
+import { getActivitySettings } from "@/lib/activities/engine";
+import { civilKey, formatCivilDate, todayCivil } from "@/lib/activities/time";
+
+export default async function ActivityTemplatePage({ params }: { params: Promise<{ templateId: string }> }) {
+  const { templateId } = await params;
+  const session = await getAppSession();
+  const user = session!.user;
+  if (!canReadAllActivities(user)) redirect("/activites/mes-activites");
+
+  const now = new Date();
+  const template = await prisma.activityTemplate.findUnique({
+    where: { id: templateId },
+    include: {
+      department: { select: { name: true } },
+      responsable: { select: { name: true } },
+      superviseur: { select: { name: true } },
+      createdBy: { select: { name: true } },
+      schedules: {
+        include: { responsable: { select: { name: true } }, superviseur: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+  if (!template) notFound();
+
+  const canManage = canManageActivityDepartment(user, template.departmentId) && template.statut !== "ARCHIVE";
+  const manageAll = canManageAllActivities(user);
+
+  const [upcoming, recent, departments, users, settings, nextBySchedule] = await Promise.all([
+    prisma.activityInstance.findMany({
+      where: { templateId, statut: { not: "ANNULEE" }, echeanceLe: { gte: now } },
+      include: { template: { select: { code: true, intitule: true } }, responsable: { select: { name: true } } },
+      orderBy: { debutLe: "asc" },
+      take: 10,
+    }),
+    prisma.activityInstance.findMany({
+      where: { templateId, echeanceLe: { lt: now } },
+      include: { template: { select: { code: true, intitule: true } }, responsable: { select: { name: true } } },
+      orderBy: { debutLe: "desc" },
+      take: 10,
+    }),
+    canManage
+      ? prisma.department.findMany({
+          where: manageAll ? {} : { id: user.departmentId ?? "__aucun__" },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        })
+      : Promise.resolve([]),
+    canManage
+      ? prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })
+      : Promise.resolve([]),
+    getActivitySettings(),
+    prisma.activityInstance.groupBy({
+      by: ["scheduleId"],
+      where: { templateId, statut: "PLANIFIEE", debutLe: { gte: now } },
+      _min: { debutLe: true },
+    }),
+  ]);
+
+  const userOptions = users.map((u) => ({ id: u.id, label: u.name }));
+  const nextOccurrence = new Map(nextBySchedule.map((g) => [g.scheduleId, g._min.debutLe]));
+  const newScheduleDefaults: ScheduleFormValues = {
+    frequence: "QUOTIDIENNE",
+    joursSemaine: [],
+    regleMensuelle: "JOUR_FIXE",
+    dateDebut: civilKey(todayCivil(now)),
+    dateFin: "",
+    heureDebut: settings.heureDebutDefaut,
+    heureEcheance: settings.heureEcheanceDefaut,
+    delaiEcheanceJours: 0,
+    regleJourNonOuvre: "REPORTER",
+    priorite: template.prioriteDefaut,
+    responsableId: template.responsableId ?? "",
+    superviseurId: template.superviseurId ?? "",
+  };
+
+  return (
+    <div className="space-y-6">
+      <BackLink href="/activites/bibliotheque" label="Retour à la bibliothèque" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <p className="font-mono text-xs text-muted-foreground">{template.code}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold">{template.intitule}</h2>
+            <Badge variant={TEMPLATE_STATUT_TONES[template.statut]}>{TEMPLATE_STATUT_LABELS[template.statut]}</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {CATEGORIE_LABELS[template.categorie]} · {template.department?.name ?? "Sans département"} · priorité{" "}
+            {PRIORITE_LABELS[template.prioriteDefaut].toLowerCase()}
+          </p>
+        </div>
+        {canManage && (
+          <div className="flex flex-wrap gap-2">
+            <TemplateFormDialog
+              template={{
+                id: template.id,
+                intitule: template.intitule,
+                description: template.description ?? "",
+                categorie: template.categorie,
+                departmentId: template.departmentId ?? "",
+                prioriteDefaut: template.prioriteDefaut,
+                responsableId: template.responsableId ?? "",
+                superviseurId: template.superviseurId ?? "",
+                livrables: template.livrables ?? "",
+                indicateurs: template.indicateurs ?? "",
+                circuitValidation: template.circuitValidation ?? "",
+              }}
+              departments={departments.map((d) => ({ id: d.id, label: d.name }))}
+              users={userOptions}
+              allowNoDepartment={manageAll}
+            />
+            <TemplateStatusActions templateId={template.id} statut={template.statut} scheduleCount={template.schedules.length} />
+          </div>
+        )}
+      </div>
+
+      {template.statut === "BROUILLON" && (
+        <p className="rounded-md border border-info/40 bg-info/5 p-3 text-sm">
+          Modèle en brouillon : ses programmations ne génèrent aucune occurrence tant qu&apos;il n&apos;est pas activé.
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle className="text-base">Programmations</CardTitle>
+              {canManage && (
+                <ScheduleFormDialog templateId={template.id} initial={newScheduleDefaults} users={userOptions} />
+              )}
+            </CardHeader>
+            <CardContent>
+              {template.schedules.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Aucune programmation. Programmez ce modèle pour générer automatiquement ses occurrences.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {template.schedules.map((s) => {
+                    const next = nextOccurrence.get(s.id);
+                    return (
+                      <li key={s.id} className="space-y-1 rounded-md border p-3 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-medium">{describeSchedule(s)}</p>
+                          <div className="flex items-center gap-1">
+                            <Badge variant={s.actif ? "success" : "warning"}>{s.actif ? "Active" : "Suspendue"}</Badge>
+                            <Badge variant="outline">v{s.version}</Badge>
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Du {formatCivilDate(s.dateDebut)}
+                          {s.dateFin ? ` au ${formatCivilDate(s.dateFin)}` : " (sans date de fin)"} · Responsable :{" "}
+                          {s.responsable.name}
+                          {s.superviseur ? ` · Superviseur : ${s.superviseur.name}` : ""} · Priorité{" "}
+                          {PRIORITE_LABELS[s.priorite].toLowerCase()}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Prochaine occurrence :{" "}
+                          {next ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Africa/Lome", dateStyle: "full", timeStyle: "short" }).format(next) : "—"}
+                        </p>
+                        {canManage && (
+                          <div className="flex gap-1 pt-1">
+                            <ScheduleFormDialog
+                              templateId={template.id}
+                              scheduleId={s.id}
+                              users={userOptions}
+                              initial={{
+                                frequence: s.frequence,
+                                joursSemaine: s.joursSemaine,
+                                regleMensuelle: s.regleMensuelle,
+                                jourDuMois: s.jourDuMois ?? undefined,
+                                moisReference: s.moisReference ?? undefined,
+                                intervalle: s.intervalle ?? undefined,
+                                uniteIntervalle: s.uniteIntervalle ?? undefined,
+                                dateDebut: civilKey(s.dateDebut),
+                                dateFin: s.dateFin ? civilKey(s.dateFin) : "",
+                                heureDebut: s.heureDebut,
+                                heureEcheance: s.heureEcheance,
+                                delaiEcheanceJours: s.delaiEcheanceJours,
+                                regleJourNonOuvre: s.regleJourNonOuvre,
+                                priorite: s.priorite,
+                                responsableId: s.responsableId,
+                                superviseurId: s.superviseurId ?? "",
+                              }}
+                            />
+                            <ScheduleActiveToggle scheduleId={s.id} actif={s.actif} />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Prochaines occurrences</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <InstanceList instances={upcoming} showResponsable now={now} emptyLabel="Aucune occurrence à venir." />
+            </CardContent>
+          </Card>
+
+          {recent.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Dernières occurrences</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <InstanceList instances={recent} showResponsable now={now} />
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Fiche</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <Field label="Description / procédure" value={template.description} />
+            <Field label="Livrables attendus" value={template.livrables} />
+            <Field label="Indicateurs / critères" value={template.indicateurs} />
+            <Field label="Circuit de validation" value={template.circuitValidation} />
+            <Field label="Responsable par défaut" value={template.responsable?.name} />
+            <Field label="Superviseur par défaut" value={template.superviseur?.name} />
+            <Field label="Créé par" value={`${template.createdBy.name}, le ${template.createdAt.toLocaleDateString("fr-FR")}`} />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string | null | undefined }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="whitespace-pre-wrap">{value || "—"}</p>
+    </div>
+  );
+}

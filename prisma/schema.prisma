@@ -745,6 +745,14 @@ model User {
   activityReportsDeleted              ActivityReport[]                   @relation("ActivityReportDeletedBy")
   activityReportSharesReceived        ActivityReportShare[]              @relation("ActivityReportShareUser")
   activityReportSharesCreated         ActivityReportShare[]              @relation("ActivityReportShareCreatedBy")
+  activityTemplatesResponsable        ActivityTemplate[]                 @relation("ActivityTemplateResponsable")
+  activityTemplatesSuperviseur        ActivityTemplate[]                 @relation("ActivityTemplateSuperviseur")
+  activityTemplatesCreated            ActivityTemplate[]                 @relation("ActivityTemplateCreatedBy")
+  activitySchedulesResponsable        ActivitySchedule[]                 @relation("ActivityScheduleResponsable")
+  activitySchedulesSuperviseur        ActivitySchedule[]                 @relation("ActivityScheduleSuperviseur")
+  activitySchedulesCreated            ActivitySchedule[]                 @relation("ActivityScheduleCreatedBy")
+  activityInstancesResponsable        ActivityInstance[]                 @relation("ActivityInstanceResponsable")
+  activityInstancesSuperviseur        ActivityInstance[]                 @relation("ActivityInstanceSuperviseur")
 
   @@index([departmentId])
   @@index([roleId])
@@ -891,6 +899,7 @@ model Department {
   // Conversation.departmentId).
   documents           Document[]
   processusDocuments  ProcessusDocument[]
+  activityTemplates   ActivityTemplate[]    @relation("ActivityTemplateDepartment")
   conversation        Conversation?
   createdAt           DateTime              @default(now())
 
@@ -7271,4 +7280,234 @@ model AvailabilityRequest {
   @@index([requestedById])
   @@index([statut])
   @@index([organizationId])
+}
+
+// ============================================================================
+// Module « Activités récurrentes » (cahier des charges dédié, v1.0) — Phase 1 :
+// bibliothèque de modèles, programmation, moteur de récurrence, occurrences.
+// Couche de planification et de contrôle, PAS de saisie métier : les
+// opérations de caisse/stock/vente/crédit restent dans leurs modules (AfriGes),
+// dont l'intégration est volontairement reportée.
+// Pas de colonne organizationId/RLS (même choix que Project Studio) : une
+// seule organisation réelle en production ; à ajouter avec la Phase 2 du
+// retrofit multi-tenant si une seconde organisation est accueillie.
+// ============================================================================
+
+enum ActivityTemplateStatut {
+  BROUILLON
+  ACTIF
+  SUSPENDU
+  ARCHIVE
+}
+
+enum ActivityCategorie {
+  FINANCE
+  CAISSE
+  COMMERCIAL
+  APPROVISIONNEMENT
+  STOCK
+  LOGISTIQUE
+  CREDIT
+  RH
+  ADMINISTRATION
+  MARKETING
+  DEVELOPPEMENT
+  RELATION_CLIENT
+  DIRECTION
+}
+
+enum ActivityPriorite {
+  BASSE
+  NORMALE
+  ELEVEE
+  URGENTE
+}
+
+// Modèle d'activité (activity_templates) : défini une seule fois, puis
+// programmé (ActivitySchedule) pour générer des occurrences.
+model ActivityTemplate {
+  id             String                 @id @default(cuid())
+  // ACT-0001, ACT-0002... attribué à la création (voir nextActivityCode).
+  code           String                 @unique
+  intitule       String
+  // Description / procédure d'exécution.
+  description    String?
+  categorie      ActivityCategorie
+  departmentId   String?
+  department     Department?            @relation("ActivityTemplateDepartment", fields: [departmentId], references: [id])
+  prioriteDefaut ActivityPriorite       @default(NORMALE)
+  // Responsable et superviseur proposés par défaut aux programmations.
+  responsableId  String?
+  responsable    User?                  @relation("ActivityTemplateResponsable", fields: [responsableId], references: [id])
+  superviseurId  String?
+  superviseur    User?                  @relation("ActivityTemplateSuperviseur", fields: [superviseurId], references: [id])
+  livrables      String?
+  indicateurs    String?
+  // Règles de contrôle (texte) — le circuit outillé arrive en Phase 2.
+  circuitValidation String?
+  statut         ActivityTemplateStatut @default(BROUILLON)
+  // Modèles pré-remplis depuis l'annexe A du cahier des charges.
+  preconfigure   Boolean                @default(false)
+  createdById    String
+  createdBy      User                   @relation("ActivityTemplateCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  schedules      ActivitySchedule[]
+  instances      ActivityInstance[]
+
+  @@index([departmentId])
+  @@index([statut])
+  @@index([categorie])
+}
+
+enum ActivityFrequence {
+  QUOTIDIENNE
+  HEBDOMADAIRE
+  MENSUELLE
+  TRIMESTRIELLE
+  SEMESTRIELLE
+  ANNUELLE
+  PERSONNALISEE
+}
+
+// Choix du jour pour les fréquences mensuelles et au-delà.
+enum ActivityRegleMensuelle {
+  JOUR_FIXE
+  DERNIER_JOUR
+  DERNIER_JOUR_OUVRE
+}
+
+enum ActivityRegleJourNonOuvre {
+  REPORTER
+  EXECUTER
+  IGNORER
+}
+
+enum ActivityUniteIntervalle {
+  JOURS
+  SEMAINES
+  MOIS
+}
+
+// Programmation (activity_schedules). `version` est incrémentée à chaque
+// modification ou suspension : les occurrences non commencées de l'ancienne
+// version sont annulées (jamais supprimées) et le moteur régénère celles de
+// la nouvelle version — l'unicité [scheduleId, scheduleVersion, datePrevue]
+// garantit l'idempotence tout en gardant la trace des annulations.
+model ActivitySchedule {
+  id                 String                    @id @default(cuid())
+  templateId         String
+  template           ActivityTemplate          @relation(fields: [templateId], references: [id])
+  frequence          ActivityFrequence
+  // Jours de la semaine (0=dimanche...6=samedi). Quotidienne : vide = tous les
+  // jours ; hebdomadaire : au moins un jour.
+  joursSemaine       Int[]
+  regleMensuelle     ActivityRegleMensuelle    @default(JOUR_FIXE)
+  // Jour du mois (1-31, ramené au dernier jour si le mois est plus court).
+  jourDuMois         Int?
+  // Mois de référence (1-12) des fréquences trimestrielle/semestrielle/annuelle.
+  moisReference      Int?
+  // Fréquence personnalisée : tous les N jours/semaines/mois depuis dateDebut.
+  intervalle         Int?
+  uniteIntervalle    ActivityUniteIntervalle?
+  // Dates civiles (minuit UTC = minuit à Lomé, voir src/lib/activities/time.ts).
+  dateDebut          DateTime
+  dateFin            DateTime?
+  // "HH:MM", heure de Lomé.
+  heureDebut         String
+  heureEcheance      String
+  // Échéance N jours après le jour d'exécution (0 = le jour même).
+  delaiEcheanceJours Int                       @default(0)
+  regleJourNonOuvre  ActivityRegleJourNonOuvre @default(REPORTER)
+  priorite           ActivityPriorite          @default(NORMALE)
+  responsableId      String
+  responsable        User                      @relation("ActivityScheduleResponsable", fields: [responsableId], references: [id])
+  superviseurId      String?
+  superviseur        User?                     @relation("ActivityScheduleSuperviseur", fields: [superviseurId], references: [id])
+  actif              Boolean                   @default(true)
+  version            Int                       @default(1)
+  createdById        String
+  createdBy          User                      @relation("ActivityScheduleCreatedBy", fields: [createdById], references: [id])
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  instances          ActivityInstance[]
+
+  @@index([templateId])
+  @@index([responsableId])
+  @@index([actif])
+}
+
+// Statut ENREGISTRÉ d'une occurrence. « À venir », « À faire » et « En retard »
+// sont dérivés de l'heure courante (voir displayStatus dans
+// src/lib/activities/status.ts) plutôt que stockés : ils sont donc toujours
+// justes, même si le traitement planifié n'est pas passé.
+enum ActivityInstanceStatut {
+  PLANIFIEE
+  EN_COURS
+  SOUMISE
+  A_CORRIGER
+  VALIDEE
+  NON_REALISEE
+  ANNULEE
+}
+
+// Occurrence (activity_instances).
+model ActivityInstance {
+  id              String                 @id @default(cuid())
+  scheduleId      String?
+  schedule        ActivitySchedule?      @relation(fields: [scheduleId], references: [id])
+  scheduleVersion Int                    @default(1)
+  templateId      String
+  template        ActivityTemplate       @relation(fields: [templateId], references: [id])
+  // Date civile prévue par la règle, AVANT un éventuel report (clé d'unicité).
+  datePrevue      DateTime
+  debutLe         DateTime
+  echeanceLe      DateTime
+  // true si la date a été reportée au prochain jour ouvré.
+  reportee        Boolean                @default(false)
+  priorite        ActivityPriorite       @default(NORMALE)
+  statut          ActivityInstanceStatut @default(PLANIFIEE)
+  responsableId   String
+  responsable     User                   @relation("ActivityInstanceResponsable", fields: [responsableId], references: [id])
+  superviseurId   String?
+  superviseur     User?                  @relation("ActivityInstanceSuperviseur", fields: [superviseurId], references: [id])
+  demarreLe       DateTime?
+  soumiseLe       DateTime?
+  clotureLe       DateTime?
+  motifAnnulation String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@unique([scheduleId, scheduleVersion, datePrevue])
+  @@index([responsableId, debutLe])
+  @@index([templateId])
+  @@index([statut])
+  @@index([debutLe])
+}
+
+// Paramètres globaux du module (une seule ligne, id "default").
+model ActivitySettings {
+  id                  String   @id @default("default")
+  // Jours ouvrés (0=dimanche...6=samedi). Jours fériés : modèle Holiday.
+  joursOuvres         Int[]    @default([1, 2, 3, 4, 5, 6])
+  heureDebutDefaut    String   @default("08:00")
+  heureEcheanceDefaut String   @default("18:00")
+  // Génération anticipée des occurrences, en jours.
+  horizonJours        Int      @default(30)
+  updatedById         String?
+  updatedAt           DateTime @updatedAt
+}
+
+// Journal des passages du moteur de récurrence (reprise et diagnostic).
+model ActivityEngineRun {
+  id          String    @id @default(cuid())
+  declencheur String
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  creees      Int       @default(0)
+  // Programmations en échec : [{ scheduleId, erreur }].
+  erreurs     Json?
+  userId      String?
+
+  @@index([startedAt])
 }

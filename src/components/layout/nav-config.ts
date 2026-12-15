@@ -52,6 +52,7 @@ import {
   GraduationCap,
   Lightbulb,
   Repeat2,
+  CalendarSync,
   Globe,
   Link2,
   Map,
@@ -110,6 +111,9 @@ export const NAV_GROUPS: NavGroup[] = [
       { titleKey: "planification", href: "/planification", icon: Milestone, permission: PERMISSIONS.PLAN_READ },
       { titleKey: "programmes", href: "/programmes", icon: Layers, permission: PERMISSIONS.PROGRAM_READ },
       { titleKey: "planningPersonnel", href: "/planning-personnel", icon: Lock },
+      // Module « Activites recurrentes » : ouvert a tous (« Mes activites ») ;
+      // les onglets de gestion sont filtres par droits dans son layout.
+      { titleKey: "activitesRecurrentes", href: "/activites", icon: CalendarSync },
     ],
   },
   {

@@ -106,6 +106,16 @@ export const PERMISSIONS = {
   PROCESS_READ: "process.read",
   PROCESS_MANAGE: "process.manage",
 
+  // Module « Activites recurrentes » — Phase 1. « Mes activites » n'exige
+  // aucune permission (chacun voit les siennes) ; ACTIVITY_MANAGE est limite au
+  // departement de l'utilisateur, ACTIVITY_MANAGE_ALL leve cette limite.
+  // ACTIVITY_SETTINGS (parametrage technique) ne donne PAS le droit de valider
+  // une activite metier.
+  ACTIVITY_READ: "activity.read",
+  ACTIVITY_MANAGE: "activity.manage",
+  ACTIVITY_MANAGE_ALL: "activity.manage_all",
+  ACTIVITY_SETTINGS: "activity.settings",
+
   RISK_READ: "risk.read",
   RISK_MANAGE: "risk.manage",
 
@@ -251,6 +261,11 @@ export const PERMISSION_CATALOG: {
   { key: PERMISSIONS.PROCESS_READ, label: "Consulter les processus et leurs exécutions", category: "Processus" },
   { key: PERMISSIONS.PROCESS_MANAGE, label: "Créer et gérer les processus, étapes et exécutions", category: "Processus" },
 
+  { key: PERMISSIONS.ACTIVITY_READ, label: "Consulter toutes les activités récurrentes (calendrier, programmations, bibliothèque)", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_MANAGE, label: "Créer et programmer les activités récurrentes de son département", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_MANAGE_ALL, label: "Créer et programmer les activités récurrentes de tous les départements", category: "Activités récurrentes" },
+  { key: PERMISSIONS.ACTIVITY_SETTINGS, label: "Paramétrer le module Activités récurrentes (jours ouvrés, horizon, moteur)", category: "Activités récurrentes" },
+
   { key: PERMISSIONS.RISK_READ, label: "Consulter le registre des risques organisationnel", category: "Risques" },
   { key: PERMISSIONS.RISK_MANAGE, label: "Créer et gérer les risques organisationnels", category: "Risques" },
 
@@ -291,6 +306,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   SUPER_ADMIN: ALL_PERMISSIONS,
 
   DIRECTEUR_GENERAL: [
+    PERMISSIONS.ACTIVITY_READ,
+    PERMISSIONS.ACTIVITY_MANAGE,
+    PERMISSIONS.ACTIVITY_MANAGE_ALL,
     PERMISSIONS.CRM_READ,
     PERMISSIONS.CRM_MANAGE,
     PERMISSIONS.PROGRAM_MANAGE,
@@ -381,6 +399,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   ],
 
   DIRECTEUR: [
+    PERMISSIONS.ACTIVITY_READ,
+    PERMISSIONS.ACTIVITY_MANAGE,
+    PERMISSIONS.ACTIVITY_MANAGE_ALL,
     PERMISSIONS.CRM_READ,
     PERMISSIONS.CRM_MANAGE,
     PERMISSIONS.PROGRAM_MANAGE,
@@ -460,6 +481,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   ],
 
   CHEF_DEPARTEMENT: [
+    PERMISSIONS.ACTIVITY_READ,
+    PERMISSIONS.ACTIVITY_MANAGE,
     PERMISSIONS.CRM_READ,
     PERMISSIONS.CRM_MANAGE,
     PERMISSIONS.PROGRAM_MANAGE,
@@ -610,6 +633,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   ],
 
   RESPONSABLE: [
+    PERMISSIONS.ACTIVITY_READ,
+    PERMISSIONS.ACTIVITY_MANAGE,
     PERMISSIONS.CRM_READ,
     PERMISSIONS.CRM_MANAGE,
     PERMISSIONS.PROGRAM_READ,
@@ -662,6 +687,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<string, PermissionKey[]> = {
   ],
 
   MANAGER: [
+    PERMISSIONS.ACTIVITY_READ,
     PERMISSIONS.CRM_READ,
     PERMISSIONS.CRM_MANAGE,
     PERMISSIONS.PROGRAM_READ,
