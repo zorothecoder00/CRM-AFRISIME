@@ -7,11 +7,13 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "@/lib/audit";
 import {
   activityScheduleActifSchema,
+  activityCategorySchema,
   activitySettingsSchema,
   activityTemplateSchema,
   activityTemplateStatutSchema,
   createActivityScheduleSchema,
   updateActivityScheduleSchema,
+  type ActivityCategoryInput,
   type ActivitySettingsInput,
   type ActivityTemplateInput,
   type CreateActivityScheduleInput,
@@ -27,7 +29,8 @@ import {
 } from "@/lib/activities/access";
 import { cancelUpcomingInstances, runRecurrenceEngine } from "@/lib/activities/engine";
 import { civilDate } from "@/lib/activities/time";
-import { ANNEX_A_PRESETS } from "@/lib/activities/presets";
+import { ANNEX_A_PRESETS, PRESET_CATEGORY_LABELS } from "@/lib/activities/presets";
+import { assertCategoryUsable, categoryCodeFromLabel } from "@/lib/activities/categories";
 import { notifyScheduleAssigned } from "@/lib/activities/notifications";
 import { assertTeamUsable } from "@/lib/activities/teams";
 
@@ -54,6 +57,7 @@ export async function createActivityTemplate(input: ActivityTemplateInput) {
   const user = await requireUser();
   const data = activityTemplateSchema.parse(input);
   assertCanDoActivity(user, "create", data.departmentId ?? null);
+  await assertCategoryUsable(data.categorie);
 
   const template = await prisma.$transaction(async (tx) => {
     const code = await nextActivityCode(tx);
@@ -94,6 +98,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
   assertCanDoActivity(user, "update", existing.departmentId);
   assertCanDoActivity(user, "update", data.departmentId ?? null);
   if (existing.statut === "ARCHIVE") throw new Error("Un modèle archivé ne peut plus être modifié.");
+  await assertCategoryUsable(data.categorie, existing.categorie);
 
   await prisma.activityTemplate.update({
     where: { id: templateId },
@@ -188,6 +193,18 @@ export async function importAnnexActivityTemplates() {
   const missing = ANNEX_A_PRESETS.filter((p) => !existing.has(p.intitule.toLowerCase()));
 
   await prisma.$transaction(async (tx) => {
+    // Une catégorie d'origine supprimée entre-temps est recréée, pour que
+    // l'import reprenne l'annexe telle quelle.
+    const categoryCodes = new Set(missing.map((p) => p.categorie));
+    const present = new Set(
+      (await tx.activityCategory.findMany({ where: { code: { in: [...categoryCodes] } }, select: { code: true } })).map((c) => c.code)
+    );
+    for (const code of categoryCodes) {
+      if (present.has(code)) continue;
+      const label = PRESET_CATEGORY_LABELS[code];
+      const taken = await tx.activityCategory.findUnique({ where: { libelle: label }, select: { code: true } });
+      await tx.activityCategory.create({ data: { code, libelle: taken ? `${label} (annexe A)` : label, ordre: 999 } });
+    }
     for (const preset of missing) {
       const code = await nextActivityCode(tx);
       await tx.activityTemplate.create({
@@ -404,4 +421,102 @@ export async function runActivityEngineNow() {
   });
   revalidateModule();
   return { creees: result.creees, erreurs: result.erreurs.length };
+}
+
+// ---------- Catégories (Paramètres) ----------
+
+async function requireSettingsUser(): Promise<ActivityUser> {
+  const user = await requireUser();
+  if (!canConfigureActivities(user)) throw new Error("Permission refusée.");
+  return user;
+}
+
+async function assertLabelFree(libelle: string, exceptCode?: string) {
+  const other = await prisma.activityCategory.findFirst({
+    where: { libelle: { equals: libelle, mode: "insensitive" }, ...(exceptCode ? { code: { not: exceptCode } } : {}) },
+    select: { code: true },
+  });
+  if (other) throw new Error("Une catégorie porte déjà ce nom.");
+}
+
+export async function createActivityCategory(input: ActivityCategoryInput) {
+  const user = await requireSettingsUser();
+  const { libelle } = activityCategorySchema.parse(input);
+  await assertLabelFree(libelle);
+  const all = await prisma.activityCategory.findMany({ select: { code: true, ordre: true } });
+  const code = categoryCodeFromLabel(libelle, new Set(all.map((c) => c.code)));
+  const ordre = Math.max(0, ...all.map((c) => c.ordre)) + 1;
+  await prisma.activityCategory.create({ data: { code, libelle, ordre } });
+  await logAudit({
+    userId: user.id,
+    action: "activity_category.created",
+    entityType: "ActivityCategory",
+    entityId: code,
+    changes: { libelle },
+  });
+  revalidateModule();
+  return { code };
+}
+
+export async function renameActivityCategory(code: string, input: ActivityCategoryInput) {
+  const user = await requireSettingsUser();
+  const { libelle } = activityCategorySchema.parse(input);
+  const existing = await prisma.activityCategory.findUniqueOrThrow({ where: { code } });
+  await assertLabelFree(libelle, code);
+  await prisma.activityCategory.update({ where: { code }, data: { libelle } });
+  await logAudit({
+    userId: user.id,
+    action: "activity_category.renamed",
+    entityType: "ActivityCategory",
+    entityId: code,
+    changes: { avant: existing.libelle, apres: libelle },
+  });
+  revalidateModule();
+}
+
+/** Désactiver : la catégorie n'est plus proposée, les modèles qui l'ont la gardent. */
+export async function setActivityCategoryActif(code: string, actif: boolean) {
+  const user = await requireSettingsUser();
+  if (!actif && (await prisma.activityCategory.count({ where: { actif: true, code: { not: code } } })) === 0) {
+    throw new Error("Gardez au moins une catégorie active.");
+  }
+  await prisma.activityCategory.update({ where: { code }, data: { actif } });
+  await logAudit({
+    userId: user.id,
+    action: actif ? "activity_category.activated" : "activity_category.deactivated",
+    entityType: "ActivityCategory",
+    entityId: code,
+  });
+  revalidateModule();
+}
+
+export async function moveActivityCategory(code: string, direction: "up" | "down") {
+  await requireSettingsUser();
+  const all = await prisma.activityCategory.findMany({ orderBy: [{ ordre: "asc" }, { libelle: "asc" }], select: { code: true } });
+  const i = all.findIndex((c) => c.code === code);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= all.length) return;
+  [all[i], all[j]] = [all[j], all[i]];
+  // Renumérote tout : l'ordre reste propre même si deux catégories avaient le même rang.
+  await prisma.$transaction(all.map((c, ordre) => prisma.activityCategory.update({ where: { code: c.code }, data: { ordre: ordre + 1 } })));
+  revalidateModule();
+}
+
+/** Supprimer : seulement une catégorie qu'aucun modèle n'utilise (sinon, la désactiver). */
+export async function deleteActivityCategory(code: string) {
+  const user = await requireSettingsUser();
+  const used = await prisma.activityTemplate.count({ where: { categorie: code } });
+  if (used > 0) throw new Error("Cette catégorie est utilisée par des modèles : désactivez-la plutôt.");
+  if ((await prisma.activityCategory.count({ where: { actif: true, code: { not: code } } })) === 0) {
+    throw new Error("Gardez au moins une catégorie active.");
+  }
+  const existing = await prisma.activityCategory.delete({ where: { code } });
+  await logAudit({
+    userId: user.id,
+    action: "activity_category.deleted",
+    entityType: "ActivityCategory",
+    entityId: code,
+    changes: { libelle: existing.libelle },
+  });
+  revalidateModule();
 }

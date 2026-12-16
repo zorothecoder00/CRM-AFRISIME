@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { invalidValue, isStepAnswered, missingForSubmission, type StepState } from "@/lib/activities/execution";
+import {
+  formatOfMime,
+  formatsLabel,
+  invalidValue,
+  isMimeAllowedForStep,
+  isStepAnswered,
+  missingForSubmission,
+  type StepState,
+} from "@/lib/activities/execution";
 
 function step(overrides: Partial<StepState>): StepState {
   return {
@@ -53,5 +61,37 @@ describe("missingForSubmission (scénario 7)", () => {
 
   it("aucune checklist : soumission possible", () => {
     expect(missingForSubmission([], new Map())).toEqual([]);
+  });
+});
+
+describe("formats de pièce par étape", () => {
+  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+  it("reconnaît le format d'un fichier", () => {
+    expect(formatOfMime("application/pdf")).toBe("PDF");
+    expect(formatOfMime("image/jpeg")).toBe("IMAGE");
+    expect(formatOfMime(XLSX)).toBe("TABLEUR");
+    expect(formatOfMime("text/csv")).toBe("TABLEUR");
+    expect(formatOfMime("application/msword")).toBe("WORD");
+    expect(formatOfMime("text/plain")).toBe("TEXTE");
+    expect(formatOfMime("application/zip")).toBeNull();
+  });
+
+  it("sans format imposé, accepte tous les formats du module", () => {
+    expect(isMimeAllowedForStep("application/pdf", [])).toBe(true);
+    expect(isMimeAllowedForStep("image/png", [])).toBe(true);
+    expect(isMimeAllowedForStep("application/zip", [])).toBe(false);
+  });
+
+  it("avec des formats imposés, refuse les autres", () => {
+    expect(isMimeAllowedForStep(XLSX, ["TABLEUR"])).toBe(true);
+    expect(isMimeAllowedForStep("application/pdf", ["TABLEUR"])).toBe(false);
+    expect(isMimeAllowedForStep("image/png", ["PDF", "IMAGE"])).toBe(true);
+    expect(isMimeAllowedForStep(undefined, ["PDF"])).toBe(false);
+  });
+
+  it("formule la liste des formats", () => {
+    expect(formatsLabel(["PDF"])).toBe("PDF");
+    expect(formatsLabel(["PDF", "IMAGE", "TABLEUR"])).toBe("PDF, Image / photo ou Tableur (Excel, CSV)");
   });
 });

@@ -12,7 +12,8 @@ import {
   saveActivityStep,
   submitActivityInstance,
 } from "@/actions/activity-execution.actions";
-import { formatAnswer, isStepAnswered, type TypeReponse } from "@/lib/activities/execution";
+import { UploadAbortedError } from "uploadthing/client";
+import { formatAnswer, formatsLabel, isMimeAllowedForStep, isStepAnswered, type TypeReponse } from "@/lib/activities/execution";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -33,6 +34,7 @@ export type ExecutionStep = {
   typeReponse: TypeReponse;
   choix: string[];
   pieceJointeRequise: boolean;
+  formatsAutorises: string[];
   fait: boolean;
   valeur: string | null;
   commentaire: string | null;
@@ -138,7 +140,10 @@ function StepItem({ instanceId, step, editable }: { instanceId: string; step: Ex
 
       <div className="space-y-1 pl-6">
         <AttachmentList attachments={step.attachments} editable={editable} />
-        {editable && <AttachmentUploader instanceId={instanceId} stepId={step.id} />}
+        {editable && <AttachmentUploader instanceId={instanceId} stepId={step.id} formats={step.formatsAutorises} />}
+        {step.formatsAutorises.length > 0 && (
+          <p className="text-xs text-muted-foreground">Formats acceptés : {formatsLabel(step.formatsAutorises)}.</p>
+        )}
       </div>
 
       {step.renseigneLe && (
@@ -242,13 +247,28 @@ function AttachmentList({ attachments, editable }: { attachments: AttachmentRow[
   );
 }
 
-function AttachmentUploader({ instanceId, stepId }: { instanceId: string; stepId?: string }) {
+function AttachmentUploader({ instanceId, stepId, formats = [] }: { instanceId: string; stepId?: string; formats?: string[] }) {
   const { run } = useAction(addActivityAttachment, { successMessage: "Pièce ajoutée." });
   return (
     <UploadButton
       endpoint="documentUploader"
       appearance={{ button: "h-8 px-3 text-xs", allowedContent: "hidden" }}
       content={{ button: "Joindre une pièce" }}
+      // Refus avant l'envoi : le message reste lisible (en production, celui
+      // d'une erreur levée côté serveur est masqué) et aucun fichier inutile
+      // n'est stocké. Le serveur refait la même vérification.
+      onBeforeUploadBegin={(files) => {
+        const refused = files.find((f) => !isMimeAllowedForStep(f.type, formats));
+        if (refused) {
+          toast.error(
+            formats.length > 0
+              ? `« ${refused.name} » n'est pas accepté : ${formatsLabel(formats)} attendu.`
+              : `« ${refused.name} » : format non autorisé (PDF, image, Word, Excel, texte).`
+          );
+          throw new UploadAbortedError();
+        }
+        return files;
+      }}
       onClientUploadComplete={async (res) => {
         const file = res[0];
         if (!file) return;

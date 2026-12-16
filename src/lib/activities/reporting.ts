@@ -149,7 +149,7 @@ function dimensionWhere(filters: ActivityFilters, user: ActivityUser, now: Date)
   if (filters.departement) and.push({ template: { departmentId: filters.departement === "aucun" ? null : filters.departement } });
   if (filters.superviseur) and.push({ superviseurId: filters.superviseur });
   if (filters.collaborateur) and.push({ responsableId: filters.collaborateur });
-  if (filters.categorie) and.push({ template: { categorie: filters.categorie as Prisma.EnumActivityCategorieFilter["equals"] } });
+  if (filters.categorie) and.push({ template: { categorie: filters.categorie } });
   if (filters.priorite) and.push({ priorite: filters.priorite as Prisma.EnumActivityPrioriteFilter["equals"] });
   if (filters.programmation) and.push({ scheduleId: filters.programmation });
   if (filters.type) and.push({ nature: filters.type as "RECURRENTE" | "PONCTUELLE" });
@@ -188,6 +188,7 @@ export type ReportRow = KpiRow & {
   code: string;
   intitule: string;
   categorie: string;
+  categorieLabel: string;
   departmentId: string | null;
   departmentName: string | null;
   responsableId: string;
@@ -218,7 +219,14 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       equipe: { select: { nom: true } },
       superviseur: { select: { name: true } },
       template: {
-        select: { code: true, intitule: true, categorie: true, departmentId: true, department: { select: { name: true } } },
+        select: {
+          code: true,
+          intitule: true,
+          categorie: true,
+          categorieRef: { select: { libelle: true } },
+          departmentId: true,
+          department: { select: { name: true } },
+        },
       },
       submissions: {
         orderBy: { version: "asc" },
@@ -243,6 +251,7 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       code: r.template.code,
       intitule: r.template.intitule,
       categorie: r.template.categorie,
+      categorieLabel: r.template.categorieRef.libelle,
       departmentId: r.template.departmentId,
       departmentName: r.template.department?.name ?? null,
       // Occurrence d'équipe pas encore prise en charge : regroupée sous l'équipe.
@@ -310,7 +319,7 @@ export function buildEvolutionWhere(
 
 /** Listes des filtres (départements, utilisateurs, programmations actives). */
 export async function loadFilterOptions() {
-  const [departments, users, schedules] = await Promise.all([
+  const [departments, users, schedules, categories] = await Promise.all([
     prisma.department.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.activitySchedule.findMany({
@@ -324,8 +333,11 @@ export async function loadFilterOptions() {
       },
       orderBy: [{ template: { code: "asc" } }, { createdAt: "asc" }],
     }),
+    // Toutes, même désactivées : des occurrences passées peuvent encore les porter.
+    prisma.activityCategory.findMany({ orderBy: [{ ordre: "asc" }, { libelle: "asc" }], select: { code: true, libelle: true } }),
   ]);
   return {
+    categories: categories.map((c) => ({ id: c.code, label: c.libelle })),
     departments: departments.map((d) => ({ id: d.id, label: d.name })),
     users: users.map((u) => ({ id: u.id, label: u.name })),
     schedules: schedules.map((s) => ({ id: s.id, label: `${s.template.code} — ${s.template.intitule} (${assigneeLabel(s)})` })),

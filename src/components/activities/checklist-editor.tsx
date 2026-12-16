@@ -11,9 +11,10 @@ import {
   moveChecklistStep,
   updateChecklistStep,
 } from "@/actions/activity-execution.actions";
-import { checklistStepSchema, TYPES_REPONSE, type ChecklistStepInput } from "@/lib/validations/activity.schema";
-import { TYPE_REPONSE_LABELS, type TypeReponse } from "@/lib/activities/execution";
+import { checklistStepSchema, FORMATS_PIECE, TYPES_REPONSE, type ChecklistStepInput } from "@/lib/validations/activity.schema";
+import { FORMAT_PIECE_LABELS, TYPE_REPONSE_LABELS, formatsLabel, type TypeReponse } from "@/lib/activities/execution";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,7 @@ export type ChecklistStepRow = {
   typeReponse: TypeReponse;
   choix: string[];
   pieceJointeRequise: boolean;
+  formatsAutorises: string[];
 };
 
 /** Checklist d'un modèle : étapes ordonnées, obligatoires ou facultatives. */
@@ -63,6 +65,7 @@ export function ChecklistEditor({ templateId, steps, canManage }: { templateId: 
                       Pièce exigée
                     </Badge>
                   )}
+                  {s.formatsAutorises.length > 0 && <Badge variant="outline">{formatsLabel(s.formatsAutorises)}</Badge>}
                 </div>
               </div>
               {canManage && (
@@ -116,6 +119,7 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
     typeReponse: step?.typeReponse ?? "CASE",
     choixTexte: step?.choix.join("\n") ?? "",
     pieceJointeRequise: step?.pieceJointeRequise ?? false,
+    formatsAutorises: (step?.formatsAutorises ?? []) as ChecklistStepInput["formatsAutorises"],
   };
   const {
     register,
@@ -128,6 +132,11 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
   const add = useAction(addChecklistStep, { successMessage: "Étape ajoutée." });
   const update = useAction(updateChecklistStep, { successMessage: "Étape modifiée." });
   const typeReponse = watch("typeReponse");
+  const formats = watch("formatsAutorises") ?? [];
+
+  function toggleFormat(f: (typeof FORMATS_PIECE)[number], checked: boolean) {
+    setValue("formatsAutorises", checked ? [...formats, f] : formats.filter((x) => x !== f));
+  }
 
   async function onSubmit() {
     // Le schéma transforme choixTexte en choix : on renvoie la saisie brute
@@ -197,6 +206,18 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
               checked={watch("pieceJointeRequise")}
               onCheckedChange={(v) => setValue("pieceJointeRequise", v)}
             />
+          </div>
+          <div className="space-y-2 rounded-md border p-2.5">
+            <Label>Formats acceptés pour la pièce</Label>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {FORMATS_PIECE.map((f) => (
+                <label key={f} className="flex items-center gap-2 text-sm">
+                  <Checkbox checked={formats.includes(f)} onCheckedChange={(v) => toggleFormat(f, v === true)} />
+                  {FORMAT_PIECE_LABELS[f]}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">Aucun coché : tous les formats sont acceptés (PDF, image, Word, Excel, texte).</p>
           </div>
           <div className="flex justify-end">
             <Button type="submit" disabled={add.isPending || update.isPending}>

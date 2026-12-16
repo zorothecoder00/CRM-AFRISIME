@@ -27,7 +27,6 @@ import {
 } from "@/components/activities/control-dialogs";
 import { teamOptions } from "@/lib/activities/teams";
 import {
-  CATEGORIE_LABELS,
   DISPLAY_STATUS_LABELS,
   DISPLAY_STATUS_TONES,
   PRIORITE_LABELS,
@@ -35,7 +34,7 @@ import {
   describeSchedule,
   displayStatus,
 } from "@/lib/activities/status";
-import { TYPE_REPONSE_LABELS, formatAnswer, type TypeReponse } from "@/lib/activities/execution";
+import { TYPE_REPONSE_LABELS, formatAnswer, formatsLabel, type TypeReponse } from "@/lib/activities/execution";
 import { formatCivilDate, formatLomeDateTime } from "@/lib/activities/time";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { ExecutionPanel, SubmitPanel, type AttachmentRow } from "@/components/activities/execution-panel";
@@ -85,6 +84,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
       template: {
         include: {
           department: { select: { name: true } },
+          categorieRef: { select: { libelle: true } },
           checklist: { orderBy: { ordre: "asc" } },
         },
       },
@@ -307,6 +307,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                             — {TYPE_REPONSE_LABELS[c.typeReponse]}
                             {c.obligatoire ? ", obligatoire" : ""}
                             {c.pieceJointeRequise ? ", pièce exigée" : ""}
+                            {c.formatsAutorises.length > 0 ? ` (${formatsLabel(c.formatsAutorises)})` : ""}
                           </span>
                         </li>
                       ))}
@@ -327,6 +328,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                     typeReponse: s.typeReponse,
                     choix: s.choix,
                     pieceJointeRequise: s.pieceJointeRequise,
+                    formatsAutorises: s.formatsAutorises,
                     fait: s.fait,
                     valeur: s.valeur,
                     commentaire: s.commentaire,
@@ -454,7 +456,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                 }
               />
               <Info label="Superviseur" value={instance.superviseur?.name ?? "— (contrôle par le responsable du département)"} />
-              <Info label="Catégorie" value={CATEGORIE_LABELS[t.categorie]} />
+              <Info label="Catégorie" value={t.categorieRef.libelle} />
               <Info label="Département" value={t.department?.name ?? "—"} />
               {instance.schedule ? (
                 <Info label="Programmation" value={describeSchedule(instance.schedule)} />

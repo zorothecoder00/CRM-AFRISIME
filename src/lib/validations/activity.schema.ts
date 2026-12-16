@@ -13,21 +13,6 @@ const optionalText = z
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure au format HH:MM");
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide");
 
-export const CATEGORIES = [
-  "FINANCE",
-  "CAISSE",
-  "COMMERCIAL",
-  "APPROVISIONNEMENT",
-  "STOCK",
-  "LOGISTIQUE",
-  "CREDIT",
-  "RH",
-  "ADMINISTRATION",
-  "MARKETING",
-  "DEVELOPPEMENT",
-  "RELATION_CLIENT",
-  "DIRECTION",
-] as const;
 export const PRIORITES = ["BASSE", "NORMALE", "ELEVEE", "URGENTE"] as const;
 export const FREQUENCES = [
   "QUOTIDIENNE",
@@ -43,7 +28,7 @@ export const activityTemplateSchema = z
   .object({
     intitule: z.string().trim().min(3, "Intitulé trop court").max(200),
     description: optionalText,
-    categorie: z.enum(CATEGORIES, { message: "Catégorie requise" }),
+    categorie: z.string({ message: "Catégorie requise" }).min(1, "Catégorie requise"),
     departmentId: optionalId,
     prioriteDefaut: z.enum(PRIORITES),
     responsableId: optionalId,
@@ -179,6 +164,10 @@ export type ActivitySettingsInput = z.input<typeof activitySettingsSchema>;
 
 export const TYPES_REPONSE = ["CASE", "TEXTE", "NOMBRE", "DATE", "CHOIX", "OUI_NON", "COMMENTAIRE"] as const;
 
+// Formats de pièce qu'une étape peut exiger (cahier des charges §8). Aucun
+// format coché = tous les formats acceptés par le module.
+export const FORMATS_PIECE = ["PDF", "IMAGE", "TABLEUR", "WORD", "TEXTE"] as const;
+
 export const checklistStepSchema = z
   .object({
     intitule: z.string().trim().min(2, "Intitulé requis").max(300),
@@ -188,6 +177,7 @@ export const checklistStepSchema = z
     // Une valeur par ligne pour CHOIX.
     choixTexte: z.string().optional(),
     pieceJointeRequise: z.boolean(),
+    formatsAutorises: z.array(z.enum(FORMATS_PIECE)).default([]),
   })
   .transform(({ choixTexte, ...d }) => ({
     ...d,
@@ -280,7 +270,7 @@ export const punctualActivitySchema = z
   .object({
     intitule: z.string().trim().min(3, "Intitulé trop court").max(200),
     description: optionalText,
-    categorie: z.enum(CATEGORIES, { message: "Catégorie requise" }),
+    categorie: z.string({ message: "Catégorie requise" }).min(1, "Catégorie requise"),
     departmentId: optionalId,
     livrables: optionalText,
     ...punctualTiming,
@@ -350,3 +340,10 @@ export const reassignInstanceSchema = z
     }
   });
 export type ReassignInstanceInput = z.input<typeof reassignInstanceSchema>;
+
+// ---------- Catégories (Paramètres) ----------
+
+export const activityCategorySchema = z.object({
+  libelle: z.string().trim().min(2, "Libellé trop court").max(80, "Libellé trop long"),
+});
+export type ActivityCategoryInput = z.input<typeof activityCategorySchema>;

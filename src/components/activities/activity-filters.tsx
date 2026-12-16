@@ -9,7 +9,7 @@ import {
   shiftPeriod,
   type ActivityFilters,
 } from "@/lib/activities/reporting";
-import { CATEGORIE_LABELS, DISPLAY_STATUS_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
+import { DISPLAY_STATUS_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
 import { MobileCollapsible } from "@/components/activities/mobile-collapsible";
 
 const SELECT_CLASS = "h-9 rounded-md border bg-background px-2 text-sm";
@@ -29,6 +29,7 @@ export function ActivityFiltersBar({
   departments,
   users,
   schedules,
+  categories,
   showSearch = false,
 }: {
   action: string;
@@ -37,6 +38,7 @@ export function ActivityFiltersBar({
   departments: Option[];
   users: Option[];
   schedules: Option[];
+  categories: Option[];
   showSearch?: boolean;
 }) {
   // Filtres actifs (hors période), signalés sur le bouton replié du téléphone.
@@ -117,9 +119,9 @@ export function ActivityFiltersBar({
         </select>
         <select name="categorie" defaultValue={filters.categorie ?? ""} className={SELECT_CLASS} aria-label="Catégorie">
           <option value="">Toutes catégories</option>
-          {Object.entries(CATEGORIE_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
             </option>
           ))}
         </select>

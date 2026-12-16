@@ -90,22 +90,6 @@ export const PRIORITE_TONES: Record<string, "outline" | "secondary" | "warning" 
   URGENTE: "destructive",
 };
 
-export const CATEGORIE_LABELS: Record<string, string> = {
-  FINANCE: "Finance",
-  CAISSE: "Caisse",
-  COMMERCIAL: "Commercial",
-  APPROVISIONNEMENT: "Approvisionnement",
-  STOCK: "Stock",
-  LOGISTIQUE: "Logistique",
-  CREDIT: "Crédit / recouvrement",
-  RH: "Ressources humaines",
-  ADMINISTRATION: "Administration",
-  MARKETING: "Marketing",
-  DEVELOPPEMENT: "Développement",
-  RELATION_CLIENT: "Relation clientèle",
-  DIRECTION: "Direction",
-};
-
 export const GRAVITE_LABELS: Record<string, string> = { MINEURE: "Mineure", MAJEURE: "Majeure", CRITIQUE: "Critique" };
 
 export const ANOMALY_STATUT_LABELS: Record<string, string> = {

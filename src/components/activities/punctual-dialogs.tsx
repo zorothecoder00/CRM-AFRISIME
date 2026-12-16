@@ -8,14 +8,13 @@ import { CalendarPlus, Zap } from "lucide-react";
 import { useAction } from "@/hooks/use-action";
 import { addExceptionalOccurrence, createPunctualActivity } from "@/actions/activity-punctual.actions";
 import {
-  CATEGORIES,
   PRIORITES,
   exceptionalOccurrenceSchema,
   punctualActivitySchema,
   type ExceptionalOccurrenceInput,
   type PunctualActivityInput,
 } from "@/lib/validations/activity.schema";
-import { CATEGORIE_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
+import { PRIORITE_LABELS } from "@/lib/activities/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -100,12 +99,14 @@ export function PunctualActivityDialog({
   departments,
   users,
   teams,
+  categories,
   allowNoDepartment,
   defaults,
 }: {
   departments: Option[];
   users: Option[];
   teams: Option[];
+  categories: Option[];
   allowNoDepartment: boolean;
   defaults: Timing;
 }) {
@@ -175,7 +176,7 @@ export function PunctualActivityDialog({
               <OptionSelect
                 value={watch("categorie")}
                 onChange={(v) => setValue("categorie", v as PunctualActivityInput["categorie"], { shouldValidate: true })}
-                options={CATEGORIES.map((c) => ({ id: c, label: CATEGORIE_LABELS[c] }))}
+                options={categories}
               />
               {errors.categorie && <p className="text-sm text-destructive">{errors.categorie.message}</p>}
             </div>

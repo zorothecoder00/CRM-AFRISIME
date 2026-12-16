@@ -176,6 +176,7 @@ export default async function ActivityReportsPage({
           departments={options.departments}
           users={options.users}
           schedules={options.schedules}
+          categories={options.categories}
           showSearch
         />
         {canExportActivities(user) && (

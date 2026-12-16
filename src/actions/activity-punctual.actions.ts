@@ -15,6 +15,7 @@ import { assertCanDoActivity, nextActivityCode, type ActivityUser } from "@/lib/
 import { notifyInstanceAssigned } from "@/lib/activities/notifications";
 import { parseLomeLocal } from "@/lib/activities/time";
 import { assertTeamUsable } from "@/lib/activities/teams";
+import { assertCategoryUsable } from "@/lib/activities/categories";
 
 // Activités ponctuelles (cahier des charges §3.1) : activités exceptionnelles
 // ou non répétitives, créées à la main avec un responsable et une échéance.
@@ -34,6 +35,7 @@ export async function createPunctualActivity(input: PunctualActivityInput) {
   const data = punctualActivitySchema.parse(input);
   assertCanDoActivity(user, "create", data.departmentId ?? null);
   await assertTeamUsable(data.equipeId);
+  await assertCategoryUsable(data.categorie);
   const debut = parseLomeLocal(data.debut);
   const echeance = parseLomeLocal(data.echeance);
 

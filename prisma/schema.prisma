@@ -7331,20 +7331,20 @@ enum ActivityTemplateStatut {
   ARCHIVE
 }
 
-enum ActivityCategorie {
-  FINANCE
-  CAISSE
-  COMMERCIAL
-  APPROVISIONNEMENT
-  STOCK
-  LOGISTIQUE
-  CREDIT
-  RH
-  ADMINISTRATION
-  MARKETING
-  DEVELOPPEMENT
-  RELATION_CLIENT
-  DIRECTION
+// Catégories de la bibliothèque, gérées dans Paramètres (cahier des charges
+// activités récurrentes §4, menu 8). Le code est la clé enregistrée sur les
+// modèles et ne change jamais ; le libellé peut être renommé. Une catégorie
+// utilisée ne se supprime pas : on la désactive (plus proposée à la saisie).
+model ActivityCategory {
+  code      String             @id
+  libelle   String             @unique
+  actif     Boolean            @default(true)
+  ordre     Int                @default(0)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  templates ActivityTemplate[]
+
+  @@index([actif, ordre])
 }
 
 enum ActivityPriorite {
@@ -7363,7 +7363,8 @@ model ActivityTemplate {
   intitule          String
   // Description / procédure d'exécution.
   description       String?
-  categorie         ActivityCategorie
+  categorie         String
+  categorieRef      ActivityCategory        @relation(fields: [categorie], references: [code])
   departmentId      String?
   department        Department?             @relation("ActivityTemplateDepartment", fields: [departmentId], references: [id])
   prioriteDefaut    ActivityPriorite        @default(NORMALE)
@@ -7617,6 +7618,9 @@ model ActivityChecklistStep {
   // Valeurs proposées pour CHOIX.
   choix              String[]
   pieceJointeRequise Boolean             @default(false)
+  // Formats acceptés pour la pièce de cette étape (PDF, IMAGE, TABLEUR, WORD,
+  // TEXTE) ; vide = tous les formats autorisés du module.
+  formatsAutorises   String[]            @default([])
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
@@ -7635,6 +7639,7 @@ model ActivityInstanceStep {
   typeReponse            ActivityTypeReponse
   choix                  String[]
   pieceJointeRequise     Boolean
+  formatsAutorises       String[]             @default([])
   fait                   Boolean              @default(false)
   valeur                 String?
   commentaire            String?

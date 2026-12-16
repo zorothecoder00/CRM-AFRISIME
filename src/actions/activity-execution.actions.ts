@@ -25,7 +25,13 @@ import {
   assertCanDoActivity,
   type ActivityUser,
 } from "@/lib/activities/access";
-import { invalidValue, isAllowedAttachmentMime, missingForSubmission } from "@/lib/activities/execution";
+import {
+  formatsLabel,
+  invalidValue,
+  isAllowedAttachmentMime,
+  isMimeAllowedForStep,
+  missingForSubmission,
+} from "@/lib/activities/execution";
 import { isStoredFileUrl } from "@/lib/document-access";
 import { notifyDecision, notifyMotifDeclared, notifySubmitted } from "@/lib/activities/notifications";
 
@@ -106,7 +112,7 @@ export async function addChecklistStep(templateId: string, input: ChecklistStepI
     action: "activity_checklist.step_added",
     entityType: "ActivityTemplate",
     entityId: templateId,
-    changes: { intitule: data.intitule },
+    changes: { intitule: data.intitule, formatsAutorises: data.formatsAutorises },
   });
   revalidatePath(`/activites/bibliotheque/${templateId}`);
   return { id: step.id };
@@ -123,7 +129,10 @@ export async function updateChecklistStep(stepId: string, input: ChecklistStepIn
     action: "activity_checklist.step_updated",
     entityType: "ActivityTemplate",
     entityId: existing.templateId,
-    changes: { avant: existing.intitule, apres: data.intitule },
+    changes: {
+      avant: { intitule: existing.intitule, formatsAutorises: existing.formatsAutorises },
+      apres: { intitule: data.intitule, formatsAutorises: data.formatsAutorises },
+    },
   });
   revalidatePath(`/activites/bibliotheque/${existing.templateId}`);
 }
@@ -212,6 +221,7 @@ export async function startActivityInstance(instanceId: string) {
           typeReponse: s.typeReponse,
           choix: s.choix,
           pieceJointeRequise: s.pieceJointeRequise,
+          formatsAutorises: s.formatsAutorises,
         })),
       });
     }
@@ -271,8 +281,15 @@ export async function addActivityAttachment(input: AddAttachmentInput) {
   if (!isStoredFileUrl(data.url)) throw new Error("Fichier non reconnu : déposez-le depuis l'application.");
   if (!isAllowedAttachmentMime(data.mimeType)) throw new Error("Format non autorisé (PDF, image, Word, Excel, texte).");
   if (data.stepId) {
-    const step = await prisma.activityInstanceStep.findUnique({ where: { id: data.stepId }, select: { instanceId: true } });
+    const step = await prisma.activityInstanceStep.findUnique({
+      where: { id: data.stepId },
+      select: { instanceId: true, formatsAutorises: true },
+    });
     if (step?.instanceId !== data.instanceId) throw new Error("Étape inconnue.");
+    // Formats imposés par l'étape (cahier des charges §8).
+    if (!isMimeAllowedForStep(data.mimeType, step.formatsAutorises)) {
+      throw new Error(`Format non accepté pour cette étape : ${formatsLabel(step.formatsAutorises)} attendu.`);
+    }
   }
 
   const attachment = await prisma.activityAttachment.create({

@@ -515,6 +515,8 @@ export default function GuidePage() {
               <Bullets
                 items={[
                   <><strong>Bibliothèque</strong> : créer un modèle (il démarre en brouillon), lui ajouter sa checklist, puis l&apos;activer. Le bouton « Importer les modèles de référence » ajoute en brouillon les 20 activités types d&apos;AfriSime (clôture de caisse, inventaire tournant, suivi des réclamations…), à confirmer avant activation.</>,
+                  <><strong>Pièce d&apos;une étape</strong> : en plus de « pièce justificative obligatoire », on peut limiter les formats acceptés (PDF, image, tableur, Word, texte). Un fichier d&apos;un autre format est refusé avant même l&apos;envoi, avec le format attendu.</>,
+                  <><strong>Catégories</strong> : la liste (Finance, Caisse, Stock…) se gère dans <strong>Paramètres</strong> : ajouter, renommer, ordonner ou désactiver. Une catégorie désactivée n&apos;est plus proposée, mais les modèles qui l&apos;utilisent la gardent.</>,
                   <><strong>Fréquences</strong> : quotidienne (tous les jours ouvrés ou certains jours), hebdomadaire, mensuelle (jour fixe, dernier jour, dernier jour ouvré), trimestrielle, semestrielle, annuelle, ou personnalisée (tous les N jours, semaines ou mois).</>,
                   <><strong>Jour férié ou non ouvré</strong> : reporter au prochain jour ouvré, exécuter quand même, ou ignorer. Une activité quotidienne n&apos;est jamais reportée : le jour fermé est simplement sauté.</>,
                   <><strong>Modifier une programmation</strong> demande un motif. Ce qui est déjà démarré, soumis, validé ou en retard n&apos;est jamais touché ; les occurrences à venir non commencées sont annulées puis recréées selon la nouvelle règle.</>,
@@ -617,7 +619,7 @@ export default function GuidePage() {
                     ["Contrôleur / auditeur (droit « contrôle / audit ») : tout consulter, signaler des anomalies, sans rien modifier", "+ Tableau de bord, Bibliothèque, Programmations, Anomalies, Rapports"],
                     ["Responsable, Chef de département : modèles, programmations et activités ponctuelles de son département, contrôle, exports", "Tous les onglets sauf Paramètres"],
                     ["Directeur, Directeur général : tous les départements, contrôle, exports", "Tous les onglets sauf Paramètres"],
-                    ["Super Admin : paramètres (jours ouvrés, horizon, délais de rappel, de contrôle et d'escalade)", "Tous les onglets"],
+                    ["Super Admin : paramètres (jours ouvrés, horizon, délais de rappel, de contrôle et d'escalade, catégories d'activités)", "Tous les onglets"],
                   ].map(([w, o]) => (
                     <tr key={w} className="border-t">
                       <td className="px-3 py-2">{w}</td>

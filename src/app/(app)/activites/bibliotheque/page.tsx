@@ -14,12 +14,11 @@ import {
   canReadAllActivities,
 } from "@/lib/activities/access";
 import {
-  CATEGORIE_LABELS,
   PRIORITE_LABELS,
   TEMPLATE_STATUT_LABELS,
   TEMPLATE_STATUT_TONES,
 } from "@/lib/activities/status";
-import { CATEGORIES } from "@/lib/validations/activity.schema";
+import { categoryLabelMap, categoryOptions, getActivityCategories } from "@/lib/activities/categories";
 import { teamOptions } from "@/lib/activities/teams";
 
 const SELECT_CLASS = "h-9 rounded-md border bg-background px-2 text-sm";
@@ -40,7 +39,7 @@ export default async function ActivityLibraryPage({
   const where: Prisma.ActivityTemplateWhereInput = {
     // Les archivés n'apparaissent que si on les demande explicitement.
     statut: filters.statut ? (filters.statut as Prisma.ActivityTemplateWhereInput["statut"]) : { not: "ARCHIVE" },
-    ...(filters.categorie ? { categorie: filters.categorie as Prisma.ActivityTemplateWhereInput["categorie"] } : {}),
+    ...(filters.categorie ? { categorie: filters.categorie } : {}),
     ...(filters.type === "RECURRENTE" || filters.type === "PONCTUELLE" ? { nature: filters.type } : {}),
     ...(filters.departement ? { departmentId: filters.departement === "aucun" ? null : filters.departement } : {}),
     ...(filters.q
@@ -53,7 +52,7 @@ export default async function ActivityLibraryPage({
       : {}),
   };
 
-  const [templates, departments, users, teams] = await Promise.all([
+  const [templates, departments, users, teams, categories] = await Promise.all([
     prisma.activityTemplate.findMany({
       where,
       include: {
@@ -67,7 +66,9 @@ export default async function ActivityLibraryPage({
       ? prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })
       : Promise.resolve([]),
     canCreate ? teamOptions() : Promise.resolve([]),
+    getActivityCategories(),
   ]);
+  const categoryLabels = categoryLabelMap(categories);
 
   const formDepartments = (manageAll ? departments : departments.filter((d) => d.id === user.departmentId)).map((d) => ({
     id: d.id,
@@ -81,9 +82,9 @@ export default async function ActivityLibraryPage({
           <Input name="q" defaultValue={filters.q} placeholder="Code ou intitulé" className="h-9 w-48" />
           <select name="categorie" defaultValue={filters.categorie ?? ""} className={SELECT_CLASS} aria-label="Catégorie">
             <option value="">Toutes catégories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORIE_LABELS[c]}
+            {categories.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.libelle}
               </option>
             ))}
           </select>
@@ -120,6 +121,7 @@ export default async function ActivityLibraryPage({
               departments={formDepartments}
               users={users.map((u) => ({ id: u.id, label: u.name }))}
               teams={teams}
+              categories={categoryOptions(categories)}
               allowNoDepartment={manageAll}
             />
           </div>
@@ -145,7 +147,7 @@ export default async function ActivityLibraryPage({
                     {t.intitule}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {CATEGORIE_LABELS[t.categorie]} · {t.department?.name ?? "Sans département"} ·{" "}
+                    {categoryLabels[t.categorie] ?? t.categorie} · {t.department?.name ?? "Sans département"} ·{" "}
                     {t.nature === "PONCTUELLE" ? "une seule occurrence" : `${t._count.schedules} programmation(s)`} · priorité{" "}
                     {PRIORITE_LABELS[t.prioriteDefaut].toLowerCase()}
                   </p>

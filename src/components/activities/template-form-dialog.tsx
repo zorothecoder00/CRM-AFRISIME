@@ -8,12 +8,11 @@ import { Pencil, Plus } from "lucide-react";
 import { useAction } from "@/hooks/use-action";
 import { createActivityTemplate, updateActivityTemplate } from "@/actions/activity.actions";
 import {
-  CATEGORIES,
   PRIORITES,
   activityTemplateSchema,
   type ActivityTemplateInput,
 } from "@/lib/validations/activity.schema";
-import { CATEGORIE_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
+import { PRIORITE_LABELS } from "@/lib/activities/status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +40,7 @@ export function TemplateFormDialog({
   departments,
   users,
   teams,
+  categories,
   allowNoDepartment,
 }: {
   /** Absent = création. */
@@ -48,6 +48,8 @@ export function TemplateFormDialog({
   departments: Option[];
   users: Option[];
   teams: Option[];
+  /** Catégories actives (et celle du modèle, même désactivée). */
+  categories: Option[];
   /** Seuls les gestionnaires de tous les départements peuvent laisser le département vide. */
   allowNoDepartment: boolean;
 }) {
@@ -116,7 +118,7 @@ export function TemplateFormDialog({
               <OptionSelect
                 value={watch("categorie")}
                 onChange={(v) => setValue("categorie", v as ActivityTemplateInput["categorie"], { shouldValidate: true })}
-                options={CATEGORIES.map((c) => ({ id: c, label: CATEGORIE_LABELS[c] }))}
+                options={categories}
               />
               {errors.categorie && <p className="text-sm text-destructive">{errors.categorie.message}</p>}
             </div>

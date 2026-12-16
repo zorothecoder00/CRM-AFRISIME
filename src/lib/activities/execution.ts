@@ -96,3 +96,50 @@ export function isAllowedAttachmentMime(mime: string | null | undefined): boolea
   if (!mime) return false;
   return mime.startsWith("image/") || ALLOWED_ATTACHMENT_MIME.includes(mime);
 }
+
+export type FormatPiece = "PDF" | "IMAGE" | "TABLEUR" | "WORD" | "TEXTE";
+
+export const FORMAT_PIECE_LABELS: Record<FormatPiece, string> = {
+  PDF: "PDF",
+  IMAGE: "Image / photo",
+  TABLEUR: "Tableur (Excel, CSV)",
+  WORD: "Document Word",
+  TEXTE: "Texte",
+};
+
+/** Format d'un fichier d'après son type MIME (null = format non reconnu). */
+export function formatOfMime(mime: string | null | undefined): FormatPiece | null {
+  if (!mime) return null;
+  if (mime === "application/pdf") return "PDF";
+  if (mime.startsWith("image/")) return "IMAGE";
+  if (
+    mime === "text/csv" ||
+    mime === "application/vnd.ms-excel" ||
+    mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  ) {
+    return "TABLEUR";
+  }
+  if (mime === "application/msword" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    return "WORD";
+  }
+  if (mime === "text/plain") return "TEXTE";
+  return null;
+}
+
+/**
+ * Le fichier est-il accepté pour cette étape ? Sans format imposé, tous les
+ * formats du module le sont ; sinon seuls ceux cochés sur l'étape.
+ */
+export function isMimeAllowedForStep(mime: string | null | undefined, formatsAutorises: readonly string[]): boolean {
+  if (!isAllowedAttachmentMime(mime)) return false;
+  if (formatsAutorises.length === 0) return true;
+  const format = formatOfMime(mime);
+  return format !== null && formatsAutorises.includes(format);
+}
+
+/** « PDF ou Tableur (Excel, CSV) » — pour les consignes et messages d'erreur. */
+export function formatsLabel(formatsAutorises: readonly string[]): string {
+  const labels = formatsAutorises.map((f) => FORMAT_PIECE_LABELS[f as FormatPiece] ?? f);
+  if (labels.length <= 1) return labels.join("");
+  return `${labels.slice(0, -1).join(", ")} ou ${labels[labels.length - 1]}`;
+}

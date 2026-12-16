@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ActivitySettingsForm, RunEngineButton } from "@/components/activities/settings-form";
+import { CategoryManager } from "@/components/activities/category-manager";
 import { canConfigureActivities } from "@/lib/activities/access";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { formatLomeDateTime } from "@/lib/activities/time";
@@ -23,10 +24,14 @@ export default async function ActivitySettingsPage() {
   const session = await getAppSession();
   if (!canConfigureActivities(session!.user)) redirect("/activites/mes-activites");
 
-  const [settings, runs, holidayCount] = await Promise.all([
+  const [settings, runs, holidayCount, categories] = await Promise.all([
     getActivitySettings(),
     prisma.activityEngineRun.findMany({ orderBy: { startedAt: "desc" }, take: 15 }),
     prisma.holiday.count(),
+    prisma.activityCategory.findMany({
+      orderBy: [{ ordre: "asc" }, { libelle: "asc" }],
+      select: { code: true, libelle: true, actif: true, _count: { select: { templates: true } } },
+    }),
   ]);
 
   return (
@@ -56,6 +61,17 @@ export default async function ActivitySettingsPage() {
             </Link>
           </p>
           <p className="text-xs text-muted-foreground">Fuseau horaire de référence : Africa/Lome.</p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Catégories d&apos;activités</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <CategoryManager
+            categories={categories.map((c) => ({ code: c.code, libelle: c.libelle, actif: c.actif, modeles: c._count.templates }))}
+          />
         </CardContent>
       </Card>
 

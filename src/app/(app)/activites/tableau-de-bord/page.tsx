@@ -30,7 +30,7 @@ import {
   resolvePeriod,
   rowsInBucket,
 } from "@/lib/activities/reporting";
-import { CATEGORIE_LABELS, NATURE_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
+import { NATURE_LABELS, PRIORITE_LABELS } from "@/lib/activities/status";
 
 // Tableau de bord général du module (cahier des charges §11) : indicateurs
 // de la Direction sur la période filtrée, par département et collaborateur,
@@ -62,7 +62,7 @@ export default async function ActivityDashboardPage({
   const byDepartment = groupKpis(rows, (r) => ({ key: r.departmentId ?? "aucun", label: r.departmentName ?? "Sans département" }), now, delai);
   const byCollaborator = groupKpis(rows, (r) => ({ key: r.responsableId, label: r.responsableName }), now, delai);
   const byPriority = groupKpis(rows, (r) => ({ key: r.priorite, label: PRIORITE_LABELS[r.priorite] }), now, delai);
-  const byCategory = groupKpis(rows, (r) => ({ key: r.categorie, label: CATEGORIE_LABELS[r.categorie] }), now, delai);
+  const byCategory = groupKpis(rows, (r) => ({ key: r.categorie, label: r.categorieLabel }), now, delai);
   const byType = groupKpis(rows, (r) => ({ key: r.nature, label: NATURE_LABELS[r.nature] }), now, delai);
   const evolution = buckets.map((b) => {
     const kb = computeKpis(rowsInBucket(evolutionRows, b), now, delai);
@@ -85,6 +85,7 @@ export default async function ActivityDashboardPage({
           departments={options.departments}
           users={options.users}
           schedules={options.schedules}
+          categories={options.categories}
         />
         {canExportActivities(user) && (
           <div className="flex gap-2">

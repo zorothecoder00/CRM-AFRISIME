@@ -10,6 +10,7 @@ import {
 import { PunctualActivityDialog } from "@/components/activities/punctual-dialogs";
 import { toLomeLocalInput } from "@/lib/activities/time";
 import { teamOptions } from "@/lib/activities/teams";
+import { categoryOptions, getActivityCategories } from "@/lib/activities/categories";
 
 export default async function ActivitiesLayout({ children }: { children: React.ReactNode }) {
   const session = await getAppSession();
@@ -43,7 +44,7 @@ export default async function ActivitiesLayout({ children }: { children: React.R
   // Création d'une activité ponctuelle, depuis n'importe quel onglet.
   const canCreate = canDoActivitySomewhere(user, "create");
   const manageAll = canManageAllActivities(user);
-  const [departments, users, teams] = canCreate
+  const [departments, users, teams, categories] = canCreate
     ? await Promise.all([
         prisma.department.findMany({
           where: manageAll ? {} : { id: user.departmentId ?? "__aucun__" },
@@ -52,8 +53,9 @@ export default async function ActivitiesLayout({ children }: { children: React.R
         }),
         prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
         teamOptions(),
+        getActivityCategories(),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
   // Par défaut : début à l'heure pleine suivante, échéance 48 h plus tard.
   const now = new Date();
   const nextHour = new Date(Math.ceil(now.getTime() / 3_600_000) * 3_600_000);
@@ -72,6 +74,7 @@ export default async function ActivitiesLayout({ children }: { children: React.R
             departments={departments.map((d) => ({ id: d.id, label: d.name }))}
             users={users.map((u) => ({ id: u.id, label: u.name }))}
             teams={teams}
+            categories={categoryOptions(categories)}
             allowNoDepartment={manageAll}
             defaults={{ debut: toLomeLocalInput(nextHour), echeance: toLomeLocalInput(new Date(nextHour.getTime() + 48 * 3_600_000)) }}
           />

@@ -2,22 +2,27 @@
 // préconfigurer. Importées en BROUILLON — les fréquences sont des
 // propositions de départ que la Direction doit confirmer avant activation.
 
+// Catégories d'origine (créées par la migration), avec leur libellé initial :
+// si l'une d'elles a été supprimée depuis, l'import de l'annexe la recrée.
+export const PRESET_CATEGORY_LABELS = {
+  FINANCE: "Finance",
+  CAISSE: "Caisse",
+  COMMERCIAL: "Commercial",
+  APPROVISIONNEMENT: "Approvisionnement",
+  STOCK: "Stock",
+  LOGISTIQUE: "Logistique",
+  CREDIT: "Crédit / recouvrement",
+  RH: "Ressources humaines",
+  ADMINISTRATION: "Administration",
+  MARKETING: "Marketing",
+  DEVELOPPEMENT: "Développement",
+  RELATION_CLIENT: "Relation clientèle",
+  DIRECTION: "Direction",
+} as const;
+
 type Preset = {
   intitule: string;
-  categorie:
-    | "FINANCE"
-    | "CAISSE"
-    | "COMMERCIAL"
-    | "APPROVISIONNEMENT"
-    | "STOCK"
-    | "LOGISTIQUE"
-    | "CREDIT"
-    | "RH"
-    | "ADMINISTRATION"
-    | "MARKETING"
-    | "DEVELOPPEMENT"
-    | "RELATION_CLIENT"
-    | "DIRECTION";
+  categorie: keyof typeof PRESET_CATEGORY_LABELS;
   frequenceIndicative: string;
   livrables: string;
   prioriteDefaut?: "BASSE" | "NORMALE" | "ELEVEE" | "URGENTE";

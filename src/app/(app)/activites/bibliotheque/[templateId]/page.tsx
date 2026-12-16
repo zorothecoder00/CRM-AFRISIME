@@ -17,7 +17,6 @@ import {
   canReadAllActivities,
 } from "@/lib/activities/access";
 import {
-  CATEGORIE_LABELS,
   PRIORITE_LABELS,
   TEMPLATE_STATUT_LABELS,
   TEMPLATE_STATUT_TONES,
@@ -25,6 +24,7 @@ import {
 } from "@/lib/activities/status";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { teamOptions } from "@/lib/activities/teams";
+import { categoryLabelMap, categoryOptions, getActivityCategories } from "@/lib/activities/categories";
 import { assigneeLabel } from "@/lib/activities/access";
 import { civilKey, formatCivilDate, todayCivil, toLomeLocalInput } from "@/lib/activities/time";
 
@@ -57,7 +57,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
   const canManage = canUpdate || canSchedule;
   const manageAll = canManageAllActivities(user);
 
-  const [upcoming, recent, departments, users, teams, settings, nextBySchedule] = await Promise.all([
+  const [upcoming, recent, departments, users, teams, settings, nextBySchedule, categories] = await Promise.all([
     prisma.activityInstance.findMany({
       where: { templateId, statut: { not: "ANNULEE" }, echeanceLe: { gte: now } },
       include: { template: { select: { code: true, intitule: true } }, responsable: { select: { name: true } } },
@@ -87,6 +87,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
       where: { templateId, statut: "PLANIFIEE", debutLe: { gte: now } },
       _min: { debutLe: true },
     }),
+    getActivityCategories(),
   ]);
 
   const userOptions = users.map((u) => ({ id: u.id, label: u.name }));
@@ -121,7 +122,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
             {punctual && <Badge variant="violet">Ponctuelle</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">
-            {CATEGORIE_LABELS[template.categorie]} · {template.department?.name ?? "Sans département"} · priorité{" "}
+            {categoryLabelMap(categories)[template.categorie] ?? template.categorie} · {template.department?.name ?? "Sans département"} · priorité{" "}
             {PRIORITE_LABELS[template.prioriteDefaut].toLowerCase()}
           </p>
         </div>
@@ -146,6 +147,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}
               users={userOptions}
               teams={teams}
+              categories={categoryOptions(categories, template.categorie)}
               allowNoDepartment={manageAll}
             />
             )}
@@ -202,6 +204,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                   typeReponse: c.typeReponse,
                   choix: c.choix,
                   pieceJointeRequise: c.pieceJointeRequise,
+                  formatsAutorises: c.formatsAutorises,
                 }))}
               />
             </CardContent>
