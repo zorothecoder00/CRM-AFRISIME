@@ -71,11 +71,14 @@ export function DecisionPanel({
   instanceId,
   steps,
   nextLevelLabel,
+  autoValidation = false,
 }: {
   instanceId: string;
   steps: { id: string; ordre: number; intitule: string }[];
   /** Niveau suivant du circuit, s'il y en a un : la validation lui est transmise. */
   nextLevelLabel?: string;
+  /** Sa propre activité, au titre d'une délégation : valider seulement. */
+  autoValidation?: boolean;
 }) {
   const [commentaire, setCommentaire] = useState("");
   const [stepComments, setStepComments] = useState<Record<string, string>>({});
@@ -133,11 +136,19 @@ export function DecisionPanel({
           <CheckCircle2 className="mr-1.5 h-4 w-4" />
           {nextLevelLabel ? "Valider et transmettre" : "Valider"}
         </Button>
-        <Button variant="outline" disabled={isPending || commentaire.trim().length < 3} onClick={() => decide("A_CORRIGER")}>
-          <RotateCcw className="mr-1.5 h-4 w-4" />
-          Demander une correction
-        </Button>
+        {!autoValidation && (
+          <Button variant="outline" disabled={isPending || commentaire.trim().length < 3} onClick={() => decide("A_CORRIGER")}>
+            <RotateCcw className="mr-1.5 h-4 w-4" />
+            Demander une correction
+          </Button>
+        )}
       </div>
+      {autoValidation && (
+        <p className="text-xs text-muted-foreground">
+          Vous validez votre propre activité au titre d&apos;une délégation : la décision sera marquée « auto-validée » et la
+          personne qui vous l&apos;a accordée en sera informée.
+        </p>
+      )}
       {nextLevelLabel && (
         <p className="text-xs text-muted-foreground">
           Après votre validation, l&apos;activité passe au niveau suivant : {nextLevelLabel}. Elle ne sera validée qu&apos;au dernier niveau.

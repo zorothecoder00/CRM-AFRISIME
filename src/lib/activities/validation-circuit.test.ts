@@ -4,6 +4,9 @@ import { decidableInstancesWhere, type ActivityUser } from "@/lib/activities/acc
 import {
   afterValidation,
   canDecideAtLevel,
+  canGrantDelegation,
+  canSelfValidate,
+  delegationCovers,
   currentLevel,
   DEFAULT_CIRCUIT,
   expectedValidatorId,
@@ -111,5 +114,48 @@ describe("decidableInstancesWhere", () => {
     expect(hasEmptyObject(decidableInstancesWhere(chefDepA))).toBe(false);
     expect(JSON.stringify(decidableInstancesWhere(chefDepA))).toContain("dep-a");
     expect(JSON.stringify(decidableInstancesWhere(superviseur))).not.toContain("template");
+  });
+});
+
+describe("délégation d'auto-validation", () => {
+  const now = new Date("2026-12-16T10:00:00Z");
+  const base = {
+    beneficiaireId: "collab",
+    templateId: null as string | null,
+    departmentId: "dep-a" as string | null,
+    debut: new Date("2026-12-01T00:00:00Z"),
+    fin: new Date("2026-12-31T23:59:59Z"),
+    revoqueeLe: null as Date | null,
+  };
+  const activity = { responsableId: "collab", templateId: "tpl-1", departmentId: "dep-a" };
+
+  it("couvre les activités du bénéficiaire dans le périmètre et la période", () => {
+    expect(delegationCovers(base, activity, now)).toBe(true);
+    expect(delegationCovers({ ...base, templateId: "tpl-1", departmentId: null }, activity, now)).toBe(true);
+    expect(delegationCovers({ ...base, templateId: "tpl-2", departmentId: null }, activity, now)).toBe(false);
+    expect(delegationCovers({ ...base, departmentId: "dep-b" }, activity, now)).toBe(false);
+  });
+
+  it("ne couvre ni une autre personne, ni hors période, ni après révocation", () => {
+    expect(delegationCovers(base, { ...activity, responsableId: "autre" }, now)).toBe(false);
+    expect(delegationCovers(base, activity, new Date("2027-01-02T00:00:00Z"))).toBe(false);
+    expect(delegationCovers({ ...base, revoqueeLe: new Date("2026-12-10") }, activity, now)).toBe(false);
+    expect(delegationCovers({ ...base, templateId: null, departmentId: null }, activity, now)).toBe(false);
+  });
+
+  it("autorise l'auto-validation au premier niveau seulement", () => {
+    const self = user("collab");
+    expect(canSelfValidate(self, 1, activity, true)).toBe(true);
+    expect(canSelfValidate(self, 2, activity, true)).toBe(false);
+    expect(canSelfValidate(self, 1, activity, false)).toBe(false);
+    expect(canSelfValidate(user("autre"), 1, activity, true)).toBe(false);
+  });
+
+  it("est accordée par qui peut valider sur le périmètre", () => {
+    expect(canGrantDelegation(chefDepA, "dep-a")).toBe(true);
+    expect(canGrantDelegation(chefDepA, "dep-b")).toBe(false);
+    expect(canGrantDelegation(chefDepA, null)).toBe(false);
+    expect(canGrantDelegation(dg, null)).toBe(true);
+    expect(canGrantDelegation(admin, "dep-a")).toBe(false);
   });
 });

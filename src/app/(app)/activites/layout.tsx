@@ -22,12 +22,20 @@ export default async function ActivitiesLayout({ children }: { children: React.R
     { href: "/activites/mes-activites", label: "Mes activités" },
     { href: "/activites/calendrier", label: "Calendrier" },
   ];
-  // Contrôle : gestionnaires, et toute personne désignée superviseur.
-  const supervises =
-    canDoActivitySomewhere(user, "validate") ||
-    (await prisma.activityInstance.count({ where: { OR: [{ superviseurId: user.id }, { validateurAttenduId: user.id }] }, take: 1 })) > 0;
-  if (supervises) {
+  // Contrôle : gestionnaires, toute personne désignée superviseur ou
+  // validatrice, et les bénéficiaires d'une délégation d'auto-validation.
+  const canValidate = canDoActivitySomewhere(user, "validate");
+  const [designated, delegations] = await Promise.all([
+    canValidate
+      ? Promise.resolve(0)
+      : prisma.activityInstance.count({ where: { OR: [{ superviseurId: user.id }, { validateurAttenduId: user.id }] }, take: 1 }),
+    prisma.activityDelegation.count({ where: { beneficiaireId: user.id, revoqueeLe: null, fin: { gte: new Date() } }, take: 1 }),
+  ]);
+  if (canValidate || designated > 0 || delegations > 0) {
     items.push({ href: "/activites/validation", label: "Suivi et validation" });
+  }
+  if (canValidate || delegations > 0) {
+    items.push({ href: "/activites/delegations", label: "Délégations" });
   }
   if (readAll) {
     items.push(

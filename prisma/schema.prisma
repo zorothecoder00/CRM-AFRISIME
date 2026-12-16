@@ -772,6 +772,9 @@ model User {
   activityMotifDecisions              ActivityInstance[]                 @relation("ActivityInstanceMotifDecisionPar")
   activityAnomaliesSignalees          ActivityAnomaly[]                  @relation("ActivityAnomalySignalePar")
   activityAnomaliesTraitees           ActivityAnomaly[]                  @relation("ActivityAnomalyTraitePar")
+  activityDelegationsRecues           ActivityDelegation[]               @relation("ActivityDelegationBeneficiaire")
+  activityDelegationsAccordees        ActivityDelegation[]               @relation("ActivityDelegationAccordeePar")
+  activityDelegationsRevoquees        ActivityDelegation[]               @relation("ActivityDelegationRevoqueePar")
 
   @@index([departmentId])
   @@index([roleId])
@@ -919,6 +922,7 @@ model Department {
   documents           Document[]
   processusDocuments  ProcessusDocument[]
   activityTemplates   ActivityTemplate[]    @relation("ActivityTemplateDepartment")
+  activityDelegations ActivityDelegation[]
   conversation        Conversation?
   createdAt           DateTime              @default(now())
 
@@ -7397,6 +7401,7 @@ model ActivityTemplate {
   schedules         ActivitySchedule[]
   instances         ActivityInstance[]
   checklist         ActivityChecklistStep[]
+  delegations       ActivityDelegation[]
 
   @@index([departmentId])
   @@index([statut])
@@ -7723,6 +7728,9 @@ model ActivityDecision {
   decideLe     DateTime             @default(now())
   // Niveau du circuit auquel la décision a été prise (1 = premier contrôle).
   niveau       Int                  @default(1)
+  // Auto-validation par le responsable, au titre de cette délégation.
+  delegationId String?
+  delegation   ActivityDelegation?  @relation(fields: [delegationId], references: [id])
 
   @@unique([submissionId, niveau])
 }
@@ -7775,4 +7783,38 @@ model ActivityAnomaly {
 
   @@index([instanceId])
   @@index([statut])
+}
+
+// ---------------------------------------------------------------------------
+// Activités récurrentes — délégation d'auto-validation (cahier des charges
+// §16, scénario 15 : « ne peut valider ses propres activités, sauf délégation
+// expressément autorisée »). Accordée par une personne ayant le droit de
+// valider sur le périmètre (un modèle précis, ou tout un département), pour une
+// période bornée, avec un motif ; révocable. Le bénéficiaire peut alors valider
+// ses propres activités au premier niveau du circuit seulement.
+// ---------------------------------------------------------------------------
+model ActivityDelegation {
+  id              String             @id @default(cuid())
+  beneficiaireId  String
+  beneficiaire    User               @relation("ActivityDelegationBeneficiaire", fields: [beneficiaireId], references: [id])
+  // Périmètre : un modèle, ou un département (exactement l'un des deux).
+  templateId      String?
+  template        ActivityTemplate?  @relation(fields: [templateId], references: [id])
+  departmentId    String?
+  department      Department?        @relation(fields: [departmentId], references: [id])
+  debut           DateTime
+  fin             DateTime
+  motif           String
+  accordeeParId   String
+  accordeePar     User               @relation("ActivityDelegationAccordeePar", fields: [accordeeParId], references: [id])
+  createdAt       DateTime           @default(now())
+  revoqueeLe      DateTime?
+  revoqueeParId   String?
+  revoqueePar     User?              @relation("ActivityDelegationRevoqueePar", fields: [revoqueeParId], references: [id])
+  motifRevocation String?
+  decisions       ActivityDecision[]
+
+  @@index([beneficiaireId, fin])
+  @@index([templateId])
+  @@index([departmentId])
 }

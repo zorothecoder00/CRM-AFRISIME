@@ -4,7 +4,8 @@ import { getActivitySettings } from "@/lib/activities/engine";
 import { computeKpis, groupKpis, type GroupKpi, type Kpis } from "@/lib/activities/kpi";
 import { buildInstanceWhere, loadReportRows, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
 import { whereDisplayStatus } from "@/lib/activities/status";
-import { canDecideAtLevel, currentLevel, parseCircuit } from "@/lib/activities/validation-circuit";
+import { canDecideAtLevel, currentLevel, delegationCovers, parseCircuit } from "@/lib/activities/validation-circuit";
+import { activeDelegationsOf } from "@/lib/activities/delegations";
 
 // Activités récurrentes dans les tableaux de bord de l'application (cahier
 // des charges §10, « Tableau de bord : consolider les indicateurs validés des
@@ -14,35 +15,61 @@ import { canDecideAtLevel, currentLevel, parseCircuit } from "@/lib/activities/v
 
 const QUEUE_LIMIT = 200;
 
+const QUEUE_INCLUDE = {
+  template: { select: { code: true, intitule: true, departmentId: true } },
+  responsable: { select: { name: true } },
+  equipe: { select: { nom: true } },
+  submissions: { orderBy: { version: "desc" }, take: 1, select: { decisions: { select: { decideurId: true } } } },
+} as const;
+
 /**
  * Soumissions dont le niveau en cours du circuit de validation revient à
- * l'utilisateur (même règle que la page « Suivi et validation »).
+ * l'utilisateur (même règle que la page « Suivi et validation »), plus ses
+ * propres soumissions au premier niveau couvertes par une délégation
+ * d'auto-validation en vigueur (marquées `autoValidation`).
  */
-export async function instancesToDecide(user: ActivityUser) {
-  const soumises = await prisma.activityInstance.findMany({
-    where: { AND: [decidableInstancesWhere(user), { statut: "SOUMISE" }] },
-    include: {
-      template: { select: { code: true, intitule: true, departmentId: true } },
-      responsable: { select: { name: true } },
-      equipe: { select: { nom: true } },
-      submissions: { orderBy: { version: "desc" }, take: 1, select: { decisions: { select: { decideurId: true } } } },
-    },
-    orderBy: { soumiseLe: "asc" },
-    take: QUEUE_LIMIT,
-  });
-  return soumises
-    .map((i) => {
-      const circuit = parseCircuit(i.niveauxValidation);
-      return { ...i, circuit, level: currentLevel(circuit, i.niveauEnCours) };
-    })
-    .filter((i) =>
-      canDecideAtLevel(
-        user,
-        i.level,
-        { responsableId: i.responsableId, superviseurId: i.superviseurId, departmentId: i.template.departmentId },
-        i.submissions[0]?.decisions.map((d) => d.decideurId) ?? []
-      )
-    );
+export async function instancesToDecide(user: ActivityUser, now: Date = new Date()) {
+  const [soumises, delegations] = await Promise.all([
+    prisma.activityInstance.findMany({
+      where: { AND: [decidableInstancesWhere(user), { statut: "SOUMISE" }] },
+      include: QUEUE_INCLUDE,
+      orderBy: { soumiseLe: "asc" },
+      take: QUEUE_LIMIT,
+    }),
+    activeDelegationsOf(user.id, now),
+  ]);
+  const own =
+    delegations.length > 0
+      ? (
+          await prisma.activityInstance.findMany({
+            where: { responsableId: user.id, statut: "SOUMISE", niveauEnCours: 1 },
+            include: QUEUE_INCLUDE,
+            orderBy: { soumiseLe: "asc" },
+            take: QUEUE_LIMIT,
+          })
+        ).filter((i) =>
+          delegations.some((d) =>
+            delegationCovers(d, { responsableId: i.responsableId, templateId: i.templateId, departmentId: i.template.departmentId }, now)
+          )
+        )
+      : [];
+
+  const withLevel = <T extends (typeof soumises)[number]>(i: T) => {
+    const circuit = parseCircuit(i.niveauxValidation);
+    return { ...i, circuit, level: currentLevel(circuit, i.niveauEnCours) };
+  };
+  const others = soumises.map(withLevel).filter((i) =>
+    canDecideAtLevel(
+      user,
+      i.level,
+      { responsableId: i.responsableId, superviseurId: i.superviseurId, departmentId: i.template.departmentId },
+      i.submissions[0]?.decisions.map((d) => d.decideurId) ?? []
+    )
+  );
+  return [
+    ...others.map((i) => ({ ...i, autoValidation: false })),
+    ...own.map(withLevel).map((i) => ({ ...i, autoValidation: true })),
+  ];
 }
 
 export type PersonalActivitySummary = {

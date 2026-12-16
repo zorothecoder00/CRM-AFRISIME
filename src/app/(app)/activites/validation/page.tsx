@@ -125,7 +125,7 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
                           Niveau {Math.min(i.niveauEnCours, i.circuit.length)}/{i.circuit.length} · {levelLabel(i.level)}
                         </Badge>
                       )}
-                      <Badge variant="secondary">À contrôler</Badge>
+                      {i.autoValidation ? <Badge variant="violet">Auto-validation (délégation)</Badge> : <Badge variant="secondary">À contrôler</Badge>}
                     </div>
                   </Link>
                 </li>

@@ -288,7 +288,8 @@ export function notifyDecision(params: {
     }
     const managers = (await departmentManagers(i.template.departmentId)).filter((id) => id !== params.decideurId);
     return send({
-      userIds: [...(await assignees(i)), ...managers],
+      // Pas la personne qui vient de valider (cas d'une auto-validation).
+      userIds: [...(await assignees(i)), ...managers].filter((id) => id !== params.decideurId),
       type: "ACTIVITE_VALIDEE",
       titre: `Validée : ${i.template.intitule}`,
       lien: occurrenceLink(params.instanceId),
@@ -674,6 +675,54 @@ export function notifyAnomalyClosed(anomalyId: string) {
       lien: occurrenceLink(a.instance.id),
       entityType: "ActivityAnomalyClosed",
       entityId: anomalyId,
+    });
+  });
+}
+
+// ---------- Délégation d'auto-validation ----------
+
+/** Délégation accordée : le bénéficiaire en est informé (périmètre et fin). */
+export function notifyDelegationGranted(delegationId: string) {
+  return safely("délégation accordée", async () => {
+    const d = await prisma.activityDelegation.findUniqueOrThrow({
+      where: { id: delegationId },
+      select: {
+        beneficiaireId: true,
+        fin: true,
+        accordeePar: { select: { name: true } },
+        template: { select: { intitule: true } },
+        department: { select: { name: true } },
+      },
+    });
+    const perimetre = d.template ? `« ${d.template.intitule} »` : `les activités du département ${d.department?.name ?? ""}`;
+    return send({
+      userIds: [d.beneficiaireId],
+      type: "ACTIVITE_ATTRIBUEE",
+      titre: `${d.accordeePar.name} vous autorise à valider vous-même ${perimetre}, jusqu'au ${formatLomeDateTime(d.fin)}`,
+      lien: "/activites/mes-activites?statut=soumises",
+      entityType: "ActivityDelegation",
+      entityId: delegationId,
+    });
+  });
+}
+
+/** Auto-validation : la personne qui a accordé la délégation est prévenue (contrôle a posteriori). */
+export function notifyAutoValidation(params: { instanceId: string; delegationId: string; decisionId: string }) {
+  return safely("auto-validation", async () => {
+    const [d, i] = await Promise.all([
+      prisma.activityDelegation.findUniqueOrThrow({ where: { id: params.delegationId }, select: { accordeeParId: true } }),
+      prisma.activityInstance.findUniqueOrThrow({
+        where: { id: params.instanceId },
+        select: { responsable: { select: { name: true } }, template: { select: { intitule: true } } },
+      }),
+    ]);
+    return send({
+      userIds: [d.accordeeParId],
+      type: "ACTIVITE_VALIDEE",
+      titre: `Auto-validée par ${i.responsable?.name ?? "le responsable"} (délégation) : ${i.template.intitule}`,
+      lien: occurrenceLink(params.instanceId),
+      entityType: "ActivityDecision",
+      entityId: params.decisionId,
     });
   });
 }

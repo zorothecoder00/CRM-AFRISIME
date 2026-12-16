@@ -372,3 +372,29 @@ export const activityCategorySchema = z.object({
   libelle: z.string().trim().min(2, "Libellé trop court").max(80, "Libellé trop long"),
 });
 export type ActivityCategoryInput = z.input<typeof activityCategorySchema>;
+
+// ---------- Délégation d'auto-validation ----------
+
+export const activityDelegationSchema = z
+  .object({
+    beneficiaireId: z.string().min(1, "Choisissez le bénéficiaire."),
+    portee: z.enum(["MODELE", "DEPARTEMENT"]),
+    templateId: optionalId,
+    departmentId: optionalId,
+    debut: isoDate,
+    fin: isoDate,
+    motif: z.string().trim().min(5, "Indiquez pourquoi cette délégation est nécessaire."),
+  })
+  .superRefine((d, ctx) => {
+    if (d.portee === "MODELE" && !d.templateId) ctx.addIssue({ code: "custom", message: "Choisissez l'activité.", path: ["templateId"] });
+    if (d.portee === "DEPARTEMENT" && !d.departmentId) ctx.addIssue({ code: "custom", message: "Choisissez le département.", path: ["departmentId"] });
+    if (d.fin < d.debut) ctx.addIssue({ code: "custom", message: "La fin doit suivre le début.", path: ["fin"] });
+    const days = (Date.parse(d.fin) - Date.parse(d.debut)) / 86_400_000;
+    if (days > 366) ctx.addIssue({ code: "custom", message: "Une délégation dure au plus un an.", path: ["fin"] });
+  });
+export type ActivityDelegationInput = z.input<typeof activityDelegationSchema>;
+
+export const revokeDelegationSchema = z.object({
+  delegationId: z.string().min(1),
+  motif: z.string().trim().min(3, "Motif de révocation requis."),
+});

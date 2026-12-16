@@ -18,7 +18,8 @@ import {
   visibleInstancesWhere,
 } from "@/lib/activities/access";
 import { ANOMALY_STATUT_LABELS, GRAVITE_LABELS } from "@/lib/activities/status";
-import { canDecideAtLevel, currentLevel, levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
+import { canDecideAtLevel, canSelfValidate, currentLevel, levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
+import { delegationForInstance } from "@/lib/activities/delegations";
 import {
   MotifReviewPanel,
   ReassignDialog,
@@ -113,7 +114,13 @@ export default async function ActivityInstancePage({ params }: { params: Promise
         orderBy: { version: "desc" },
         include: {
           soumisPar: { select: { name: true } },
-          decisions: { orderBy: { niveau: "asc" }, include: { decideur: { select: { name: true } } } },
+          decisions: {
+            orderBy: { niveau: "asc" },
+            include: {
+              decideur: { select: { name: true } },
+              delegation: { select: { accordeePar: { select: { name: true } } } },
+            },
+          },
         },
       },
     },
@@ -167,7 +174,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
   const circuit = parseCircuit(instance.statut === "PLANIFIEE" ? t.niveauxValidation : instance.niveauxValidation);
   const niveau = Math.min(instance.niveauEnCours, circuit.length);
   const latestDecisions = instance.submissions[0]?.decisions ?? [];
-  const canDecide =
+  const canDecideAsValidator =
     instance.statut === "SOUMISE" &&
     canDecideAtLevel(
       user,
@@ -175,6 +182,13 @@ export default async function ActivityInstancePage({ params }: { params: Promise
       access,
       latestDecisions.map((d) => d.decideurId)
     );
+  // Auto-validation au titre d'une délégation en vigueur (premier niveau seulement).
+  const ownDelegation =
+    !canDecideAsValidator && instance.statut === "SOUMISE" && niveau === 1 && instance.responsableId === user.id
+      ? await delegationForInstance(user.id, { responsableId: instance.responsableId, templateId: t.id, departmentId: t.departmentId }, now)
+      : null;
+  const selfValidation = canSelfValidate(user, niveau, instance, !!ownDelegation);
+  const canDecide = canDecideAsValidator || selfValidation;
   const circuitUserIds = circuit.flatMap((l) => (l.userId ? [l.userId] : []));
   const circuitNames = new Map(
     circuitUserIds.length > 0
@@ -302,6 +316,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                   instanceId={instance.id}
                   steps={instance.steps.map((s) => ({ id: s.id, ordre: s.ordre, intitule: s.intitule }))}
                   nextLevelLabel={niveau < circuit.length ? levelLabel(currentLevel(circuit, niveau + 1), circuitNames) : undefined}
+                  autoValidation={selfValidation}
                 />
               </CardContent>
             </Card>
@@ -426,8 +441,9 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                         {sub.decisions.map((d) => (
                           <p key={d.id} className="rounded-md bg-muted/60 p-2">
                             {circuit.length > 1 || d.niveau > 1 ? `Niveau ${d.niveau} — ` : ""}
-                            {d.decision === "VALIDEE" ? "validée" : "correction demandée"} par {d.decideur.name}, le{" "}
-                            {formatLomeDateTime(d.decideLe)}
+                            {d.decision === "VALIDEE" ? (d.delegation ? "auto-validée" : "validée") : "correction demandée"} par{" "}
+                            {d.decideur.name}, le {formatLomeDateTime(d.decideLe)}
+                            {d.delegation ? ` (délégation accordée par ${d.delegation.accordeePar.name})` : ""}
                             {d.commentaire ? ` : ${d.commentaire}` : ""}
                           </p>
                         ))}

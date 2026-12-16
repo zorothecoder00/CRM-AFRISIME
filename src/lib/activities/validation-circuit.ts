@@ -103,3 +103,45 @@ export function levelLabel(level: NiveauValidation, userNames: ReadonlyMap<strin
   if (level.type === "PERSONNE" && level.userId) return userNames.get(level.userId) ?? NIVEAU_TYPE_LABELS.PERSONNE;
   return NIVEAU_TYPE_LABELS[level.type];
 }
+
+// ---------- Délégation d'auto-validation ----------
+//
+// « Il ne peut valider ses propres activités, sauf délégation expressément
+// autorisée » (cahier des charges §16, scénario 15). Une délégation couvre un
+// modèle précis ou tout un département, sur une période bornée ; elle permet au
+// bénéficiaire de VALIDER (jamais de renvoyer en correction) sa propre activité
+// au PREMIER niveau du circuit. Les niveaux suivants restent à d'autres.
+
+export type DelegationScope = {
+  beneficiaireId: string;
+  templateId: string | null;
+  departmentId: string | null;
+  debut: Date;
+  fin: Date;
+  revoqueeLe: Date | null;
+};
+
+/** La délégation couvre-t-elle cette activité, à cet instant ? */
+export function delegationCovers(
+  d: DelegationScope,
+  instance: { responsableId: string | null; templateId: string; departmentId: string | null },
+  now: Date
+): boolean {
+  if (d.revoqueeLe || d.beneficiaireId !== instance.responsableId) return false;
+  if (now < d.debut || now > d.fin) return false;
+  if (d.templateId) return d.templateId === instance.templateId;
+  return !!d.departmentId && d.departmentId === instance.departmentId;
+}
+
+/** Auto-validation : son activité, au premier niveau, avec une délégation qui la couvre. */
+export function canSelfValidate(user: ActivityUser, niveau: number, instance: { responsableId: string | null }, covered: boolean): boolean {
+  return covered && niveau === 1 && instance.responsableId === user.id;
+}
+
+/**
+ * Accorder une délégation sur ce périmètre : il faut soi-même pouvoir y
+ * valider (responsable du département, ou Direction pour tout périmètre).
+ */
+export function canGrantDelegation(user: ActivityUser, scopeDepartmentId: string | null): boolean {
+  return canDoActivity(user, "validate", scopeDepartmentId);
+}

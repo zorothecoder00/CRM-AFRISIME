@@ -32,10 +32,18 @@ import {
   missingForSubmission,
 } from "@/lib/activities/execution";
 import { isStoredFileUrl } from "@/lib/document-access";
-import { notifyDecision, notifyLevelReached, notifyMotifDeclared, notifySubmitted } from "@/lib/activities/notifications";
+import {
+  notifyAutoValidation,
+  notifyDecision,
+  notifyLevelReached,
+  notifyMotifDeclared,
+  notifySubmitted,
+} from "@/lib/activities/notifications";
+import { delegationForInstance } from "@/lib/activities/delegations";
 import {
   afterValidation,
   canDecideAtLevel,
+  canSelfValidate,
   currentLevel,
   expectedValidatorId,
   parseCircuit,
@@ -450,20 +458,37 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
     throw new Error("Ce niveau a déjà fait l'objet d'une décision, rechargez la page.");
   }
   const priorDeciders = submission.decisions.map((d) => d.decideurId);
+  // Auto-validation : seulement avec une délégation en vigueur, au premier
+  // niveau, et pour valider (on ne se renvoie pas soi-même en correction).
+  let delegationId: string | null = null;
   if (!canDecideAtLevel(user, level, instance.access, priorDeciders)) {
-    throw new Error(
-      instance.responsableId === user.id
-        ? "Vous ne pouvez pas valider votre propre activité."
-        : priorDeciders.includes(user.id)
-          ? "Vous avez déjà validé un niveau de cette soumission : le niveau suivant revient à une autre personne."
-          : "Ce niveau de validation revient à une autre personne."
-    );
+    const own = instance.responsableId === user.id;
+    const delegation = own
+      ? await delegationForInstance(user.id, {
+          responsableId: instance.responsableId,
+          templateId: instance.templateId,
+          departmentId: instance.template.departmentId,
+        })
+      : null;
+    if (!canSelfValidate(user, niveau, instance, !!delegation)) {
+      throw new Error(
+        own
+          ? delegation
+            ? "Votre délégation ne couvre que le premier niveau de validation."
+            : "Vous ne pouvez pas valider votre propre activité sans délégation en vigueur."
+          : priorDeciders.includes(user.id)
+            ? "Vous avez déjà validé un niveau de cette soumission : le niveau suivant revient à une autre personne."
+            : "Ce niveau de validation revient à une autre personne."
+      );
+    }
+    if (data.decision !== "VALIDEE") throw new Error("Une délégation permet de valider sa propre activité, pas de se la renvoyer en correction.");
+    delegationId = delegation!.id;
   }
 
   const now = new Date();
   const step = data.decision === "VALIDEE" ? afterValidation(circuit, niveau) : null;
-  await prisma.$transaction(async (tx) => {
-    await tx.activityDecision.create({
+  const decision = await prisma.$transaction(async (tx) => {
+    const created = await tx.activityDecision.create({
       data: {
         submissionId: submission.id,
         niveau,
@@ -471,6 +496,7 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
         commentaire: data.commentaire,
         decideurId: user.id,
         decideLe: now,
+        delegationId,
       },
     });
     for (const c of data.commentairesEtapes) {
@@ -493,6 +519,7 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
             : { statut: "VALIDEE", clotureLe: now, validateurAttenduId: null },
     });
     if (count === 0) throw new Error("Cette activité vient d'être modifiée, rechargez la page.");
+    return created;
   });
 
   const transmitted = step && !step.final ? step.next : null;
@@ -511,9 +538,11 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
       niveau,
       niveaux: circuit.length,
       ...(transmitted ? { transmisAuNiveau: transmitted } : {}),
+      ...(delegationId ? { autoValidation: true, delegationId } : {}),
       commentaire: data.commentaire ?? null,
     },
   });
+  if (delegationId) await notifyAutoValidation({ instanceId: instance.id, delegationId, decisionId: decision.id });
   if (transmitted) {
     await notifyLevelReached({ instanceId: instance.id, submissionId: submission.id, niveau: transmitted, excludeIds: [...priorDeciders, user.id] });
   } else {
