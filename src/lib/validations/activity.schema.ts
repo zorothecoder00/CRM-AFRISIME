@@ -24,6 +24,30 @@ export const FREQUENCES = [
   "PERSONNALISEE",
 ] as const;
 
+// Circuit de validation (1 à 3 niveaux) — règles dans src/lib/activities/validation-circuit.ts.
+export const NIVEAU_TYPES_SCHEMA = ["SUPERVISEUR", "RESPONSABLE_DEPARTEMENT", "DIRECTION", "PERSONNE"] as const;
+export const niveauxValidationSchema = z
+  .array(
+    z.object({
+      type: z.enum(NIVEAU_TYPES_SCHEMA),
+      userId: optionalId,
+    })
+  )
+  .min(1, "Au moins un niveau de validation.")
+  .max(3, "Trois niveaux au plus.")
+  .superRefine((levels, ctx) => {
+    levels.forEach((l, i) => {
+      if (l.type === "PERSONNE" && !l.userId) {
+        ctx.addIssue({ code: "custom", message: `Niveau ${i + 1} : choisissez la personne.`, path: [i, "userId"] });
+      }
+    });
+    const people = levels.filter((l) => l.type === "PERSONNE").map((l) => l.userId);
+    if (new Set(people).size !== people.length) {
+      ctx.addIssue({ code: "custom", message: "Une même personne ne peut pas valider deux niveaux." });
+    }
+  })
+  .transform((levels) => levels.map((l) => (l.type === "PERSONNE" ? { type: l.type, userId: l.userId } : { type: l.type })));
+
 export const activityTemplateSchema = z
   .object({
     intitule: z.string().trim().min(3, "Intitulé trop court").max(200),
@@ -37,6 +61,7 @@ export const activityTemplateSchema = z
     livrables: optionalText,
     indicateurs: optionalText,
     circuitValidation: optionalText,
+    niveauxValidation: niveauxValidationSchema.default([{ type: "SUPERVISEUR" }]),
   })
   .refine((d) => !d.responsableId || d.responsableId !== d.superviseurId, {
     message: "Le superviseur doit être différent du responsable d'exécution.",

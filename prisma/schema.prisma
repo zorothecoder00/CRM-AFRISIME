@@ -7380,6 +7380,10 @@ model ActivityTemplate {
   indicateurs       String?
   // Règles de contrôle (texte) — le circuit outillé arrive en Phase 2.
   circuitValidation String?
+  // Circuit de validation à plusieurs niveaux (1 à 3), dans l'ordre :
+  // [{ type: SUPERVISEUR | RESPONSABLE_DEPARTEMENT | DIRECTION | PERSONNE, userId? }].
+  // Voir src/lib/activities/validation-circuit.ts.
+  niveauxValidation Json                    @default("[{\"type\":\"SUPERVISEUR\"}]")
   // PONCTUELLE : une activité exceptionnelle et sa seule occurrence, sans
   // programmation ni génération par le moteur.
   nature            ActivityNature          @default(RECURRENTE)
@@ -7531,6 +7535,13 @@ model ActivityInstance {
   // Examen du motif de non-réalisation par le superviseur ou un responsable
   // (cahier des charges §7). Null tant qu'aucun motif n'a été déclaré.
   motifStatut              ActivityMotifStatut?
+  // Circuit copié du modèle au démarrage, niveau en cours d'examen, depuis
+  // quand (retard de validation par niveau) et personne attendue si le niveau
+  // est nominatif (file « À contrôler »).
+  niveauxValidation        Json                   @default("[{\"type\":\"SUPERVISEUR\"}]")
+  niveauEnCours            Int                    @default(1)
+  niveauDepuis             DateTime?
+  validateurAttenduId      String?
   motifDecisionParId       String?
   motifDecisionPar         User?                  @relation("ActivityInstanceMotifDecisionPar", fields: [motifDecisionParId], references: [id])
   motifDecisionLe          DateTime?
@@ -7543,6 +7554,7 @@ model ActivityInstance {
   updatedAt                DateTime               @updatedAt
 
   @@unique([scheduleId, scheduleVersion, datePrevue])
+  @@index([validateurAttenduId])
   @@index([responsableId, debutLe])
   @@index([templateId])
   @@index([equipeId])
@@ -7677,19 +7689,19 @@ model ActivityAttachment {
 // au moment de la soumission. Une correction donne une nouvelle version ; les
 // versions précédentes sont conservées.
 model ActivitySubmission {
-  id            String            @id @default(cuid())
+  id            String             @id @default(cuid())
   instanceId    String
-  instance      ActivityInstance  @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  instance      ActivityInstance   @relation(fields: [instanceId], references: [id], onDelete: Cascade)
   version       Int
   soumisParId   String
-  soumisPar     User              @relation("ActivitySubmissionSoumisPar", fields: [soumisParId], references: [id])
-  soumisLe      DateTime          @default(now())
+  soumisPar     User               @relation("ActivitySubmissionSoumisPar", fields: [soumisParId], references: [id])
+  soumisLe      DateTime           @default(now())
   commentaire   String?
   // [{ intitule, typeReponse, fait, valeur, commentaire }] + pièces jointes.
   contenu       Json
   // Soumise au plus tard à l'échéance (taux de soumission dans les délais).
   dansLesDelais Boolean
-  decision      ActivityDecision?
+  decisions     ActivityDecision[]
 
   @@unique([instanceId, version])
 }
@@ -7702,13 +7714,17 @@ enum ActivityDecisionType {
 // Décision du superviseur (activity_approvals) sur une soumission.
 model ActivityDecision {
   id           String               @id @default(cuid())
-  submissionId String               @unique
+  submissionId String
   submission   ActivitySubmission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   decision     ActivityDecisionType
   commentaire  String?
   decideurId   String
   decideur     User                 @relation("ActivityDecisionDecideur", fields: [decideurId], references: [id])
   decideLe     DateTime             @default(now())
+  // Niveau du circuit auquel la décision a été prise (1 = premier contrôle).
+  niveau       Int                  @default(1)
+
+  @@unique([submissionId, niveau])
 }
 
 // ---------------------------------------------------------------------------

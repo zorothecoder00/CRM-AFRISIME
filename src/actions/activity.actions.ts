@@ -53,11 +53,20 @@ function revalidateModule() {
 
 // ---------- Bibliothèque ----------
 
+/** Les personnes désignées dans un circuit de validation doivent exister et être actives. */
+async function assertCircuitUsers(levels: { type: string; userId?: string }[]) {
+  const ids = levels.flatMap((l) => (l.userId ? [l.userId] : []));
+  if (ids.length === 0) return;
+  const found = await prisma.user.count({ where: { id: { in: ids }, isActive: true } });
+  if (found !== new Set(ids).size) throw new Error("Une personne du circuit de validation est introuvable ou inactive.");
+}
+
 export async function createActivityTemplate(input: ActivityTemplateInput) {
   const user = await requireUser();
   const data = activityTemplateSchema.parse(input);
   assertCanDoActivity(user, "create", data.departmentId ?? null);
   await assertCategoryUsable(data.categorie);
+  await assertCircuitUsers(data.niveauxValidation);
 
   const template = await prisma.$transaction(async (tx) => {
     const code = await nextActivityCode(tx);
@@ -75,6 +84,7 @@ export async function createActivityTemplate(input: ActivityTemplateInput) {
         livrables: data.livrables,
         indicateurs: data.indicateurs,
         circuitValidation: data.circuitValidation,
+        niveauxValidation: data.niveauxValidation,
         createdById: user.id,
       },
     });
@@ -99,6 +109,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
   assertCanDoActivity(user, "update", data.departmentId ?? null);
   if (existing.statut === "ARCHIVE") throw new Error("Un modèle archivé ne peut plus être modifié.");
   await assertCategoryUsable(data.categorie, existing.categorie);
+  await assertCircuitUsers(data.niveauxValidation);
 
   await prisma.activityTemplate.update({
     where: { id: templateId },
@@ -114,6 +125,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
       livrables: data.livrables ?? null,
       indicateurs: data.indicateurs ?? null,
       circuitValidation: data.circuitValidation ?? null,
+      niveauxValidation: data.niveauxValidation,
     },
   });
 
@@ -123,8 +135,18 @@ export async function updateActivityTemplate(templateId: string, input: Activity
     entityType: "ActivityTemplate",
     entityId: templateId,
     changes: {
-      avant: { intitule: existing.intitule, categorie: existing.categorie, departmentId: existing.departmentId },
-      apres: { intitule: data.intitule, categorie: data.categorie, departmentId: data.departmentId ?? null },
+      avant: {
+        intitule: existing.intitule,
+        categorie: existing.categorie,
+        departmentId: existing.departmentId,
+        niveauxValidation: existing.niveauxValidation,
+      },
+      apres: {
+        intitule: data.intitule,
+        categorie: data.categorie,
+        departmentId: data.departmentId ?? null,
+        niveauxValidation: data.niveauxValidation,
+      },
     },
   });
   revalidateModule();

@@ -257,7 +257,7 @@ async function seedGuideActivities(dgId: string) {
         await prisma.activitySubmission.create({
           data: {
             instanceId: inst.id, version: 1, soumisParId: t.schedule.responsableId, soumisLe, dansLesDelais: kind === "ok", contenu: { etapes: [], pieces: [] },
-            decision: { create: { decision: "VALIDEE", decideurId: t.schedule.superviseurId, decideLe } },
+            decisions: { create: { decision: "VALIDEE", decideurId: t.schedule.superviseurId, decideLe } },
           },
         });
       }
@@ -372,7 +372,7 @@ async function seedGuideActivities(dgId: string) {
   await prisma.activitySubmission.create({
     data: {
       instanceId: controlee.id, version: 1, soumisParId: collab, soumisLe: new Date(now - 96.5 * H), dansLesDelais: true, contenu: { etapes: [], pieces: [] },
-      decision: { create: { decision: "VALIDEE", decideurId: chef, decideLe: new Date(now - 90 * H) } },
+      decisions: { create: { decision: "VALIDEE", decideurId: chef, decideLe: new Date(now - 90 * H) } },
     },
   });
   await prisma.activityAnomaly.create({

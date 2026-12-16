@@ -5,6 +5,7 @@ import { assigneeLabel, teamLabel } from "@/lib/activities/access";
 import type { NotificationChannel, NotificationType } from "@/generated/prisma/enums";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { civilKey, formatLomeDateTime, formatLomeTime, lomeInstant, addCivilDays, todayCivil } from "@/lib/activities/time";
+import { currentLevel, parseCircuit, type NiveauValidation } from "@/lib/activities/validation-circuit";
 
 // Notifications du module Activités récurrentes (Phase 3, tableau §9).
 // Toutes passent par createNotification : idempotentes grâce à la contrainte
@@ -103,6 +104,42 @@ async function controllers(instance: { superviseurId: string | null; responsable
   return ids.filter((id) => id !== instance.responsableId);
 }
 
+/** Responsables (périmètre + droit de valider) du département, sinon la Direction. */
+async function departmentValidators(departmentId: string | null): Promise<string[]> {
+  const validators = new Set(await usersWithPermission(PERMISSIONS.ACTIVITY_VALIDATE));
+  const managers = (await departmentManagers(departmentId)).filter((id) => validators.has(id));
+  return managers.length > 0 ? managers : (await direction()).filter((id) => validators.has(id));
+}
+
+/**
+ * Personnes à prévenir pour un niveau du circuit de validation, hors le
+ * responsable de l'activité et les personnes ayant déjà validé un niveau.
+ */
+async function levelValidators(
+  level: NiveauValidation,
+  instance: { superviseurId: string | null; responsableId: string | null; departmentId: string | null },
+  excludeIds: readonly string[] = []
+): Promise<string[]> {
+  let ids: string[];
+  switch (level.type) {
+    case "SUPERVISEUR":
+      ids = await controllers(instance);
+      break;
+    case "RESPONSABLE_DEPARTEMENT":
+      ids = await departmentValidators(instance.departmentId);
+      break;
+    case "DIRECTION": {
+      const validators = new Set(await usersWithPermission(PERMISSIONS.ACTIVITY_VALIDATE));
+      ids = (await direction()).filter((id) => validators.has(id));
+      break;
+    }
+    case "PERSONNE":
+      ids = level.userId && level.userId !== instance.responsableId ? [level.userId] : await departmentValidators(instance.departmentId);
+      break;
+  }
+  return ids.filter((id) => id !== instance.responsableId && !excludeIds.includes(id));
+}
+
 async function safely<T>(label: string, fn: () => Promise<T>): Promise<T | null> {
   try {
     return await fn();
@@ -184,17 +221,44 @@ export function notifySubmitted(instanceId: string, submissionId: string) {
       select: {
         responsableId: true,
         superviseurId: true,
+        niveauxValidation: true,
         responsable: { select: { name: true } },
         template: { select: { intitule: true, departmentId: true } },
       },
     });
+    const circuit = parseCircuit(i.niveauxValidation);
     return send({
-      userIds: await controllers({ ...i, departmentId: i.template.departmentId }),
+      userIds: await levelValidators(currentLevel(circuit, 1), { ...i, departmentId: i.template.departmentId }),
       type: "ACTIVITE_SOUMISE",
       titre: `À contrôler : ${i.template.intitule} (soumise par ${assigneeLabel(i)})`,
       lien: occurrenceLink(instanceId),
       entityType: "ActivitySubmission",
       entityId: submissionId,
+    });
+  });
+}
+
+/** Niveau validé, transmis au suivant : prévenir les validateurs de ce niveau. */
+export function notifyLevelReached(params: { instanceId: string; submissionId: string; niveau: number; excludeIds: string[] }) {
+  return safely("niveau de validation", async () => {
+    const i = await prisma.activityInstance.findUniqueOrThrow({
+      where: { id: params.instanceId },
+      select: {
+        responsableId: true,
+        superviseurId: true,
+        niveauxValidation: true,
+        responsable: { select: { name: true } },
+        template: { select: { intitule: true, departmentId: true } },
+      },
+    });
+    const circuit = parseCircuit(i.niveauxValidation);
+    return send({
+      userIds: await levelValidators(currentLevel(circuit, params.niveau), { ...i, departmentId: i.template.departmentId }, params.excludeIds),
+      type: "ACTIVITE_SOUMISE",
+      titre: `À valider (niveau ${params.niveau}/${circuit.length}) : ${i.template.intitule} (${assigneeLabel(i)})`,
+      lien: occurrenceLink(params.instanceId),
+      entityType: "ActivitySubmission",
+      entityId: `${params.submissionId}:n${params.niveau}`,
     });
   });
 }
@@ -319,19 +383,37 @@ export async function runActivityReminders(now: Date = new Date()): Promise<Remi
     });
   }
 
-  // Retard de validation : rappel au contrôleur, suivi séparément du retard d'exécution.
+  // Retard de validation : rappel aux validateurs du niveau en cours, compté
+  // depuis l'arrivée à ce niveau ; suivi séparément du retard d'exécution.
+  const validationLimit = new Date(now.getTime() - settings.delaiValidationHeures * 3600 * 1000);
   const waiting = await prisma.activityInstance.findMany({
-    where: { statut: "SOUMISE", soumiseLe: { lt: new Date(now.getTime() - settings.delaiValidationHeures * 3600 * 1000) } },
-    select,
+    where: {
+      statut: "SOUMISE",
+      OR: [{ niveauDepuis: { lt: validationLimit } }, { niveauDepuis: null, soumiseLe: { lt: validationLimit } }],
+    },
+    select: {
+      ...select,
+      niveauxValidation: true,
+      niveauEnCours: true,
+      submissions: { orderBy: { version: "desc" }, take: 1, select: { id: true, decisions: { select: { decideurId: true } } } },
+    },
   });
   for (const i of waiting) {
+    const circuit = parseCircuit(i.niveauxValidation);
+    const last = i.submissions[0];
+    const niveauLabel = circuit.length > 1 ? ` (niveau ${i.niveauEnCours}/${circuit.length})` : "";
     result.retardsValidation += await send({
-      userIds: await controllers({ ...i, departmentId: i.template.departmentId }),
+      userIds: await levelValidators(
+        currentLevel(circuit, i.niveauEnCours),
+        { ...i, departmentId: i.template.departmentId },
+        last?.decisions.map((d) => d.decideurId) ?? []
+      ),
       type: "ACTIVITE_RETARD",
-      titre: `Validation en attente depuis plus de ${settings.delaiValidationHeures} h : ${i.template.intitule}`,
+      titre: `Validation en attente depuis plus de ${settings.delaiValidationHeures} h${niveauLabel} : ${i.template.intitule}`,
       lien: occurrenceLink(i.id),
       entityType: "ActivityValidation",
-      entityId: i.id,
+      // Un rappel par soumission et par niveau.
+      entityId: last ? `${i.id}:${last.id}:n${i.niveauEnCours}` : i.id,
     });
   }
 
@@ -392,12 +474,19 @@ export async function runDailyActivityDigest(now: Date = new Date()): Promise<nu
       where: { statut: { in: [...OPEN_STATUSES] }, echeanceLe: { lt: now } },
       _count: { _all: true },
     }),
+    // À contrôler : le superviseur au premier niveau, la personne désignée
+    // aux niveaux nominatifs (les autres niveaux ont leurs propres rappels).
     prisma.activityInstance.groupBy({
       by: ["superviseurId"],
-      where: { statut: "SOUMISE", superviseurId: { not: null } },
+      where: { statut: "SOUMISE", niveauEnCours: 1, validateurAttenduId: null, superviseurId: { not: null } },
       _count: { _all: true },
     }),
   ]);
+  const toControlByPerson = await prisma.activityInstance.groupBy({
+    by: ["validateurAttenduId"],
+    where: { statut: "SOUMISE", validateurAttenduId: { not: null } },
+    _count: { _all: true },
+  });
   const todoBy = countBy(todo.map((r) => ({ key: r.responsableId, count: r._count._all })));
   // Occurrences d'équipe pas encore prises en charge : comptées « à faire »
   // pour chaque membre de l'équipe.
@@ -412,6 +501,9 @@ export async function runDailyActivityDigest(now: Date = new Date()): Promise<nu
   }
   const lateBy = countBy(late.map((r) => ({ key: r.responsableId, count: r._count._all })));
   const controlBy = countBy(toControl.map((r) => ({ key: r.superviseurId, count: r._count._all })));
+  for (const r of toControlByPerson) {
+    if (r.validateurAttenduId) controlBy.set(r.validateurAttenduId, (controlBy.get(r.validateurAttenduId) ?? 0) + r._count._all);
+  }
 
   let sent = 0;
   for (const userId of new Set([...todoBy.keys(), ...lateBy.keys(), ...controlBy.keys()])) {

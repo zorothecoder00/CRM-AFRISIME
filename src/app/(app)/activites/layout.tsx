@@ -25,7 +25,7 @@ export default async function ActivitiesLayout({ children }: { children: React.R
   // Contrôle : gestionnaires, et toute personne désignée superviseur.
   const supervises =
     canDoActivitySomewhere(user, "validate") ||
-    (await prisma.activityInstance.count({ where: { superviseurId: user.id }, take: 1 })) > 0;
+    (await prisma.activityInstance.count({ where: { OR: [{ superviseurId: user.id }, { validateurAttenduId: user.id }] }, take: 1 })) > 0;
   if (supervises) {
     items.push({ href: "/activites/validation", label: "Suivi et validation" });
   }

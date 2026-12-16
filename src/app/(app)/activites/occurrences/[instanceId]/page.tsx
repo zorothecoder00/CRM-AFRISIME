@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BackLink } from "@/components/ui/back-link";
 import {
   canCancelInstance,
-  canDecideInstance,
   canDeclareNotRealized,
   canExecuteInstance,
   canReadAllActivities,
@@ -19,6 +18,7 @@ import {
   visibleInstancesWhere,
 } from "@/lib/activities/access";
 import { ANOMALY_STATUT_LABELS, GRAVITE_LABELS } from "@/lib/activities/status";
+import { canDecideAtLevel, currentLevel, levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
 import {
   MotifReviewPanel,
   ReassignDialog,
@@ -113,7 +113,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
         orderBy: { version: "desc" },
         include: {
           soumisPar: { select: { name: true } },
-          decision: { include: { decideur: { select: { name: true } } } },
+          decisions: { orderBy: { niveau: "asc" }, include: { decideur: { select: { name: true } } } },
         },
       },
     },
@@ -162,10 +162,28 @@ export default async function ActivityInstancePage({ params }: { params: Promise
   const isExecutor = canExecuteInstance(user, access);
   const editable = isExecutor && (instance.statut === "EN_COURS" || instance.statut === "A_CORRIGER");
   const canStart = isExecutor && instance.statut === "PLANIFIEE" && instance.debutLe <= now;
-  const canDecide = canDecideInstance(user, access) && instance.statut === "SOUMISE";
+  // Circuit de validation : celui du modèle tant que l'occurrence n'est pas
+  // démarrée, puis celui copié à son démarrage.
+  const circuit = parseCircuit(instance.statut === "PLANIFIEE" ? t.niveauxValidation : instance.niveauxValidation);
+  const niveau = Math.min(instance.niveauEnCours, circuit.length);
+  const latestDecisions = instance.submissions[0]?.decisions ?? [];
+  const canDecide =
+    instance.statut === "SOUMISE" &&
+    canDecideAtLevel(
+      user,
+      currentLevel(circuit, niveau),
+      access,
+      latestDecisions.map((d) => d.decideurId)
+    );
+  const circuitUserIds = circuit.flatMap((l) => (l.userId ? [l.userId] : []));
+  const circuitNames = new Map(
+    circuitUserIds.length > 0
+      ? (await prisma.user.findMany({ where: { id: { in: circuitUserIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name])
+      : []
+  );
   const open = ["PLANIFIEE", "EN_COURS", "A_CORRIGER"].includes(instance.statut);
   const validationLate = isValidationLate(instance, settings.delaiValidationHeures, now);
-  const lastDecision = instance.submissions[0]?.decision;
+  const lastDecision = latestDecisions[latestDecisions.length - 1];
 
   const toRow = (a: { id: string; nom: string; createdAt: Date; uploadedById: string; uploadedBy: { name: string } }): AttachmentRow => ({
     id: a.id,
@@ -274,12 +292,16 @@ export default async function ActivityInstancePage({ params }: { params: Promise
           {canDecide && (
             <Card className="border-primary/40">
               <CardHeader>
-                <CardTitle className="text-base">Contrôle de la soumission</CardTitle>
+                <CardTitle className="text-base">
+                  Contrôle de la soumission
+                  {circuit.length > 1 && ` — niveau ${niveau}/${circuit.length} (${levelLabel(currentLevel(circuit, niveau), circuitNames)})`}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <DecisionPanel
                   instanceId={instance.id}
                   steps={instance.steps.map((s) => ({ id: s.id, ordre: s.ordre, intitule: s.intitule }))}
+                  nextLevelLabel={niveau < circuit.length ? levelLabel(currentLevel(circuit, niveau + 1), circuitNames) : undefined}
                 />
               </CardContent>
             </Card>
@@ -369,11 +391,20 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                         <span className="font-medium">Version {sub.version}</span> — soumise par {sub.soumisPar.name} le{" "}
                         {formatLomeDateTime(sub.soumisLe)}
                         {!sub.dansLesDelais && <Badge variant="warning" className="ml-2">Après l&apos;échéance</Badge>}
-                        {sub.decision && (
-                          <Badge variant={sub.decision.decision === "VALIDEE" ? "success" : "warning"} className="ml-2">
-                            {sub.decision.decision === "VALIDEE" ? "Validée" : "Renvoyée en correction"}
-                          </Badge>
-                        )}
+                        {(() => {
+                          const last = sub.decisions[sub.decisions.length - 1];
+                          if (!last) return null;
+                          const complete = last.decision === "A_CORRIGER" || (sub === instance.submissions[0] ? instance.statut === "VALIDEE" : true);
+                          return (
+                            <Badge variant={last.decision === "A_CORRIGER" ? "warning" : complete ? "success" : "info"} className="ml-2">
+                              {last.decision === "A_CORRIGER"
+                                ? "Renvoyée en correction"
+                                : complete
+                                  ? "Validée"
+                                  : `Validée au niveau ${last.niveau}, en cours`}
+                            </Badge>
+                          );
+                        })()}
                       </summary>
                       <div className="mt-2 space-y-2">
                         {sub.commentaire && <p className="whitespace-pre-wrap text-muted-foreground">Note : {sub.commentaire}</p>}
@@ -392,12 +423,14 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                         {content.pieces && content.pieces.length > 0 && (
                           <p className="text-muted-foreground">Pièces : {content.pieces.map((p) => p.nom).join(", ")}</p>
                         )}
-                        {sub.decision && (
-                          <p className="rounded-md bg-muted/60 p-2">
-                            {sub.decision.decideur.name}, le {formatLomeDateTime(sub.decision.decideLe)}
-                            {sub.decision.commentaire ? ` : ${sub.decision.commentaire}` : ""}
+                        {sub.decisions.map((d) => (
+                          <p key={d.id} className="rounded-md bg-muted/60 p-2">
+                            {circuit.length > 1 || d.niveau > 1 ? `Niveau ${d.niveau} — ` : ""}
+                            {d.decision === "VALIDEE" ? "validée" : "correction demandée"} par {d.decideur.name}, le{" "}
+                            {formatLomeDateTime(d.decideLe)}
+                            {d.commentaire ? ` : ${d.commentaire}` : ""}
                           </p>
-                        )}
+                        ))}
                       </div>
                     </details>
                   );
@@ -426,7 +459,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
               )}
               {t.circuitValidation && (
                 <div>
-                  <p className="font-medium">Contrôle</p>
+                  <p className="font-medium">Règles de contrôle</p>
                   <p className="whitespace-pre-wrap text-muted-foreground">{t.circuitValidation}</p>
                 </div>
               )}
@@ -456,6 +489,28 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                 }
               />
               <Info label="Superviseur" value={instance.superviseur?.name ?? "— (contrôle par le responsable du département)"} />
+              <div>
+                <p className="text-xs text-muted-foreground">Circuit de validation</p>
+                <ol className="mt-0.5 space-y-0.5">
+                  {circuit.map((level, idx) => {
+                    const n = idx + 1;
+                    const decided = latestDecisions.find((d) => d.niveau === n && d.decision === "VALIDEE");
+                    const state =
+                      instance.statut === "VALIDEE" || decided
+                        ? `validé${decided ? ` par ${decided.decideur.name}` : ""}`
+                        : instance.statut === "SOUMISE" && n === niveau
+                          ? "en attente"
+                          : null;
+                    return (
+                      <li key={n}>
+                        {circuit.length > 1 ? `${n}. ` : ""}
+                        {levelLabel(level, circuitNames)}
+                        {state && <span className="text-muted-foreground"> — {state}</span>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
               <Info label="Catégorie" value={t.categorieRef.libelle} />
               <Info label="Département" value={t.department?.name ?? "—"} />
               {instance.schedule ? (

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
 import { useAction } from "@/hooks/use-action";
 import { createActivityTemplate, updateActivityTemplate } from "@/actions/activity.actions";
 import {
@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { OptionSelect, type Option } from "@/components/activities/option-select";
 import { AssigneeFields } from "@/components/activities/assignee-fields";
+import { MAX_NIVEAUX, NIVEAU_TYPES, NIVEAU_TYPE_LABELS } from "@/lib/activities/validation-circuit";
 
 const EMPTY: ActivityTemplateInput = {
   intitule: "",
@@ -33,6 +34,7 @@ const EMPTY: ActivityTemplateInput = {
   livrables: "",
   indicateurs: "",
   circuitValidation: "",
+  niveauxValidation: [{ type: "SUPERVISEUR" }],
 };
 
 export function TemplateFormDialog({
@@ -178,10 +180,22 @@ export function TemplateFormDialog({
               <Textarea id="indicateurs" rows={2} {...register("indicateurs")} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="circuitValidation">Circuit de validation</Label>
-              <Textarea id="circuitValidation" rows={2} placeholder="Qui contrôle, selon quelles règles" {...register("circuitValidation")} />
+              <Label htmlFor="circuitValidation">Règles de contrôle</Label>
+              <Textarea id="circuitValidation" rows={2} placeholder="Ce que le validateur vérifie" {...register("circuitValidation")} />
             </div>
           </div>
+          <CircuitEditor
+            levels={watch("niveauxValidation") ?? []}
+            users={users}
+            onChange={(levels) => setValue("niveauxValidation", levels, { shouldValidate: true })}
+            error={
+              (errors.niveauxValidation as { message?: string; root?: { message?: string } } | undefined)?.message ??
+              (errors.niveauxValidation as { root?: { message?: string } } | undefined)?.root?.message ??
+              (Array.isArray(errors.niveauxValidation)
+                ? errors.niveauxValidation.find((e) => e?.userId?.message)?.userId?.message
+                : undefined)
+            }
+          />
           <div className="flex justify-end">
             <Button type="submit" disabled={isPending}>
               {template ? "Enregistrer" : "Créer le modèle"}
@@ -190,5 +204,70 @@ export function TemplateFormDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type Level = NonNullable<ActivityTemplateInput["niveauxValidation"]>[number];
+
+/** Circuit de validation : 1 à 3 niveaux, contrôlés dans l'ordre. */
+function CircuitEditor({
+  levels,
+  users,
+  onChange,
+  error,
+}: {
+  levels: Level[];
+  users: Option[];
+  onChange: (levels: Level[]) => void;
+  error?: string;
+}) {
+  const update = (i: number, level: Level) => onChange(levels.map((l, j) => (j === i ? level : l)));
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <Label>Circuit de validation</Label>
+      <ol className="space-y-2">
+        {levels.map((level, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-2">
+            <span className="w-16 shrink-0 text-sm text-muted-foreground">Niveau {i + 1}</span>
+            <div className="min-w-44 flex-1">
+              <OptionSelect
+                value={level.type}
+                onChange={(v) => update(i, { type: (v || "SUPERVISEUR") as Level["type"], userId: undefined })}
+                options={NIVEAU_TYPES.map((t) => ({ id: t, label: NIVEAU_TYPE_LABELS[t] }))}
+              />
+            </div>
+            {level.type === "PERSONNE" && (
+              <div className="min-w-44 flex-1">
+                <OptionSelect value={level.userId ?? ""} onChange={(v) => update(i, { type: "PERSONNE", userId: v })} options={users} />
+              </div>
+            )}
+            {levels.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => onChange(levels.filter((_, j) => j !== i))}
+                aria-label={`Retirer le niveau ${i + 1}`}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </li>
+        ))}
+      </ol>
+      {levels.length < MAX_NIVEAUX && (
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...levels, { type: "DIRECTION" }])}>
+          <Plus className="mr-1.5 h-4 w-4" />
+          Ajouter un niveau
+        </Button>
+      )}
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <p className="text-xs text-muted-foreground">
+        Chaque niveau valide ou renvoie en correction, dans l&apos;ordre ; l&apos;activité n&apos;est validée qu&apos;au dernier niveau. Une
+        même personne ne valide pas deux niveaux, et le responsable de l&apos;activité ne la valide jamais. Les activités déjà
+        démarrées gardent le circuit en vigueur à leur démarrage.
+      </p>
+    </div>
   );
 }

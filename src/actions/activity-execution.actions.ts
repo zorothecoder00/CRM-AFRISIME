@@ -19,7 +19,6 @@ import {
 } from "@/lib/validations/activity.schema";
 import {
   canCancelInstance,
-  canDecideInstance,
   canDeclareNotRealized,
   canExecuteInstance,
   assertCanDoActivity,
@@ -33,7 +32,14 @@ import {
   missingForSubmission,
 } from "@/lib/activities/execution";
 import { isStoredFileUrl } from "@/lib/document-access";
-import { notifyDecision, notifyMotifDeclared, notifySubmitted } from "@/lib/activities/notifications";
+import { notifyDecision, notifyLevelReached, notifyMotifDeclared, notifySubmitted } from "@/lib/activities/notifications";
+import {
+  afterValidation,
+  canDecideAtLevel,
+  currentLevel,
+  expectedValidatorId,
+  parseCircuit,
+} from "@/lib/activities/validation-circuit";
 
 // Module « Activités récurrentes » — Phase 2 : checklist des modèles,
 // exécution (démarrage, réponses, preuves, soumission) et contrôle
@@ -205,10 +211,10 @@ export async function startActivityInstance(instanceId: string) {
   if (instance.debutLe > now) throw new Error("Cette activité n'est pas encore ouverte.");
 
   await prisma.$transaction(async (tx) => {
-    const steps = await tx.activityChecklistStep.findMany({
-      where: { templateId: instance.templateId },
-      orderBy: { ordre: "asc" },
-    });
+    const [steps, template] = await Promise.all([
+      tx.activityChecklistStep.findMany({ where: { templateId: instance.templateId }, orderBy: { ordre: "asc" } }),
+      tx.activityTemplate.findUniqueOrThrow({ where: { id: instance.templateId }, select: { niveauxValidation: true } }),
+    ]);
     const already = await tx.activityInstanceStep.count({ where: { instanceId } });
     if (already === 0 && steps.length > 0) {
       await tx.activityInstanceStep.createMany({
@@ -229,7 +235,13 @@ export async function startActivityInstance(instanceId: string) {
     // contre une double prise en charge).
     const { count } = await tx.activityInstance.updateMany({
       where: { id: instanceId, statut: "PLANIFIEE", ...(claim ? { responsableId: null } : {}) },
-      data: { statut: "EN_COURS", demarreLe: now, ...(claim ? { responsableId: user.id } : {}) },
+      data: {
+        statut: "EN_COURS",
+        demarreLe: now,
+        // Circuit de validation en vigueur au démarrage (comme la checklist).
+        niveauxValidation: parseCircuit(template.niveauxValidation),
+        ...(claim ? { responsableId: user.id } : {}),
+      },
     });
     if (count === 0) throw new Error("Cette activité a déjà été démarrée ou prise en charge par un autre membre.");
   });
@@ -390,7 +402,14 @@ export async function submitActivityInstance(input: { instanceId: string; commen
     });
     const { count } = await tx.activityInstance.updateMany({
       where: { id: instance.id, statut: { in: [...EDITABLE] } },
-      data: { statut: "SOUMISE", soumiseLe: now },
+      // Chaque soumission (y compris après correction) repart du niveau 1.
+      data: {
+        statut: "SOUMISE",
+        soumiseLe: now,
+        niveauEnCours: 1,
+        niveauDepuis: now,
+        validateurAttenduId: expectedValidatorId(currentLevel(parseCircuit(instance.niveauxValidation), 1)),
+      },
     });
     if (count === 0) throw new Error("Cette activité a déjà été soumise.");
     return created;
@@ -408,32 +427,46 @@ export async function submitActivityInstance(input: { instanceId: string; commen
   return { ok: true, version };
 }
 
-/** Décision du superviseur sur la dernière soumission : validation ou retour à corriger. */
+/**
+ * Décision au niveau en cours du circuit sur la dernière soumission :
+ * validation (transmise au niveau suivant, ou définitive au dernier niveau)
+ * ou retour à corriger (l'activité revient au collaborateur).
+ */
 export async function decideActivityInstance(input: DecideInstanceInput) {
   const user = await requireUser();
   const data = decideInstanceSchema.parse(input);
   const instance = await loadInstance(data.instanceId, user.id);
-  if (!canDecideInstance(user, instance.access)) {
-    throw new Error(
-      instance.responsableId === user.id
-        ? "Vous ne pouvez pas valider votre propre activité."
-        : "Seul le superviseur ou un responsable du département peut contrôler cette activité."
-    );
-  }
   if (instance.statut !== "SOUMISE") throw new Error("Seule une activité soumise peut être contrôlée.");
 
   const submission = await prisma.activitySubmission.findFirstOrThrow({
     where: { instanceId: instance.id },
     orderBy: { version: "desc" },
-    include: { decision: { select: { id: true } } },
+    include: { decisions: { select: { niveau: true, decideurId: true } } },
   });
-  if (submission.decision) throw new Error("Cette soumission a déjà fait l'objet d'une décision.");
+  const circuit = parseCircuit(instance.niveauxValidation);
+  const niveau = Math.min(instance.niveauEnCours, circuit.length);
+  const level = currentLevel(circuit, niveau);
+  if (submission.decisions.some((d) => d.niveau >= niveau)) {
+    throw new Error("Ce niveau a déjà fait l'objet d'une décision, rechargez la page.");
+  }
+  const priorDeciders = submission.decisions.map((d) => d.decideurId);
+  if (!canDecideAtLevel(user, level, instance.access, priorDeciders)) {
+    throw new Error(
+      instance.responsableId === user.id
+        ? "Vous ne pouvez pas valider votre propre activité."
+        : priorDeciders.includes(user.id)
+          ? "Vous avez déjà validé un niveau de cette soumission : le niveau suivant revient à une autre personne."
+          : "Ce niveau de validation revient à une autre personne."
+    );
+  }
 
   const now = new Date();
+  const step = data.decision === "VALIDEE" ? afterValidation(circuit, niveau) : null;
   await prisma.$transaction(async (tx) => {
     await tx.activityDecision.create({
       data: {
         submissionId: submission.id,
+        niveau,
         decision: data.decision,
         commentaire: data.commentaire,
         decideurId: user.id,
@@ -447,30 +480,53 @@ export async function decideActivityInstance(input: DecideInstanceInput) {
       });
     }
     const { count } = await tx.activityInstance.updateMany({
-      where: { id: instance.id, statut: "SOUMISE" },
+      where: { id: instance.id, statut: "SOUMISE", niveauEnCours: instance.niveauEnCours },
       data:
-        data.decision === "VALIDEE"
-          ? { statut: "VALIDEE", clotureLe: now }
-          : { statut: "A_CORRIGER" },
+        data.decision === "A_CORRIGER"
+          ? { statut: "A_CORRIGER", validateurAttenduId: null }
+          : step && !step.final
+            ? {
+                niveauEnCours: step.next,
+                niveauDepuis: now,
+                validateurAttenduId: expectedValidatorId(currentLevel(circuit, step.next)),
+              }
+            : { statut: "VALIDEE", clotureLe: now, validateurAttenduId: null },
     });
     if (count === 0) throw new Error("Cette activité vient d'être modifiée, rechargez la page.");
   });
 
+  const transmitted = step && !step.final ? step.next : null;
   await logAudit({
     userId: user.id,
-    action: data.decision === "VALIDEE" ? "activity_instance.validated" : "activity_instance.correction_requested",
+    action:
+      data.decision === "A_CORRIGER"
+        ? "activity_instance.correction_requested"
+        : transmitted
+          ? "activity_instance.level_validated"
+          : "activity_instance.validated",
     entityType: "ActivityInstance",
     entityId: instance.id,
-    changes: { version: submission.version, commentaire: data.commentaire ?? null },
+    changes: {
+      version: submission.version,
+      niveau,
+      niveaux: circuit.length,
+      ...(transmitted ? { transmisAuNiveau: transmitted } : {}),
+      commentaire: data.commentaire ?? null,
+    },
   });
-  await notifyDecision({
-    instanceId: instance.id,
-    submissionId: submission.id,
-    decision: data.decision,
-    commentaire: data.commentaire,
-    decideurId: user.id,
-  });
+  if (transmitted) {
+    await notifyLevelReached({ instanceId: instance.id, submissionId: submission.id, niveau: transmitted, excludeIds: [...priorDeciders, user.id] });
+  } else {
+    await notifyDecision({
+      instanceId: instance.id,
+      submissionId: submission.id,
+      decision: data.decision,
+      commentaire: data.commentaire,
+      decideurId: user.id,
+    });
+  }
   revalidateInstance(instance.id);
+  return { niveau, transmisAuNiveau: transmitted, niveaux: circuit.length };
 }
 
 /**

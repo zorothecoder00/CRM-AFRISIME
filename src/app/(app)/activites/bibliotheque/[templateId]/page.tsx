@@ -25,6 +25,7 @@ import {
 import { getActivitySettings } from "@/lib/activities/engine";
 import { teamOptions } from "@/lib/activities/teams";
 import { categoryLabelMap, categoryOptions, getActivityCategories } from "@/lib/activities/categories";
+import { levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
 import { assigneeLabel } from "@/lib/activities/access";
 import { civilKey, formatCivilDate, todayCivil, toLomeLocalInput } from "@/lib/activities/time";
 
@@ -91,6 +92,13 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
   ]);
 
   const userOptions = users.map((u) => ({ id: u.id, label: u.name }));
+  const circuit = parseCircuit(template.niveauxValidation);
+  const circuitIds = circuit.flatMap((l) => (l.userId ? [l.userId] : []));
+  const circuitNames = new Map(
+    circuitIds.length > 0
+      ? (await prisma.user.findMany({ where: { id: { in: circuitIds } }, select: { id: true, name: true } })).map((u) => [u.id, u.name])
+      : []
+  );
   const punctual = template.nature === "PONCTUELLE";
   const nextHour = new Date(Math.ceil(now.getTime() / 3_600_000) * 3_600_000);
   const nextOccurrence = new Map(nextBySchedule.map((g) => [g.scheduleId, g._min.debutLe]));
@@ -143,6 +151,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                 livrables: template.livrables ?? "",
                 indicateurs: template.indicateurs ?? "",
                 circuitValidation: template.circuitValidation ?? "",
+                niveauxValidation: parseCircuit(template.niveauxValidation),
               }}
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}
               users={userOptions}
@@ -316,7 +325,11 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
             <Field label="Description / procédure" value={template.description} />
             <Field label="Livrables attendus" value={template.livrables} />
             <Field label="Indicateurs / critères" value={template.indicateurs} />
-            <Field label="Circuit de validation" value={template.circuitValidation} />
+            <Field
+              label="Circuit de validation"
+              value={circuit.map((l, i) => `${circuit.length > 1 ? `${i + 1}. ` : ""}${levelLabel(l, circuitNames)}`).join("\n")}
+            />
+            <Field label="Règles de contrôle" value={template.circuitValidation} />
             <Field label="Responsable par défaut" value={template.responsable?.name} />
             <Field label="Superviseur par défaut" value={template.superviseur?.name} />
             <Field label="Créé par" value={`${template.createdBy.name}, le ${template.createdAt.toLocaleDateString("fr-FR")}`} />

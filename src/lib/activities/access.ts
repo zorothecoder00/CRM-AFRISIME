@@ -162,16 +162,9 @@ export function assigneeLabel(instance: {
   return "—";
 }
 
-/**
- * Valider ou renvoyer en correction : le superviseur désigné, ou un
- * gestionnaire du département de l'activité — jamais le responsable lui-même
- * (on ne valide pas sa propre activité). Le paramétrage technique
- * (ACTIVITY_SETTINGS) ne donne pas ce droit.
- */
-export function canDecideInstance(user: ActivityUser, instance: InstanceAccess): boolean {
-  if (instance.responsableId === user.id) return false;
-  return instance.superviseurId === user.id || canDoActivity(user, "validate", instance.departmentId);
-}
+// Valider ou renvoyer en correction : voir canDecideAtLevel
+// (src/lib/activities/validation-circuit.ts), qui applique le niveau en cours
+// du circuit de validation.
 
 /** Annuler une occurrence : droit « annuler » dans le périmètre. */
 export function canCancelInstance(user: ActivityUser, instance: InstanceAccess): boolean {
@@ -198,9 +191,13 @@ export function canReviewInstance(user: ActivityUser, instance: InstanceAccess):
   return instance.superviseurId === user.id || canDoActivity(user, "validate", instance.departmentId);
 }
 
-/** Occurrences qu'un utilisateur peut contrôler (superviseur désigné ou périmètre géré), hors les siennes. */
+/**
+ * Occurrences qu'un utilisateur peut avoir à contrôler (superviseur désigné,
+ * personne désignée à un niveau du circuit, ou périmètre géré), hors les
+ * siennes. Large : le niveau en cours est vérifié ensuite avec canDecideAtLevel.
+ */
 export function decidableInstancesWhere(user: ActivityUser): Prisma.ActivityInstanceWhereInput {
-  const or: Prisma.ActivityInstanceWhereInput[] = [{ superviseurId: user.id }];
+  const or: Prisma.ActivityInstanceWhereInput[] = [{ superviseurId: user.id }, { validateurAttenduId: user.id }];
   if (user.permissions.includes(PERMISSIONS.ACTIVITY_VALIDATE)) {
     if (canManageAllActivities(user)) or.push({});
     else if (user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && user.departmentId) {
@@ -212,17 +209,17 @@ export function decidableInstancesWhere(user: ActivityUser): Prisma.ActivityInst
   return { AND: [{ OR: [{ responsableId: null }, { responsableId: { not: user.id } }] }, { OR: or }] };
 }
 
-/** Retard de validation : soumise depuis plus longtemps que le délai de contrôle. */
+/**
+ * Retard de validation : en attente au niveau en cours depuis plus longtemps
+ * que le délai de contrôle (chaque niveau dispose du même délai).
+ */
 export function isValidationLate(
-  instance: { statut: string; soumiseLe: Date | null },
+  instance: { statut: string; soumiseLe: Date | null; niveauDepuis?: Date | null },
   delaiValidationHeures: number,
   now: Date = new Date()
 ): boolean {
-  return (
-    instance.statut === "SOUMISE" &&
-    !!instance.soumiseLe &&
-    now.getTime() - instance.soumiseLe.getTime() > delaiValidationHeures * 3600 * 1000
-  );
+  const since = instance.niveauDepuis ?? instance.soumiseLe;
+  return instance.statut === "SOUMISE" && !!since && now.getTime() - since.getTime() > delaiValidationHeures * 3600 * 1000;
 }
 
 /** Exports PDF/Excel du tableau de bord et des rapports (Phase 4). */

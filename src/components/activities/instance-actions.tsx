@@ -66,19 +66,23 @@ export function CancelInstanceButton({ instanceId }: { instanceId: string }) {
   );
 }
 
-/** Contrôle du superviseur sur la dernière soumission. */
+/** Contrôle de la dernière soumission, au niveau en cours du circuit de validation. */
 export function DecisionPanel({
   instanceId,
   steps,
+  nextLevelLabel,
 }: {
   instanceId: string;
   steps: { id: string; ordre: number; intitule: string }[];
+  /** Niveau suivant du circuit, s'il y en a un : la validation lui est transmise. */
+  nextLevelLabel?: string;
 }) {
   const [commentaire, setCommentaire] = useState("");
   const [stepComments, setStepComments] = useState<Record<string, string>>({});
   const [showStepComments, setShowStepComments] = useState(false);
   const { run, isPending } = useAction(decideActivityInstance, {
-    successMessage: (_r) => "Décision enregistrée.",
+    successMessage: (r) =>
+      r.transmisAuNiveau ? `Validée au niveau ${r.niveau}, transmise au niveau ${r.transmisAuNiveau}.` : "Décision enregistrée.",
   });
 
   function decide(decision: "VALIDEE" | "A_CORRIGER") {
@@ -127,13 +131,18 @@ export function DecisionPanel({
       <div className="flex flex-wrap gap-2">
         <Button disabled={isPending} onClick={() => decide("VALIDEE")}>
           <CheckCircle2 className="mr-1.5 h-4 w-4" />
-          Valider
+          {nextLevelLabel ? "Valider et transmettre" : "Valider"}
         </Button>
         <Button variant="outline" disabled={isPending || commentaire.trim().length < 3} onClick={() => decide("A_CORRIGER")}>
           <RotateCcw className="mr-1.5 h-4 w-4" />
           Demander une correction
         </Button>
       </div>
+      {nextLevelLabel && (
+        <p className="text-xs text-muted-foreground">
+          Après votre validation, l&apos;activité passe au niveau suivant : {nextLevelLabel}. Elle ne sera validée qu&apos;au dernier niveau.
+        </p>
+      )}
     </div>
   );
 }

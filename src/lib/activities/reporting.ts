@@ -231,7 +231,12 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       submissions: {
         orderBy: { version: "asc" },
         take: 1,
-        select: { soumisLe: true, dansLesDelais: true, decision: { select: { decideLe: true } } },
+        select: {
+          soumisLe: true,
+          dansLesDelais: true,
+          // Première décision = premier niveau du circuit (délai moyen de validation).
+          decisions: { orderBy: { niveau: "asc" }, take: 1, select: { decideLe: true } },
+        },
       },
     },
   });
@@ -247,7 +252,7 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       soumiseLe: r.soumiseLe,
       premiereSoumissionLe: first?.soumisLe ?? null,
       premiereSoumissionDansLesDelais: first ? first.dansLesDelais : null,
-      premiereDecisionLe: first?.decision?.decideLe ?? null,
+      premiereDecisionLe: first?.decisions[0]?.decideLe ?? null,
       code: r.template.code,
       intitule: r.template.intitule,
       categorie: r.template.categorie,

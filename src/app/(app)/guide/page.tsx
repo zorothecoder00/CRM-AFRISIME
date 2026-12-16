@@ -501,6 +501,7 @@ export default function GuidePage() {
                     <>« Valider », ou « Demander une correction » avec un <strong>commentaire obligatoire</strong> ; on peut aussi commenter étape par étape.</>,
                     <>Chaque nouvelle soumission est une version : les précédentes et leurs décisions restent consultables sur la fiche.</>,
                     <>Au-delà de 24 h (réglable) sans décision, la soumission est signalée en <strong>retard de validation</strong>, suivi à part du retard d&apos;exécution.</>,
+                    <><strong>Validation à plusieurs niveaux</strong> : un modèle peut prévoir jusqu&apos;à trois niveaux (superviseur, responsable du département, Direction ou une personne désignée). Chaque niveau valide à son tour et transmet au suivant ; l&apos;activité n&apos;est validée qu&apos;au dernier niveau. Un renvoi en correction, à n&apos;importe quel niveau, rend l&apos;activité au collaborateur et la nouvelle soumission repart du niveau 1. Une même personne ne valide pas deux niveaux, et le délai de contrôle s&apos;applique à chaque niveau.</>,
                     <><strong>Personne ne valide sa propre activité</strong>, même avec tous les droits. Sans superviseur désigné, ce sont les responsables du département qui contrôlent.</>,
                     <>Un quatrième onglet, <strong>Motifs à examiner</strong>, liste les non-réalisations déclarées en attente de décision.</>,
                   ]}
