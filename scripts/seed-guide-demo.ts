@@ -14,6 +14,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma";
 import { computeOccurrences, expandHolidays, type ScheduleRule } from "../src/lib/activities/recurrence";
 import { addCivilDays, todayCivil } from "../src/lib/activities/time";
+import { evaluateObjective, hasObjective } from "../src/lib/activities/objectives";
 
 const DEMO_PROJECT_ID = "demo-project-refonte-site";
 export const GUIDE_PORTAL_EMAIL = "afi.amegah@demo.local";
@@ -150,7 +151,8 @@ async function seedGuideActivities(dgId: string) {
   await prisma.activityTemplate.deleteMany({ where: { id: { in: oldIds } } });
   await prisma.activitySettings.upsert({ where: { id: "default" }, update: {}, create: { id: "default" } });
 
-  type Step = { intitule: string; typeReponse: "CASE" | "TEXTE" | "NOMBRE" | "DATE" | "CHOIX" | "OUI_NON" | "COMMENTAIRE"; obligatoire?: boolean; choix?: string[]; pieceJointeRequise?: boolean; consigne?: string };
+  type Step = { intitule: string; typeReponse: "CASE" | "TEXTE" | "NOMBRE" | "DATE" | "CHOIX" | "OUI_NON" | "COMMENTAIRE"; obligatoire?: boolean; choix?: string[]; pieceJointeRequise?: boolean; consigne?: string;
+    objectifOperateur?: "EGAL" | "AU_MOINS" | "AU_PLUS" | "ENTRE"; objectifValeur?: number; objectifUnite?: string; objectifReponse?: string };
   const templates: {
     id: string; code: string; intitule: string; categorie: "CAISSE" | "STOCK" | "COMMERCIAL" | "FINANCE" | "RELATION_CLIENT";
     departmentId: string | null; priorite: "NORMALE" | "ELEVEE"; statut: "ACTIF" | "BROUILLON"; description: string; livrables: string;
@@ -162,7 +164,7 @@ async function seedGuideActivities(dgId: string) {
       livrables: "Journal de caisse clôturé ; état des encaissements ; justification des écarts.",
       steps: [
         { intitule: "Compter les espèces de chaque caisse (FCFA)", typeReponse: "NOMBRE" },
-        { intitule: "Rapprochement avec le journal des ventes", typeReponse: "CHOIX", choix: ["Conforme", "Écart justifié", "Écart non justifié"] },
+        { intitule: "Rapprochement avec le journal des ventes", typeReponse: "CHOIX", choix: ["Conforme", "Écart justifié", "Écart non justifié"], objectifReponse: "Conforme" },
         { intitule: "Joindre le journal de caisse clôturé", typeReponse: "CASE", pieceJointeRequise: true },
         { intitule: "Observations", typeReponse: "COMMENTAIRE", obligatoire: false },
       ],
@@ -184,7 +186,7 @@ async function seedGuideActivities(dgId: string) {
       description: "Synthèse des ventes et commandes de la semaine, par canal.",
       livrables: "Rapport des ventes et commandes.",
       steps: [
-        { intitule: "Chiffre d'affaires de la semaine (FCFA)", typeReponse: "NOMBRE" },
+        { intitule: "Chiffre d'affaires de la semaine (FCFA)", typeReponse: "NOMBRE", objectifOperateur: "AU_MOINS", objectifValeur: 3_000_000, objectifUnite: "FCFA" },
         { intitule: "Commentaire sur la tendance", typeReponse: "COMMENTAIRE" },
       ],
       schedule: { frequence: "HEBDOMADAIRE", joursSemaine: [5], heureDebut: "09:00", heureEcheance: "17:00", responsableId: collab, superviseurId: chef },
@@ -215,7 +217,7 @@ async function seedGuideActivities(dgId: string) {
         id: t.id, code: t.code, intitule: t.intitule, categorie: t.categorie, departmentId: t.departmentId, prioriteDefaut: t.priorite,
         statut: t.statut, description: t.description, livrables: t.livrables, preconfigure: t.statut === "BROUILLON", createdById: dgId,
         responsableId: t.schedule?.responsableId, superviseurId: t.schedule?.superviseurId,
-        checklist: { create: t.steps.map((st, i) => ({ ordre: i + 1, intitule: st.intitule, consigne: st.consigne, obligatoire: st.obligatoire ?? true, typeReponse: st.typeReponse, choix: st.choix ?? [], pieceJointeRequise: st.pieceJointeRequise ?? false })) },
+        checklist: { create: t.steps.map((st, i) => ({ ordre: i + 1, intitule: st.intitule, consigne: st.consigne, obligatoire: st.obligatoire ?? true, typeReponse: st.typeReponse, choix: st.choix ?? [], pieceJointeRequise: st.pieceJointeRequise ?? false, objectifOperateur: st.objectifOperateur, objectifValeur: st.objectifValeur, objectifUnite: st.objectifUnite, objectifReponse: st.objectifReponse })) },
       },
     });
     if (!t.schedule) continue;
@@ -231,6 +233,14 @@ async function seedGuideActivities(dgId: string) {
         regleJourNonOuvre: rule.regleJourNonOuvre, priorite: t.priorite, responsableId: t.schedule.responsableId, superviseurId: t.schedule.superviseurId, createdById: dgId,
       },
     });
+
+    // Étapes à objectif mesurable : renseignées sur l'historique validé
+    // (surtout atteint, parfois manqué) pour alimenter les taux d'atteinte.
+    const objectiveSteps = (await prisma.activityChecklistStep.findMany({ where: { templateId: t.id }, orderBy: { ordre: "asc" } })).filter((st) =>
+      hasObjective(st.typeReponse, st)
+    );
+    const pastAnswer = (st: (typeof objectiveSteps)[number], i: number) =>
+      st.typeReponse === "NOMBRE" ? (i % 4 === 0 ? "2850000" : "3200000") : st.typeReponse === "CHOIX" ? (i % 6 === 0 ? "Écart justifié" : "Conforme") : i % 6 === 0 ? "NON" : "OUI";
 
     // Historique (jusqu'à hier) et occurrences à venir (à partir de demain).
     const occurrences = [
@@ -254,7 +264,17 @@ async function seedGuideActivities(dgId: string) {
         const soumisLe = new Date(o.echeanceLe.getTime() + (kind === "ok" ? -1.5 * H : 3 * H));
         const decideLe = new Date(soumisLe.getTime() + (4 + (i % 5) * 3) * H);
         const inst = await prisma.activityInstance.create({
-          data: { ...base, statut: "VALIDEE", demarreLe: new Date(soumisLe.getTime() - H), soumiseLe: soumisLe, clotureLe: decideLe },
+          data: {
+            ...base, statut: "VALIDEE", demarreLe: new Date(soumisLe.getTime() - H), soumiseLe: soumisLe, clotureLe: decideLe,
+            steps: {
+              create: objectiveSteps.map((st) => ({
+                ordre: st.ordre, intitule: st.intitule, obligatoire: st.obligatoire, typeReponse: st.typeReponse, choix: st.choix, pieceJointeRequise: st.pieceJointeRequise,
+                objectifOperateur: st.objectifOperateur, objectifValeur: st.objectifValeur, objectifUnite: st.objectifUnite, objectifReponse: st.objectifReponse,
+                valeur: pastAnswer(st, i), objectifAtteint: evaluateObjective(st.typeReponse, st, pastAnswer(st, i)),
+                fait: true, renseigneParId: t.schedule!.responsableId, renseigneLe: soumisLe,
+              })),
+            },
+          },
         });
         await prisma.activitySubmission.create({
           data: {
@@ -268,10 +288,16 @@ async function seedGuideActivities(dgId: string) {
 
   // Cas utilisés par les captures (version 0 : aucune collision avec les occurrences générées).
   const steps = await prisma.activityChecklistStep.findMany({ where: { templateId: "guide-act-caisse" }, orderBy: { ordre: "asc" } });
+  // Copie des étapes du modèle (objectifs compris) avec les réponses, comme au démarrage réel.
+  const objective = (st: (typeof steps)[number]) => ({
+    objectifOperateur: st.objectifOperateur, objectifValeur: st.objectifValeur, objectifValeur2: st.objectifValeur2,
+    objectifUnite: st.objectifUnite, objectifReponse: st.objectifReponse,
+  });
   const snapshot = (answers: { fait?: boolean; valeur?: string }[]) =>
     steps.map((st, i) => ({
       ordre: st.ordre, intitule: st.intitule, consigne: st.consigne, obligatoire: st.obligatoire, typeReponse: st.typeReponse, choix: st.choix,
-      pieceJointeRequise: st.pieceJointeRequise, fait: answers[i]?.fait ?? false, valeur: answers[i]?.valeur ?? null,
+      pieceJointeRequise: st.pieceJointeRequise, ...objective(st), objectifAtteint: evaluateObjective(st.typeReponse, st, answers[i]?.valeur ?? null),
+      fait: answers[i]?.fait ?? false, valeur: answers[i]?.valeur ?? null,
       renseigneParId: answers[i] ? collab : null, renseigneLe: answers[i] ? new Date(now - 30 * 60_000) : null,
     }));
 
@@ -285,7 +311,8 @@ async function seedGuideActivities(dgId: string) {
       steps: {
         create: ventesSteps.map((st, i) => ({
           ordre: st.ordre, intitule: st.intitule, consigne: st.consigne, obligatoire: st.obligatoire, typeReponse: st.typeReponse, choix: st.choix,
-          pieceJointeRequise: st.pieceJointeRequise, fait: false, valeur: i === 0 ? "3450000" : null,
+          pieceJointeRequise: st.pieceJointeRequise, ...objective(st), objectifAtteint: evaluateObjective(st.typeReponse, st, i === 0 ? "3450000" : null),
+          fait: false, valeur: i === 0 ? "3450000" : null,
           renseigneParId: i === 0 ? collab : null, renseigneLe: i === 0 ? new Date(now - 30 * 60_000) : null,
         })),
       },

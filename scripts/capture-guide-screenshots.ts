@@ -176,6 +176,10 @@ const SHOTS: Shot[] = [
     account: "collaborateur",
     path: async () => "/activites/occurrences/guide-act-inst-encours",
     scale: 0.72,
+    // Boutons de dépôt grisés tant que le composant d'envoi n'est pas prêt.
+    ready: async (p) => {
+      await p.locator("[data-ut-element='button'][data-state='ready']").first().waitFor({ timeout: 30_000 });
+    },
     markers: (p) => [
       p.locator("main").getByText("En cours", { exact: true }).first(),
       p.locator("main li").filter({ hasText: "Chiffre d'affaires de la semaine" }).first().locator("p").first(),
