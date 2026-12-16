@@ -7,6 +7,7 @@ import type { ReportDocument } from "@/lib/reports";
 import { canExportActivities, canReadAllActivities } from "@/lib/activities/access";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { computeKpis, formatHours, formatRate, groupKpis, type GroupKpi } from "@/lib/activities/kpi";
+import { objectiveRate, validatedObjectives } from "@/lib/activities/objectives";
 import { buildInstanceWhere, loadReportRows, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
 import { DISPLAY_STATUS_LABELS, NATURE_LABELS, PRIORITE_LABELS, displayStatus } from "@/lib/activities/status";
 import { formatLomeDateTime } from "@/lib/activities/time";
@@ -69,6 +70,7 @@ export async function GET(req: NextRequest) {
   ]);
   const delai = settings.delaiValidationHeures;
   const k = computeKpis(rows, now, delai);
+  const obj = validatedObjectives(rows);
 
   const report: ReportDocument = {
     title: `Activités récurrentes — ${period.label}`,
@@ -94,6 +96,11 @@ export async function GET(req: NextRequest) {
           { indicateur: "À faire / en cours", valeur: `${k.aFaire} / ${k.enCours}`, detail: "au moment de l'export" },
           { indicateur: "En attente de validation", valeur: String(k.enAttenteValidation), detail: `${k.retardsValidation} en retard de validation` },
           { indicateur: "Non réalisées", valeur: String(k.nonRealisees), detail: "" },
+          {
+            indicateur: "Objectifs mesurables atteints",
+            valeur: formatRate(objectiveRate(obj)),
+            detail: obj.evalues ? `${obj.atteints} ÷ ${obj.evalues} objectifs, activités validées` : "aucun objectif évalué",
+          },
         ],
       },
       groupSection(

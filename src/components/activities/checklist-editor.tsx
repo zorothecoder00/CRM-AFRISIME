@@ -13,6 +13,12 @@ import {
 } from "@/actions/activity-execution.actions";
 import { checklistStepSchema, FORMATS_PIECE, TYPES_REPONSE, type ChecklistStepInput } from "@/lib/validations/activity.schema";
 import { FORMAT_PIECE_LABELS, TYPE_REPONSE_LABELS, formatsLabel, type TypeReponse } from "@/lib/activities/execution";
+import {
+  OBJECTIF_OPERATEURS,
+  OBJECTIF_OPERATEUR_LABELS,
+  describeObjective,
+  type ObjectifOperateur,
+} from "@/lib/activities/objectives";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -33,6 +39,11 @@ export type ChecklistStepRow = {
   choix: string[];
   pieceJointeRequise: boolean;
   formatsAutorises: string[];
+  objectifOperateur: ObjectifOperateur | null;
+  objectifValeur: number | null;
+  objectifValeur2: number | null;
+  objectifUnite: string | null;
+  objectifReponse: string | null;
 };
 
 /** Checklist d'un modèle : étapes ordonnées, obligatoires ou facultatives. */
@@ -66,6 +77,7 @@ export function ChecklistEditor({ templateId, steps, canManage }: { templateId: 
                     </Badge>
                   )}
                   {s.formatsAutorises.length > 0 && <Badge variant="outline">{formatsLabel(s.formatsAutorises)}</Badge>}
+                  {describeObjective(s.typeReponse, s) && <Badge variant="success">Objectif : {describeObjective(s.typeReponse, s)}</Badge>}
                 </div>
               </div>
               {canManage && (
@@ -120,6 +132,11 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
     choixTexte: step?.choix.join("\n") ?? "",
     pieceJointeRequise: step?.pieceJointeRequise ?? false,
     formatsAutorises: (step?.formatsAutorises ?? []) as ChecklistStepInput["formatsAutorises"],
+    objectifOperateur: step?.objectifOperateur ?? null,
+    objectifValeur: step?.objectifValeur ?? null,
+    objectifValeur2: step?.objectifValeur2 ?? null,
+    objectifUnite: step?.objectifUnite ?? "",
+    objectifReponse: step?.objectifReponse ?? null,
   };
   const {
     register,
@@ -133,6 +150,10 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
   const update = useAction(updateChecklistStep, { successMessage: "Étape modifiée." });
   const typeReponse = watch("typeReponse");
   const formats = watch("formatsAutorises") ?? [];
+  const operateur = watch("objectifOperateur") ?? null;
+  const choixSaisis = (watch("choixTexte") ?? "").split("\n").map((c) => c.trim()).filter(Boolean);
+  // Champ numérique vide → null (et non NaN, qui bloquerait l'envoi sans message).
+  const asNumber = { setValueAs: (v: string) => (v === "" || v === null || v === undefined ? null : Number(String(v).replace(",", "."))) };
 
   function toggleFormat(f: (typeof FORMATS_PIECE)[number], checked: boolean) {
     setValue("formatsAutorises", checked ? [...formats, f] : formats.filter((x) => x !== f));
@@ -193,6 +214,55 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
               <Label htmlFor="choixTexte">Choix proposés (un par ligne)</Label>
               <Textarea id="choixTexte" rows={3} placeholder={"Conforme\nÉcart justifié\nÉcart non justifié"} {...register("choixTexte")} />
               {errors.choixTexte && <p className="text-sm text-destructive">{errors.choixTexte.message}</p>}
+            </div>
+          )}
+          {(typeReponse === "NOMBRE" || typeReponse === "OUI_NON" || typeReponse === "CHOIX") && (
+            <div className="space-y-2 rounded-md border p-2.5">
+              <Label>Objectif mesurable (facultatif)</Label>
+              {typeReponse === "NOMBRE" ? (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                  <OptionSelect
+                    value={operateur ?? ""}
+                    onChange={(v) => setValue("objectifOperateur", (v || null) as ChecklistStepInput["objectifOperateur"], { shouldValidate: true })}
+                    options={OBJECTIF_OPERATEURS.map((o) => ({ id: o, label: OBJECTIF_OPERATEUR_LABELS[o] }))}
+                    noneLabel="Aucun objectif"
+                  />
+                  {operateur && (
+                    <>
+                      <Input inputMode="decimal" placeholder="Valeur" aria-label="Valeur cible" {...register("objectifValeur", asNumber)} />
+                      {operateur === "ENTRE" ? (
+                        <Input inputMode="decimal" placeholder="et" aria-label="Seconde valeur" {...register("objectifValeur2", asNumber)} />
+                      ) : (
+                        <span />
+                      )}
+                      <Input placeholder="Unité (FCFA, %…)" aria-label="Unité" maxLength={20} {...register("objectifUnite")} />
+                    </>
+                  )}
+                </div>
+              ) : (
+                <OptionSelect
+                  value={watch("objectifReponse") ?? ""}
+                  onChange={(v) => setValue("objectifReponse", v || null, { shouldValidate: true })}
+                  options={
+                    typeReponse === "OUI_NON"
+                      ? [
+                          { id: "OUI", label: "Réponse attendue : Oui" },
+                          { id: "NON", label: "Réponse attendue : Non" },
+                        ]
+                      : choixSaisis.map((c) => ({ id: c, label: `Réponse attendue : ${c}` }))
+                  }
+                  noneLabel="Aucun objectif"
+                />
+              )}
+              {(errors.objectifValeur || errors.objectifValeur2 || errors.objectifReponse) && (
+                <p className="text-sm text-destructive">
+                  {errors.objectifValeur?.message ?? errors.objectifValeur2?.message ?? errors.objectifReponse?.message}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                La valeur saisie est comparée à l&apos;objectif dès l&apos;enregistrement de l&apos;étape ; le taux d&apos;atteinte est suivi
+                dans les tableaux de bord.
+              </p>
             </div>
           )}
           <div className="flex items-center justify-between rounded-md border p-2.5">

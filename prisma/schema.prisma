@@ -7329,6 +7329,13 @@ model AvailabilityRequest {
 // par le moteur) ou ponctuelle (exceptionnelle, créée à la main avec un
 // responsable et une échéance). Les activités « opérationnelles » vivent dans
 // les modules métier (AfriGes) et ne sont pas représentées ici.
+enum ActivityObjectifOperateur {
+  EGAL
+  AU_MOINS
+  AU_PLUS
+  ENTRE
+}
+
 enum ActivityLienDonnees {
   AUCUNE
   CRM_PIPELINE
@@ -7641,31 +7648,39 @@ enum ActivityTypeReponse {
 // l'occurrence au démarrage (ActivityInstanceStep) : modifier la checklist du
 // modèle ne change jamais une exécution déjà commencée.
 model ActivityChecklistStep {
-  id                 String              @id @default(cuid())
+  id                 String                     @id @default(cuid())
   templateId         String
-  template           ActivityTemplate    @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  template           ActivityTemplate           @relation(fields: [templateId], references: [id], onDelete: Cascade)
   ordre              Int
   intitule           String
   consigne           String?
-  obligatoire        Boolean             @default(true)
-  typeReponse        ActivityTypeReponse @default(CASE)
+  obligatoire        Boolean                    @default(true)
+  typeReponse        ActivityTypeReponse        @default(CASE)
   // Valeurs proposées pour CHOIX.
   choix              String[]
-  pieceJointeRequise Boolean             @default(false)
+  pieceJointeRequise Boolean                    @default(false)
   // Formats acceptés pour la pièce de cette étape (PDF, IMAGE, TABLEUR, WORD,
   // TEXTE) ; vide = tous les formats autorisés du module.
-  formatsAutorises   String[]            @default([])
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  formatsAutorises   String[]                   @default([])
+  // Objectif mesurable de l'étape (indicateur, cahier des charges §5/§17) :
+  // NOMBRE → opérateur + valeur(s) + unité ; OUI_NON / CHOIX → réponse
+  // attendue. Voir src/lib/activities/objectives.ts.
+  objectifOperateur  ActivityObjectifOperateur?
+  objectifValeur     Float?
+  objectifValeur2    Float?
+  objectifUnite      String?
+  objectifReponse    String?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
 
   @@index([templateId, ordre])
 }
 
 // Étape copiée dans une occurrence, avec la réponse du collaborateur.
 model ActivityInstanceStep {
-  id                     String               @id @default(cuid())
+  id                     String                     @id @default(cuid())
   instanceId             String
-  instance               ActivityInstance     @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  instance               ActivityInstance           @relation(fields: [instanceId], references: [id], onDelete: Cascade)
   ordre                  Int
   intitule               String
   consigne               String?
@@ -7673,12 +7688,19 @@ model ActivityInstanceStep {
   typeReponse            ActivityTypeReponse
   choix                  String[]
   pieceJointeRequise     Boolean
-  formatsAutorises       String[]             @default([])
-  fait                   Boolean              @default(false)
+  formatsAutorises       String[]                   @default([])
+  objectifOperateur      ActivityObjectifOperateur?
+  objectifValeur         Float?
+  objectifValeur2        Float?
+  objectifUnite          String?
+  objectifReponse        String?
+  // Résultat au dernier enregistrement de l'étape (null = pas d'objectif ou pas de réponse).
+  objectifAtteint        Boolean?
+  fait                   Boolean                    @default(false)
   valeur                 String?
   commentaire            String?
   renseigneParId         String?
-  renseignePar           User?                @relation("ActivityInstanceStepRenseignePar", fields: [renseigneParId], references: [id])
+  renseignePar           User?                      @relation("ActivityInstanceStepRenseignePar", fields: [renseigneParId], references: [id])
   renseigneLe            DateTime?
   commentaireSuperviseur String?
   attachments            ActivityAttachment[]

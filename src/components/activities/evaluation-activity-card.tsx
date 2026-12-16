@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatHours, formatRate } from "@/lib/activities/kpi";
+import { objectiveRate } from "@/lib/activities/objectives";
 import { formatLomeDate } from "@/lib/activities/time";
 import type { EvaluationActivitySummary } from "@/lib/activities/evaluation-summary";
 
@@ -65,6 +66,14 @@ export function EvaluationActivityCard({
                 />
                 <Figure label="Corrections demandées" value={String(summary.correctionsDemandees)} detail="par le superviseur" />
                 <Figure label="Anomalies signalées" value={String(summary.anomalies)} detail="hors anomalies classées" warn={summary.anomalies > 0} />
+                {summary.objectifs.evalues > 0 && (
+                  <Figure
+                    label="Objectifs mesurables atteints"
+                    value={formatRate(objectiveRate(summary.objectifs))}
+                    detail={`${summary.objectifs.atteints} sur ${summary.objectifs.evalues}, activités validées`}
+                    warn={summary.objectifs.atteints < summary.objectifs.evalues}
+                  />
+                )}
               </div>
             )}
 

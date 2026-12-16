@@ -13,6 +13,7 @@ import {
   submitActivityInstance,
 } from "@/actions/activity-execution.actions";
 import { UploadAbortedError } from "uploadthing/client";
+import { describeObjective, type ObjectifOperateur } from "@/lib/activities/objectives";
 import { formatAnswer, formatsLabel, isMimeAllowedForStep, isStepAnswered, type TypeReponse } from "@/lib/activities/execution";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,13 @@ export type ExecutionStep = {
   choix: string[];
   pieceJointeRequise: boolean;
   formatsAutorises: string[];
+  objectifOperateur: ObjectifOperateur | null;
+  objectifValeur: number | null;
+  objectifValeur2: number | null;
+  objectifUnite: string | null;
+  objectifReponse: string | null;
+  /** Résultat au dernier enregistrement de l'étape. */
+  objectifAtteint: boolean | null;
   fait: boolean;
   valeur: string | null;
   commentaire: string | null;
@@ -98,9 +106,16 @@ function StepItem({ instanceId, step, editable }: { instanceId: string; step: Ex
             {step.obligatoire && <span className="ml-1 text-destructive">*</span>}
           </p>
           {step.consigne && <p className="whitespace-pre-wrap text-xs text-muted-foreground">{step.consigne}</p>}
-          {step.pieceJointeRequise && (
-            <Badge variant={missingAttachment ? "warning" : "secondary"}>Pièce justificative exigée</Badge>
-          )}
+          <div className="flex flex-wrap gap-1">
+            {step.pieceJointeRequise && (
+              <Badge variant={missingAttachment ? "warning" : "secondary"}>Pièce justificative exigée</Badge>
+            )}
+            {describeObjective(step.typeReponse, step) && (
+              <Badge variant="outline">Objectif : {describeObjective(step.typeReponse, step)}</Badge>
+            )}
+            {step.objectifAtteint === true && <Badge variant="success">Objectif atteint</Badge>}
+            {step.objectifAtteint === false && <Badge variant="destructive">Objectif non atteint</Badge>}
+          </div>
         </div>
       </div>
 

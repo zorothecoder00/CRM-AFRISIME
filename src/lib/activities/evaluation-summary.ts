@@ -1,4 +1,5 @@
 import { computeKpis, groupKpis, isEnRetard, type GroupKpi, type KpiRow, type Kpis } from "@/lib/activities/kpi";
+import { validatedObjectives } from "@/lib/activities/objectives";
 
 // Lien Activités récurrentes → Évaluations RH (cahier des charges §10,
 // « Évaluation personnel ») : consolider, sur la période d'une évaluation, les
@@ -15,6 +16,8 @@ export type EvaluationActivityRow = KpiRow & {
   categorie: string;
   categorieLabel: string;
   motifStatut: "EN_ATTENTE" | "ACCEPTE" | "REFUSE" | null;
+  objectifsEvalues: number;
+  objectifsAtteints: number;
 };
 
 export type EvaluationIssue = {
@@ -40,6 +43,8 @@ export type EvaluationActivitySummary = {
   motifsAcceptes: number;
   correctionsDemandees: number;
   anomalies: number;
+  /** Objectifs mesurables des activités validées de la période. */
+  objectifs: { evalues: number; atteints: number };
   issues: EvaluationIssue[];
   parCategorie: GroupKpi[];
   supervision: SupervisionSummary | null;
@@ -90,6 +95,7 @@ export function summarizeForEvaluation(params: {
     motifsAcceptes: rows.filter((r) => r.statut === "NON_REALISEE" && r.motifStatut === "ACCEPTE").length,
     correctionsDemandees: params.correctionsDemandees,
     anomalies: params.anomalies,
+    objectifs: validatedObjectives(rows),
     issues: evaluationIssues(rows, now),
     parCategorie: groupKpis(rows, (r) => ({ key: r.categorie, label: r.categorieLabel }), now, delaiValidationHeures),
     supervision: supervisionSummary(params.supervisedRows, now, delaiValidationHeures),

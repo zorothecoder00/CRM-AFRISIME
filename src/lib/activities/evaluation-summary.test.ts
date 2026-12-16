@@ -18,6 +18,8 @@ function row(id: string, overrides: Partial<EvaluationActivityRow> = {}): Evalua
     categorie: "CAISSE",
     categorieLabel: "Caisse",
     motifStatut: null,
+    objectifsEvalues: 0,
+    objectifsAtteints: 0,
     statut: "PLANIFIEE",
     debutLe: new Date(NOW.getTime() - 10 * H),
     echeanceLe: new Date(NOW.getTime() - 2 * H),

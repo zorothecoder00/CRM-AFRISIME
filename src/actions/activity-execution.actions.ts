@@ -40,6 +40,7 @@ import {
   notifySubmitted,
 } from "@/lib/activities/notifications";
 import { delegationForInstance } from "@/lib/activities/delegations";
+import { evaluateObjective } from "@/lib/activities/objectives";
 import { loadLinkedData, toSnapshot, type LinkedDataSnapshot } from "@/lib/activities/linked-data";
 import {
   afterValidation,
@@ -110,6 +111,18 @@ async function assertCanManageTemplate(user: ActivityUser, templateId: string) {
   if (template.statut === "ARCHIVE") throw new Error("Un modèle archivé ne peut plus être modifié.");
 }
 
+/** Objectif d'une étape pour le journal (null s'il n'y en a pas). */
+function objectiveAudit(s: {
+  objectifOperateur: string | null;
+  objectifValeur: number | null;
+  objectifValeur2: number | null;
+  objectifUnite: string | null;
+  objectifReponse: string | null;
+}) {
+  if (!s.objectifOperateur && !s.objectifReponse) return null;
+  return { operateur: s.objectifOperateur, valeur: s.objectifValeur, valeur2: s.objectifValeur2, unite: s.objectifUnite, reponse: s.objectifReponse };
+}
+
 export async function addChecklistStep(templateId: string, input: ChecklistStepInput) {
   const user = await requireUser();
   await assertCanManageTemplate(user, templateId);
@@ -127,7 +140,7 @@ export async function addChecklistStep(templateId: string, input: ChecklistStepI
     action: "activity_checklist.step_added",
     entityType: "ActivityTemplate",
     entityId: templateId,
-    changes: { intitule: data.intitule, formatsAutorises: data.formatsAutorises },
+    changes: { intitule: data.intitule, formatsAutorises: data.formatsAutorises, objectif: objectiveAudit(data) },
   });
   revalidatePath(`/activites/bibliotheque/${templateId}`);
   return { id: step.id };
@@ -145,8 +158,8 @@ export async function updateChecklistStep(stepId: string, input: ChecklistStepIn
     entityType: "ActivityTemplate",
     entityId: existing.templateId,
     changes: {
-      avant: { intitule: existing.intitule, formatsAutorises: existing.formatsAutorises },
-      apres: { intitule: data.intitule, formatsAutorises: data.formatsAutorises },
+      avant: { intitule: existing.intitule, formatsAutorises: existing.formatsAutorises, objectif: objectiveAudit(existing) },
+      apres: { intitule: data.intitule, formatsAutorises: data.formatsAutorises, objectif: objectiveAudit(data) },
     },
   });
   revalidatePath(`/activites/bibliotheque/${existing.templateId}`);
@@ -237,6 +250,11 @@ export async function startActivityInstance(instanceId: string) {
           choix: s.choix,
           pieceJointeRequise: s.pieceJointeRequise,
           formatsAutorises: s.formatsAutorises,
+          objectifOperateur: s.objectifOperateur,
+          objectifValeur: s.objectifValeur,
+          objectifValeur2: s.objectifValeur2,
+          objectifUnite: s.objectifUnite,
+          objectifReponse: s.objectifReponse,
         })),
       });
     }
@@ -278,11 +296,14 @@ export async function saveActivityStep(input: SaveStepInput) {
   const error = invalidValue(step, valeur);
   if (error) throw new Error(`Étape ${step.ordre} : ${error}`);
 
+  const newValue = data.valeur === undefined ? step.valeur : valeur;
   await prisma.activityInstanceStep.update({
     where: { id: step.id },
     data: {
       fait: data.fait ?? step.fait,
-      valeur: data.valeur === undefined ? step.valeur : valeur,
+      valeur: newValue,
+      // Indicateur mesurable : objectif atteint ou non, recalculé à chaque enregistrement.
+      objectifAtteint: evaluateObjective(step.typeReponse, step, newValue),
       commentaire: data.commentaire === undefined ? step.commentaire : data.commentaire.trim() || null,
       renseigneParId: user.id,
       renseigneLe: new Date(),
@@ -422,6 +443,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
             fait: s.fait,
             valeur: s.valeur,
             commentaire: s.commentaire,
+            objectifAtteint: s.objectifAtteint,
             renseigneLe: s.renseigneLe?.toISOString() ?? null,
           })),
           pieces: attachments.map((a) => ({ id: a.id, nom: a.nom, stepId: a.stepId, deposeLe: a.createdAt.toISOString() })),

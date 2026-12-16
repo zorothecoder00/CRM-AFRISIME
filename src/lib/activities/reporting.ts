@@ -195,6 +195,9 @@ export type ReportRow = KpiRow & {
   responsableName: string;
   superviseurName: string | null;
   motif: string | null;
+  /** Objectifs mesurables évalués et atteints sur l'occurrence (étapes à objectif renseignées). */
+  objectifsEvalues: number;
+  objectifsAtteints: number;
 };
 
 /** Occurrences filtrées, avec leur première soumission et décision. */
@@ -228,6 +231,7 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
           department: { select: { name: true } },
         },
       },
+      steps: { where: { objectifAtteint: { not: null } }, select: { objectifAtteint: true } },
       submissions: {
         orderBy: { version: "asc" },
         take: 1,
@@ -264,6 +268,8 @@ export async function loadReportRows(where: Prisma.ActivityInstanceWhereInput, t
       responsableName: r.responsable ? r.responsable.name : `${assigneeLabel(r)} (non prise en charge)`,
       superviseurName: r.superviseur?.name ?? null,
       motif: r.motifNonRealisation ?? r.motifAnnulation,
+      objectifsEvalues: r.steps.length,
+      objectifsAtteints: r.steps.filter((st) => st.objectifAtteint).length,
     };
   });
 }

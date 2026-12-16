@@ -27,6 +27,7 @@ import { teamOptions } from "@/lib/activities/teams";
 import { categoryLabelMap, categoryOptions, getActivityCategories } from "@/lib/activities/categories";
 import { levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
 import { LIEN_DONNEES_LABELS } from "@/lib/activities/linked-data";
+import { describeObjective, objectiveRate } from "@/lib/activities/objectives";
 import { assigneeLabel } from "@/lib/activities/access";
 import { civilKey, formatCivilDate, todayCivil, toLomeLocalInput } from "@/lib/activities/time";
 
@@ -93,6 +94,24 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
   ]);
 
   const userOptions = users.map((u) => ({ id: u.id, label: u.name }));
+  // Indicateurs mesurables : taux d'atteinte de chaque objectif sur les
+  // occurrences validées (les étapes sont copiées dans l'occurrence avec leur
+  // intitulé, qui sert de clé).
+  const objectiveSteps = template.checklist.filter((c) => describeObjective(c.typeReponse, c));
+  const objectiveStats =
+    objectiveSteps.length > 0
+      ? await prisma.activityInstanceStep.groupBy({
+          by: ["intitule", "objectifAtteint"],
+          where: { instance: { templateId: template.id, statut: "VALIDEE" }, objectifAtteint: { not: null } },
+          _count: { _all: true },
+        })
+      : [];
+  const statFor = (intitule: string) => {
+    const rows = objectiveStats.filter((g) => g.intitule === intitule);
+    const evalues = rows.reduce((n, g) => n + g._count._all, 0);
+    const atteints = rows.filter((g) => g.objectifAtteint).reduce((n, g) => n + g._count._all, 0);
+    return { evalues, atteints };
+  };
   const circuit = parseCircuit(template.niveauxValidation);
   const circuitIds = circuit.flatMap((l) => (l.userId ? [l.userId] : []));
   const circuitNames = new Map(
@@ -216,10 +235,49 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                   choix: c.choix,
                   pieceJointeRequise: c.pieceJointeRequise,
                   formatsAutorises: c.formatsAutorises,
+                  objectifOperateur: c.objectifOperateur,
+                  objectifValeur: c.objectifValeur,
+                  objectifValeur2: c.objectifValeur2,
+                  objectifUnite: c.objectifUnite,
+                  objectifReponse: c.objectifReponse,
                 }))}
               />
             </CardContent>
           </Card>
+
+          {objectiveSteps.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Indicateurs mesurables</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <ul className="divide-y rounded-md border">
+                  {objectiveSteps.map((c) => {
+                    const st = statFor(c.intitule);
+                    const rate = objectiveRate(st);
+                    return (
+                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                        <span className="min-w-0">
+                          {c.intitule} <span className="text-muted-foreground">· objectif {describeObjective(c.typeReponse, c)}</span>
+                        </span>
+                        <span className="shrink-0 tabular-nums">
+                          {rate === null ? (
+                            <span className="text-muted-foreground">pas encore de résultat</span>
+                          ) : (
+                            <>
+                              <span className={rate < 100 ? "font-semibold text-destructive" : "font-semibold"}>{rate} %</span>
+                              <span className="text-muted-foreground"> atteint ({st.atteints} / {st.evalues})</span>
+                            </>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-xs text-muted-foreground">Sur les occurrences validées de cette activité.</p>
+              </CardContent>
+            </Card>
+          )}
 
           {!punctual && (
           <Card>

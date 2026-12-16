@@ -19,6 +19,7 @@ import { DistributionList, GroupKpiTable } from "@/components/activities/kpi-tab
 import { canExportActivities, canReadAllActivities } from "@/lib/activities/access";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { computeKpis, formatHours, formatRate, groupKpis } from "@/lib/activities/kpi";
+import { objectiveRate, validatedObjectives } from "@/lib/activities/objectives";
 import {
   buildEvolutionWhere,
   buildInstanceWhere,
@@ -59,6 +60,7 @@ export default async function ActivityDashboardPage({
   ]);
   const delai = settings.delaiValidationHeures;
   const k = computeKpis(rows, now, delai);
+  const obj = validatedObjectives(rows);
   const byDepartment = groupKpis(rows, (r) => ({ key: r.departmentId ?? "aucun", label: r.departmentName ?? "Sans département" }), now, delai);
   const byCollaborator = groupKpis(rows, (r) => ({ key: r.responsableId, label: r.responsableName }), now, delai);
   const byPriority = groupKpis(rows, (r) => ({ key: r.priorite, label: PRIORITE_LABELS[r.priorite] }), now, delai);
@@ -117,12 +119,17 @@ export default async function ActivityDashboardPage({
         <CardHeader>
           <CardTitle className="text-base">Indicateurs</CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
+        <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
           <Indicator label="Taux de réalisation" value={formatRate(k.tauxRealisation)} detail={`${k.valideesEchues} validées ÷ ${k.echues} échues`} />
           <Indicator label="Soumission dans les délais" value={formatRate(k.tauxSoumissionDansLesDelais)} detail={`${k.soumisesDansLesDelais} ÷ ${k.echues} échues`} />
           <Indicator label="Taux de validation" value={formatRate(k.tauxValidation)} detail={`${k.validees} validées ÷ ${k.soumises} soumises`} />
           <Indicator label="Taux de retard" value={formatRate(k.tauxRetard)} detail={`${k.enRetard} ÷ ${k.echues} échues`} />
           <Indicator label="Délai moyen de validation" value={formatHours(k.delaiMoyenValidationHeures)} detail="soumission → première décision" />
+          <Indicator
+            label="Objectifs atteints"
+            value={formatRate(objectiveRate(obj))}
+            detail={obj.evalues ? `${obj.atteints} ÷ ${obj.evalues} objectifs, activités validées` : "aucun objectif mesurable évalué"}
+          />
         </CardContent>
       </Card>
 

@@ -40,6 +40,7 @@ import {
   displayStatus,
 } from "@/lib/activities/status";
 import { TYPE_REPONSE_LABELS, formatAnswer, formatsLabel, type TypeReponse } from "@/lib/activities/execution";
+import { describeObjective } from "@/lib/activities/objectives";
 import { formatCivilDate, formatLomeDateTime } from "@/lib/activities/time";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { ExecutionPanel, SubmitPanel, type AttachmentRow } from "@/components/activities/execution-panel";
@@ -380,6 +381,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                             {c.obligatoire ? ", obligatoire" : ""}
                             {c.pieceJointeRequise ? ", pièce exigée" : ""}
                             {c.formatsAutorises.length > 0 ? ` (${formatsLabel(c.formatsAutorises)})` : ""}
+                            {describeObjective(c.typeReponse, c) ? `, objectif ${describeObjective(c.typeReponse, c)}` : ""}
                           </span>
                         </li>
                       ))}
@@ -401,6 +403,12 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                     choix: s.choix,
                     pieceJointeRequise: s.pieceJointeRequise,
                     formatsAutorises: s.formatsAutorises,
+                    objectifOperateur: s.objectifOperateur,
+                    objectifValeur: s.objectifValeur,
+                    objectifValeur2: s.objectifValeur2,
+                    objectifUnite: s.objectifUnite,
+                    objectifReponse: s.objectifReponse,
+                    objectifAtteint: s.objectifAtteint,
                     fait: s.fait,
                     valeur: s.valeur,
                     commentaire: s.commentaire,

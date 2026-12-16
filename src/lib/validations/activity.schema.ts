@@ -204,18 +204,48 @@ export const checklistStepSchema = z
     choixTexte: z.string().optional(),
     pieceJointeRequise: z.boolean(),
     formatsAutorises: z.array(z.enum(FORMATS_PIECE)).default([]),
+    // Objectif mesurable (facultatif) — règles dans src/lib/activities/objectives.ts.
+    objectifOperateur: z.enum(["EGAL", "AU_MOINS", "AU_PLUS", "ENTRE"]).nullish(),
+    objectifValeur: z.number().finite().nullish(),
+    objectifValeur2: z.number().finite().nullish(),
+    objectifUnite: z.string().trim().max(20).nullish(),
+    objectifReponse: z.string().trim().max(200).nullish(),
   })
-  .transform(({ choixTexte, ...d }) => ({
-    ...d,
-    choix:
-      d.typeReponse === "CHOIX"
-        ? [...new Set((choixTexte ?? "").split("\n").map((c) => c.trim()).filter(Boolean))]
-        : [],
-  }))
+  .transform(({ choixTexte, ...d }) => {
+    const choix =
+      d.typeReponse === "CHOIX" ? [...new Set((choixTexte ?? "").split("\n").map((c) => c.trim()).filter(Boolean))] : [];
+    // Seuls les champs d'objectif utiles au type de réponse sont gardés ; les
+    // autres sont remis à null (une modification de type efface l'ancien objectif).
+    const numeric = d.typeReponse === "NOMBRE" && !!d.objectifOperateur;
+    const answer = (d.typeReponse === "OUI_NON" || d.typeReponse === "CHOIX") && !!d.objectifReponse;
+    return {
+      ...d,
+      choix,
+      objectifOperateur: numeric ? d.objectifOperateur! : null,
+      objectifValeur: numeric ? (d.objectifValeur ?? null) : null,
+      objectifValeur2: numeric && d.objectifOperateur === "ENTRE" ? (d.objectifValeur2 ?? null) : null,
+      objectifUnite: numeric && d.objectifUnite ? d.objectifUnite : null,
+      objectifReponse: answer ? d.objectifReponse! : null,
+    };
+  })
   .refine((d) => d.typeReponse !== "CHOIX" || d.choix.length >= 2, {
     message: "Indiquez au moins deux choix (un par ligne).",
     path: ["choixTexte"],
-  });
+  })
+  .refine((d) => !d.objectifOperateur || d.objectifValeur !== null, {
+    message: "Indiquez la valeur cible.",
+    path: ["objectifValeur"],
+  })
+  .refine((d) => d.objectifOperateur !== "ENTRE" || d.objectifValeur2 !== null, {
+    message: "Indiquez la seconde valeur.",
+    path: ["objectifValeur2"],
+  })
+  .refine(
+    (d) =>
+      !d.objectifReponse ||
+      (d.typeReponse === "OUI_NON" ? d.objectifReponse === "OUI" || d.objectifReponse === "NON" : d.choix.includes(d.objectifReponse)),
+    { message: "La réponse attendue doit être l'un des choix proposés.", path: ["objectifReponse"] }
+  );
 export type ChecklistStepInput = z.input<typeof checklistStepSchema>;
 
 export const saveStepSchema = z.object({
