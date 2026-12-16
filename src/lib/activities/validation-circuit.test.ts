@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS } from "@/lib/permissions";
-import type { ActivityUser } from "@/lib/activities/access";
+import { decidableInstancesWhere, type ActivityUser } from "@/lib/activities/access";
 import {
   afterValidation,
   canDecideAtLevel,
@@ -90,5 +90,26 @@ describe("progression", () => {
   it("désigne la personne attendue seulement pour un niveau nominatif", () => {
     expect(expectedValidatorId({ type: "PERSONNE", userId: "u1" })).toBe("u1");
     expect(expectedValidatorId({ type: "DIRECTION" })).toBeNull();
+  });
+});
+
+describe("decidableInstancesWhere", () => {
+  // Prisma 7 traduit OR: [..., {}] en « aucune ligne » : la Direction ne
+  // voyait plus rien à contrôler. Le filtre ne doit jamais contenir d'objet vide.
+  const hasEmptyObject = (v: unknown): boolean =>
+    Array.isArray(v)
+      ? v.some(hasEmptyObject)
+      : !!v && typeof v === "object" && (Object.keys(v).length === 0 || Object.values(v).some(hasEmptyObject));
+
+  it("Direction : toutes les occurrences sauf les siennes, sans objet vide", () => {
+    const where = decidableInstancesWhere(dg);
+    expect(hasEmptyObject(where)).toBe(false);
+    expect(where).toEqual({ OR: [{ responsableId: null }, { responsableId: { not: "dg" } }] });
+  });
+
+  it("responsable de département et superviseur : leur périmètre seulement", () => {
+    expect(hasEmptyObject(decidableInstancesWhere(chefDepA))).toBe(false);
+    expect(JSON.stringify(decidableInstancesWhere(chefDepA))).toContain("dep-a");
+    expect(JSON.stringify(decidableInstancesWhere(superviseur))).not.toContain("template");
   });
 });

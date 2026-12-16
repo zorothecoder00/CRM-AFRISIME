@@ -15,6 +15,8 @@ import { DeadlineComplianceWidget } from "@/components/dashboard/widgets/deadlin
 import { TeamProductivityWidget } from "@/components/dashboard/widgets/team-productivity-widget";
 import { DepartmentPerformanceWidget } from "@/components/dashboard/widgets/department-performance-widget";
 import { HRIndicatorsWidget } from "@/components/dashboard/widgets/hr-indicators-widget";
+import { ActivitiesWidget } from "@/components/dashboard/widgets/activities-widget";
+import { loadActivitiesWidgetData } from "@/lib/activities/dashboard-summary";
 
 // Demande utilisateur — Temps passé et Productivité par équipe sont plus
 // courtes que Charge de travail : empilées dans la même cellule de grille
@@ -36,6 +38,7 @@ const WIDGET_TINT: Record<WidgetKey, BrandTint> = {
   DEADLINE_COMPLIANCE: "green",
   DEPARTMENT_PERFORMANCE: "blue",
   HR_INDICATORS: "gold",
+  ACTIVITIES: "green",
 };
 
 function buildSlots(order: WidgetKey[]): WidgetKey[][] {
@@ -67,7 +70,15 @@ export default async function TableauxDeBordPage() {
     prisma.dashboardWidgetPreference.findUnique({ where: { userId: session!.user.id } }),
   ]);
 
-  const order = sanitizeWidgetOrder(preference?.widgets);
+  const order = sanitizeWidgetOrder(preference?.widgets, preference?.updatedAt);
+  // Chargé seulement si le widget est affiché.
+  const activities = order.includes("ACTIVITIES")
+    ? await loadActivitiesWidgetData({
+        id: session!.user.id,
+        permissions: session!.user.permissions,
+        departmentId: session!.user.departmentId,
+      })
+    : null;
 
   const widgetComponents: Record<WidgetKey, React.ReactNode> = {
     PROJECT_PROGRESS: <ProjectProgressWidget data={data.projectProgress} />,
@@ -78,6 +89,7 @@ export default async function TableauxDeBordPage() {
     TEAM_PRODUCTIVITY: <TeamProductivityWidget data={data.teamProductivity} />,
     DEPARTMENT_PERFORMANCE: <DepartmentPerformanceWidget data={data.departmentPerformance} />,
     HR_INDICATORS: <HRIndicatorsWidget data={data.hrIndicators} />,
+    ACTIVITIES: activities ? <ActivitiesWidget data={activities} /> : null,
   };
 
   return (
@@ -87,7 +99,7 @@ export default async function TableauxDeBordPage() {
           <h1 className="text-2xl font-semibold">Tableaux de bord</h1>
           <p className="text-sm text-muted-foreground">
             Widgets personnalisables — avancement, retards, charge, temps passé,
-            productivité et indicateurs RH.
+            productivité, indicateurs RH et activités récurrentes.
           </p>
         </div>
         <WidgetConfigDialog initialOrder={order} />

@@ -18,6 +18,7 @@ import { DailyBriefingCard } from "@/components/dashboard/daily-briefing-card";
 import { computeTop5Actions } from "@/lib/task-priority";
 import { TopPriorityActionsCard } from "@/components/dashboard/top-priority-actions-card";
 import { TeamActivityList } from "@/components/dashboard/team-activity-list";
+import { loadPersonalActivitySummary } from "@/lib/activities/dashboard-summary";
 
 // Ligne cliquable des widgets du dashboard : fond gris du site (bg-background,
 // demande utilisateur — pas la teinte du bloc) + effet de survol anime (leger soulevement, halo
@@ -72,6 +73,12 @@ export default async function DashboardPage() {
   const userId = session!.user.id;
   const briefing = await generateDailyBriefing(userId);
   const topActions = await computeTop5Actions(userId);
+  // Activités récurrentes : rien n'est affiché si la personne n'a rien en cours ni à contrôler.
+  const activities = await loadPersonalActivitySummary({
+    id: userId,
+    permissions: session!.user.permissions,
+    departmentId: session!.user.departmentId,
+  });
 
   const now = new Date();
   const todayStart = startOfDay(now);
@@ -286,6 +293,23 @@ export default async function DashboardPage() {
           />
         </div>
       </DashboardSection>
+
+      {activities && (
+        <DashboardSection title="Mes activités récurrentes">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <ActivityTile label="À faire" value={activities.aFaire} href="/activites/mes-activites?statut=a-faire" />
+            <ActivityTile label="En retard" value={activities.enRetard} href="/activites/mes-activites?statut=en-retard" alert />
+            <ActivityTile label="À corriger" value={activities.aCorriger} href="/activites/mes-activites?statut=en-cours" alert />
+            <ActivityTile
+              label="À contrôler"
+              value={activities.aControler}
+              href="/activites/validation"
+              detail={activities.aControlerEnRetard > 0 ? `dont ${activities.aControlerEnRetard} en retard de validation` : undefined}
+              alert={activities.aControlerEnRetard > 0}
+            />
+          </div>
+        </DashboardSection>
+      )}
 
       <DashboardSection title="Mes indicateurs de performance">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -597,6 +621,34 @@ export default async function DashboardPage() {
         </div>
       </DashboardSection>
     </div>
+  );
+}
+
+/** Compteur cliquable d'activités récurrentes ; en rouge s'il signale un problème non nul. */
+function ActivityTile({
+  label,
+  value,
+  href,
+  detail,
+  alert = false,
+}: {
+  label: string;
+  value: number;
+  href: string;
+  detail?: string;
+  alert?: boolean;
+}) {
+  const warn = alert && value > 0;
+  return (
+    <Link href={href} className="block rounded-xl transition-shadow hover:shadow-md">
+      <Card className={warn ? "h-full bg-destructive/10" : cn("h-full", BRAND_CARD_BG.green)}>
+        <CardContent className="space-y-1 py-4">
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className={cn("text-2xl font-semibold tabular-nums", warn && "text-destructive")}>{value}</p>
+          {detail && <p className="text-xs text-destructive">{detail}</p>}
+        </CardContent>
+      </Card>
+    </Link>
   );
 }
 

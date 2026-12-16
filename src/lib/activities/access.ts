@@ -197,16 +197,18 @@ export function canReviewInstance(user: ActivityUser, instance: InstanceAccess):
  * siennes. Large : le niveau en cours est vérifié ensuite avec canDecideAtLevel.
  */
 export function decidableInstancesWhere(user: ActivityUser): Prisma.ActivityInstanceWhereInput {
-  const or: Prisma.ActivityInstanceWhereInput[] = [{ superviseurId: user.id }, { validateurAttenduId: user.id }];
-  if (user.permissions.includes(PERMISSIONS.ACTIVITY_VALIDATE)) {
-    if (canManageAllActivities(user)) or.push({});
-    else if (user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && user.departmentId) {
-      or.push({ template: { departmentId: user.departmentId } });
-    }
-  }
   // « Différent de moi » doit inclure les occurrences sans responsable : en
   // SQL, NOT (responsableId = x) écarte les valeurs NULL.
-  return { AND: [{ OR: [{ responsableId: null }, { responsableId: { not: user.id } }] }, { OR: or }] };
+  const notMine: Prisma.ActivityInstanceWhereInput = { OR: [{ responsableId: null }, { responsableId: { not: user.id } }] };
+  const canValidate = user.permissions.includes(PERMISSIONS.ACTIVITY_VALIDATE);
+  // Tous les départements : aucune autre restriction. Ne jamais écrire
+  // OR: [..., {}] pour « tout » : Prisma 7 le traduit en « rien ».
+  if (canValidate && canManageAllActivities(user)) return notMine;
+  const or: Prisma.ActivityInstanceWhereInput[] = [{ superviseurId: user.id }, { validateurAttenduId: user.id }];
+  if (canValidate && user.permissions.includes(PERMISSIONS.ACTIVITY_MANAGE) && user.departmentId) {
+    or.push({ template: { departmentId: user.departmentId } });
+  }
+  return { AND: [notMine, { OR: or }] };
 }
 
 /**

@@ -13,7 +13,15 @@ export const WIDGET_DEFS = [
   { key: "PROJECT_PROGRESS", label: "Taux d'avancement des projets" },
   { key: "DEADLINE_COMPLIANCE", label: "Respect des délais" },
   { key: "HR_INDICATORS", label: "Indicateurs RH" },
+  { key: "ACTIVITIES", label: "Activités récurrentes" },
 ] as const;
+
+// Widgets ajoutés après coup, avec leur date d'ajout : une préférence
+// enregistrée avant cette date ne les connaissait pas, ils y sont ajoutés en
+// fin de liste (une préférence enregistrée depuis respecte le choix fait).
+const WIDGET_ADDED_ON: Partial<Record<(typeof WIDGET_DEFS)[number]["key"], string>> = {
+  ACTIVITIES: "2026-12-16T00:00:00Z",
+};
 
 export type WidgetKey = (typeof WIDGET_DEFS)[number]["key"];
 
@@ -23,10 +31,21 @@ export function widgetLabel(key: string): string {
   return WIDGET_DEFS.find((w) => w.key === key)?.label ?? key;
 }
 
-/** Valide et filtre une liste de clés stockées (ignore les clés inconnues/obsolètes). */
-export function sanitizeWidgetOrder(input: unknown): WidgetKey[] {
+/**
+ * Valide et filtre une liste de clés stockées (ignore les clés inconnues/obsolètes).
+ * `savedAt` : date d'enregistrement de la préférence, pour y ajouter les
+ * widgets apparus depuis.
+ */
+export function sanitizeWidgetOrder(input: unknown, savedAt?: Date): WidgetKey[] {
   if (!Array.isArray(input)) return DEFAULT_WIDGET_ORDER;
   const validKeys = new Set(DEFAULT_WIDGET_ORDER);
   const filtered = input.filter((k): k is WidgetKey => validKeys.has(k));
-  return filtered.length > 0 ? filtered : DEFAULT_WIDGET_ORDER;
+  if (filtered.length === 0) return DEFAULT_WIDGET_ORDER;
+  const added = savedAt
+    ? DEFAULT_WIDGET_ORDER.filter((k) => {
+        const on = WIDGET_ADDED_ON[k];
+        return on !== undefined && !filtered.includes(k) && savedAt < new Date(on);
+      })
+    : [];
+  return [...filtered, ...added];
 }

@@ -599,7 +599,7 @@ export default function GuidePage() {
                   réservés aux responsables de département et à la Direction, et chaque export est journalisé.
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  La vue par collaborateur consolide ses activités et leurs résultats ; ce n&apos;est pas une évaluation automatique de la personne. Les mêmes chiffres apparaissent sur chaque <strong>évaluation RH</strong>, pour la période évaluée : activités échues, part validée, soumissions dans les délais, retards et non-réalisations (avec les motifs acceptés), corrections demandées, anomalies, et, pour un superviseur, ses délais de contrôle. Ils informent l&apos;évaluateur et n&apos;entrent pas dans le score.
+                  La vue par collaborateur consolide ses activités et leurs résultats ; ce n&apos;est pas une évaluation automatique de la personne. Les mêmes chiffres apparaissent sur chaque <strong>évaluation RH</strong>, pour la période évaluée : activités échues, part validée, soumissions dans les délais, retards et non-réalisations (avec les motifs acceptés), corrections demandées, anomalies, et, pour un superviseur, ses délais de contrôle. Ils informent l&apos;évaluateur et n&apos;entrent pas dans le score. Sur <strong>Pour vous</strong>, chacun retrouve ses activités à faire, en retard, à corriger et à contrôler ; la page <strong>Tableaux de bord</strong> a un widget « Activités récurrentes » avec les indicateurs du mois.
                 </p>
               </Panel>
             </Grid>
@@ -759,7 +759,7 @@ export default function GuidePage() {
             intro="Ces écrans ne créent pas de travail : ils lisent les données déjà saisies (tâches, projets, risques…) et les transforment en indicateurs. Leur qualité dépend directement de la rigueur de saisie de chacun."
           >
             <Grid cols={3}>
-              <Panel title="Tableaux de bord"><p className="text-sm">8 widgets configurables : charge de travail, indicateurs RH, performance par département, productivité par équipe, respect des délais, avancement des projets, temps passé, tâches en retard.</p></Panel>
+              <Panel title="Tableaux de bord"><p className="text-sm">9 widgets configurables : charge de travail, indicateurs RH, performance par département, productivité par équipe, respect des délais, avancement des projets, temps passé, tâches en retard, activités récurrentes (taux de réalisation du mois, retards, non-réalisations, validations en attente, anomalies ouvertes, par département).</p></Panel>
               <Panel title="Niveaux de pilotage"><p className="text-sm">On part de l&apos;organisation entière et on descend : Direction → Département → Service → Équipe → Projet → Individu. Chaque niveau cumule les indicateurs de ses sous-niveaux.</p></Panel>
               <Panel title="Centre de commande"><p className="text-sm">Vue instantanée réservée aux dirigeants : ce qui brûle, ce qui est en retard, ce qui attend une décision.</p></Panel>
               <Panel title="Santé organisationnelle"><p className="text-sm">Un score de 0 à 100, moyenne pondérée de 9 dimensions : performance, charge, risques, projets, processus, qualité, gouvernance, satisfaction, respect des échéances. Chaque dimension est expliquée et son poids est réglable.</p></Panel>

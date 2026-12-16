@@ -7,7 +7,8 @@ import { InstanceList } from "@/components/activities/instance-list";
 import { assigneeLabel, decidableInstancesWhere, isValidationLate } from "@/lib/activities/access";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { formatLomeDateTime } from "@/lib/activities/time";
-import { canDecideAtLevel, currentLevel, levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
+import { levelLabel } from "@/lib/activities/validation-circuit";
+import { instancesToDecide } from "@/lib/activities/dashboard-summary";
 
 // Espace des superviseurs et responsables : soumissions à contrôler (avec le
 // retard de validation, suivi séparément du retard d'exécution), activités
@@ -35,18 +36,10 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
     equipe: { select: { nom: true } },
   } as const;
 
-  const [settings, soumises, enCorrection, validees, motifs] = await Promise.all([
+  const [settings, aControler, enCorrection, validees, motifs] = await Promise.all([
     getActivitySettings(),
-    prisma.activityInstance.findMany({
-      where: { AND: [scope, { statut: "SOUMISE" }] },
-      include: {
-        ...include,
-        template: { select: { code: true, intitule: true, departmentId: true } },
-        submissions: { orderBy: { version: "desc" }, take: 1, select: { decisions: { select: { decideurId: true } } } },
-      },
-      orderBy: { soumiseLe: "asc" },
-      take: 200,
-    }),
+    // Seulement celles dont le niveau en cours revient à l'utilisateur.
+    instancesToDecide(user),
     prisma.activityInstance.findMany({
       where: { AND: [scope, { statut: "A_CORRIGER" }] },
       include,
@@ -67,20 +60,6 @@ export default async function ActivityValidationPage({ searchParams }: { searchP
       take: 200,
     }),
   ]);
-  // Seulement celles dont le niveau en cours revient à l'utilisateur.
-  const aControler = soumises
-    .map((i) => {
-      const circuit = parseCircuit(i.niveauxValidation);
-      return { ...i, circuit, level: currentLevel(circuit, i.niveauEnCours) };
-    })
-    .filter((i) =>
-      canDecideAtLevel(
-        user,
-        i.level,
-        { responsableId: i.responsableId, superviseurId: i.superviseurId, departmentId: i.template.departmentId },
-        i.submissions[0]?.decisions.map((d) => d.decideurId) ?? []
-      )
-    );
   const counts = {
     "a-controler": aControler.length,
     "en-correction": enCorrection.length,
