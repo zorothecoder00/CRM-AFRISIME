@@ -11,6 +11,9 @@ import { CritereList } from "@/components/evaluations/critere-list";
 import { SubmitEvaluationButton } from "@/components/evaluations/submit-evaluation-button";
 import { AcknowledgeEvaluationForm } from "@/components/evaluations/acknowledge-evaluation-form";
 import { BackLink } from "@/components/ui/back-link";
+import { EvaluationActivityCard } from "@/components/activities/evaluation-activity-card";
+import { evaluationReportHref, loadEvaluationActivitySummary } from "@/lib/activities/evaluation-summary-data";
+import { canReadAllActivities } from "@/lib/activities/access";
 
 const PERIODE_LABELS: Record<string, string> = {
   ANNUELLE: "Annuelle",
@@ -73,14 +76,19 @@ export default async function EvaluationDetailPage({
   const isEvaluateur = evaluation.evaluateurId === userId;
   const isEvalue = evaluation.evalueId === userId;
 
-  const objectives = await prisma.objective.findMany({
-    where: {
-      userId: evaluation.evalueId,
-      dateDebut: { lte: evaluation.dateFin },
-      dateFin: { gte: evaluation.dateDebut },
-    },
-    orderBy: { dateDebut: "desc" },
-  });
+  const [objectives, activitySummary] = await Promise.all([
+    prisma.objective.findMany({
+      where: {
+        userId: evaluation.evalueId,
+        dateDebut: { lte: evaluation.dateFin },
+        dateFin: { gte: evaluation.dateDebut },
+      },
+      orderBy: { dateDebut: "desc" },
+    }),
+    // Activités récurrentes de la période : information pour l'évaluateur, hors score.
+    loadEvaluationActivitySummary({ userId: evaluation.evalueId, dateDebut: evaluation.dateDebut, dateFin: evaluation.dateFin }),
+  ]);
+  const readAllActivities = canReadAllActivities(session!.user);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -204,6 +212,13 @@ export default async function EvaluationDetailPage({
             </CardContent>
           </Card>
         )}
+
+        <EvaluationActivityCard
+          summary={activitySummary}
+          personName={evaluation.evalue.name}
+          reportHref={readAllActivities ? evaluationReportHref(evaluation.evalueId, evaluation.dateDebut, evaluation.dateFin) : null}
+          canOpenOccurrences={readAllActivities || isEvalue}
+        />
 
         {isEvaluateur && evaluation.statut === "BROUILLON" && (
           <SubmitEvaluationButton evaluationId={evaluation.id} />

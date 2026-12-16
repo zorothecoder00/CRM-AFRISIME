@@ -598,7 +598,7 @@ export default function GuidePage() {
                   réservés aux responsables de département et à la Direction, et chaque export est journalisé.
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  La vue par collaborateur consolide ses activités et leurs résultats ; ce n&apos;est pas une évaluation automatique de la personne.
+                  La vue par collaborateur consolide ses activités et leurs résultats ; ce n&apos;est pas une évaluation automatique de la personne. Les mêmes chiffres apparaissent sur chaque <strong>évaluation RH</strong>, pour la période évaluée : activités échues, part validée, soumissions dans les délais, retards et non-réalisations (avec les motifs acceptés), corrections demandées, anomalies, et, pour un superviseur, ses délais de contrôle. Ils informent l&apos;évaluateur et n&apos;entrent pas dans le score.
                 </p>
               </Panel>
             </Grid>
