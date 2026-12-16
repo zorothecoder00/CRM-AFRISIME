@@ -43,6 +43,7 @@ export default async function AdminRequestDetailPage({
       demandeur: true,
       department: true,
       task: true,
+      activityInstance: { select: { id: true, template: { select: { code: true, intitule: true } } } },
       validationRun: {
         include: {
           workflow: { include: { steps: { orderBy: { ordre: "asc" } } } },
@@ -73,6 +74,14 @@ export default async function AdminRequestDetailPage({
           <p className="text-sm text-muted-foreground">
             {TYPE_LABELS[request.type]} · Demandé par {request.demandeur.name}
           </p>
+          {request.activityInstance && (
+            <p className="text-sm text-muted-foreground">
+              Créée depuis l&apos;activité{" "}
+              <Link href={`/activites/occurrences/${request.activityInstance.id}`} className="text-primary hover:underline">
+                {request.activityInstance.template.code} — {request.activityInstance.template.intitule}
+              </Link>
+            </p>
+          )}
         </div>
 
         <Card>

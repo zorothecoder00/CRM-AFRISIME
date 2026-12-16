@@ -85,6 +85,7 @@ export async function createActivityTemplate(input: ActivityTemplateInput) {
         indicateurs: data.indicateurs,
         circuitValidation: data.circuitValidation,
         niveauxValidation: data.niveauxValidation,
+        donneesLiees: data.donneesLiees,
         createdById: user.id,
       },
     });
@@ -126,6 +127,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
       indicateurs: data.indicateurs ?? null,
       circuitValidation: data.circuitValidation ?? null,
       niveauxValidation: data.niveauxValidation,
+      donneesLiees: data.donneesLiees,
     },
   });
 
@@ -239,6 +241,7 @@ export async function importAnnexActivityTemplates() {
           livrables: preset.livrables,
           indicateurs: preset.indicateurs,
           circuitValidation: preset.circuitValidation,
+          donneesLiees: preset.donneesLiees ?? "AUCUNE",
           preconfigure: true,
           createdById: user.id,
         },

@@ -62,6 +62,7 @@ export const activityTemplateSchema = z
     indicateurs: optionalText,
     circuitValidation: optionalText,
     niveauxValidation: niveauxValidationSchema.default([{ type: "SUPERVISEUR" }]),
+    donneesLiees: z.enum(["AUCUNE", "CRM_PIPELINE", "CRM_RECLAMATIONS", "DEMANDES_ACHAT"]).default("AUCUNE"),
   })
   .refine((d) => !d.responsableId || d.responsableId !== d.superviseurId, {
     message: "Le superviseur doit être différent du responsable d'exécution.",

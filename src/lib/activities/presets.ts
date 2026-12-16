@@ -28,6 +28,8 @@ type Preset = {
   prioriteDefaut?: "BASSE" | "NORMALE" | "ELEVEE" | "URGENTE";
   indicateurs?: string;
   circuitValidation?: string;
+  /** Données d'un autre module affichées sur l'occurrence (§10). */
+  donneesLiees?: "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT";
 };
 
 export const ANNEX_A_PRESETS: Preset[] = [
@@ -46,17 +48,17 @@ export const ANNEX_A_PRESETS: Preset[] = [
   { intitule: "Préparation des tournées de recouvrement", categorie: "CREDIT", frequenceIndicative: "Quotidienne", livrables: "Liste des clients et échéances à visiter." },
   { intitule: "Contrôle des encaissements de recouvrement", categorie: "CREDIT", frequenceIndicative: "Quotidienne", livrables: "État des sommes collectées et reversées.", prioriteDefaut: "ELEVEE" },
   { intitule: "Analyse des créances et retards", categorie: "CREDIT", frequenceIndicative: "Hebdomadaire", livrables: "État des créances et plan de suivi." },
-  { intitule: "Analyse des besoins de réapprovisionnement", categorie: "APPROVISIONNEMENT", frequenceIndicative: "Hebdomadaire", livrables: "Liste des besoins et propositions de commandes." },
-  { intitule: "Suivi des commandes fournisseurs", categorie: "APPROVISIONNEMENT", frequenceIndicative: "Hebdomadaire", livrables: "État des commandes et livraisons attendues." },
+  { intitule: "Analyse des besoins de réapprovisionnement", categorie: "APPROVISIONNEMENT", frequenceIndicative: "Hebdomadaire", livrables: "Liste des besoins et propositions de commandes.", donneesLiees: "DEMANDES_ACHAT" },
+  { intitule: "Suivi des commandes fournisseurs", categorie: "APPROVISIONNEMENT", frequenceIndicative: "Hebdomadaire", livrables: "État des commandes et livraisons attendues.", donneesLiees: "DEMANDES_ACHAT" },
   { intitule: "Contrôle des entrées et sorties de stock", categorie: "STOCK", frequenceIndicative: "Quotidienne", livrables: "Mouvements vérifiés et anomalies." },
   { intitule: "Inventaire tournant", categorie: "STOCK", frequenceIndicative: "Hebdomadaire", livrables: "Fiche d'inventaire et écarts." },
   { intitule: "Inventaire général", categorie: "STOCK", frequenceIndicative: "Mensuelle ou selon calendrier", livrables: "État de stock physique rapproché." },
   { intitule: "Suivi des ventes et commandes", categorie: "COMMERCIAL", frequenceIndicative: "Quotidienne", livrables: "Rapport des ventes et commandes." },
-  { intitule: "Prospection et fidélisation", categorie: "COMMERCIAL", frequenceIndicative: "Hebdomadaire", livrables: "Comptes rendus et nouveaux prospects." },
-  { intitule: "Suivi des réclamations", categorie: "RELATION_CLIENT", frequenceIndicative: "Quotidienne", livrables: "Réclamations traitées ou escaladées." },
+  { intitule: "Prospection et fidélisation", categorie: "COMMERCIAL", frequenceIndicative: "Hebdomadaire", livrables: "Comptes rendus et nouveaux prospects.", donneesLiees: "CRM_PIPELINE" },
+  { intitule: "Suivi des réclamations", categorie: "RELATION_CLIENT", frequenceIndicative: "Quotidienne", livrables: "Réclamations traitées ou escaladées.", donneesLiees: "CRM_RECLAMATIONS" },
   { intitule: "Suivi des présences et absences", categorie: "RH", frequenceIndicative: "Quotidienne", livrables: "État de présence." },
   { intitule: "Réunion de coordination", categorie: "ADMINISTRATION", frequenceIndicative: "Hebdomadaire", livrables: "Compte rendu et décisions." },
   { intitule: "Planification des actions commerciales", categorie: "MARKETING", frequenceIndicative: "Mensuelle", livrables: "Calendrier des campagnes et bilan." },
   { intitule: "Revue de performance des départements", categorie: "DIRECTION", frequenceIndicative: "Mensuelle", livrables: "Compte rendu, décisions et plan d'action." },
-  { intitule: "Suivi des partenariats et opportunités", categorie: "DEVELOPPEMENT", frequenceIndicative: "Mensuelle", livrables: "Pipeline et rapport de prospection." },
+  { intitule: "Suivi des partenariats et opportunités", categorie: "DEVELOPPEMENT", frequenceIndicative: "Mensuelle", livrables: "Pipeline et rapport de prospection.", donneesLiees: "CRM_PIPELINE" },
 ];

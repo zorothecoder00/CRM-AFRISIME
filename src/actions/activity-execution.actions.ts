@@ -40,6 +40,7 @@ import {
   notifySubmitted,
 } from "@/lib/activities/notifications";
 import { delegationForInstance } from "@/lib/activities/delegations";
+import { loadLinkedData, toSnapshot, type LinkedDataSnapshot } from "@/lib/activities/linked-data";
 import {
   afterValidation,
   canDecideAtLevel,
@@ -73,7 +74,7 @@ function revalidateInstance(instanceId: string) {
 async function loadInstance(instanceId: string, userId: string) {
   const instance = await prisma.activityInstance.findUniqueOrThrow({
     where: { id: instanceId },
-    include: { template: { select: { id: true, departmentId: true } } },
+    include: { template: { select: { id: true, departmentId: true, donneesLiees: true } } },
   });
   const isTeamMember =
     instance.responsableId === null && instance.equipeId
@@ -384,6 +385,25 @@ export async function submitActivityInstance(input: { instanceId: string; commen
 
   const now = new Date();
   const version = (lastSubmission?.version ?? 0) + 1;
+  // Données liées (CRM, demandes) au moment de la soumission, pour le
+  // contrôle ; leur indisponibilité ne bloque jamais la soumission.
+  let donneesLiees: LinkedDataSnapshot | null = null;
+  try {
+    const linked = await loadLinkedData(
+      instance.template.donneesLiees,
+      {
+        instanceId: instance.id,
+        templateId: instance.templateId,
+        departmentId: instance.template.departmentId,
+        responsableId: instance.responsableId,
+        echeanceLe: instance.echeanceLe,
+      },
+      now
+    );
+    donneesLiees = linked ? toSnapshot(linked) : null;
+  } catch (error) {
+    console.error("[activites] données liées non enregistrées", error);
+  }
   const submission = await prisma.$transaction(async (tx) => {
     const created = await tx.activitySubmission.create({
       data: {
@@ -405,6 +425,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
             renseigneLe: s.renseigneLe?.toISOString() ?? null,
           })),
           pieces: attachments.map((a) => ({ id: a.id, nom: a.nom, stepId: a.stepId, deposeLe: a.createdAt.toISOString() })),
+          ...(donneesLiees ? { donneesLiees } : {}),
         },
       },
     });

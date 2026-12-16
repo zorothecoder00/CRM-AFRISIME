@@ -2987,6 +2987,12 @@ model AdminRequest {
 
   validationRun AdminRequestValidationRun?
 
+  // Demande créée depuis une occurrence d'activité récurrente (ex. demande
+  // d'achat proposée par l'analyse des besoins de réapprovisionnement).
+  activityInstanceId String?
+  activityInstance   ActivityInstance? @relation(fields: [activityInstanceId], references: [id], onDelete: SetNull)
+
+  @@index([activityInstanceId])
   @@index([demandeurId])
   @@index([statut])
   @@index([organizationId])
@@ -7323,6 +7329,13 @@ model AvailabilityRequest {
 // par le moteur) ou ponctuelle (exceptionnelle, créée à la main avec un
 // responsable et une échéance). Les activités « opérationnelles » vivent dans
 // les modules métier (AfriGes) et ne sont pas représentées ici.
+enum ActivityLienDonnees {
+  AUCUNE
+  CRM_PIPELINE
+  CRM_RECLAMATIONS
+  DEMANDES_ACHAT
+}
+
 enum ActivityNature {
   RECURRENTE
   PONCTUELLE
@@ -7394,6 +7407,9 @@ model ActivityTemplate {
   statut            ActivityTemplateStatut  @default(BROUILLON)
   // Modèles pré-remplis depuis l'annexe A du cahier des charges.
   preconfigure      Boolean                 @default(false)
+  // Données d'un autre module affichées sur l'occurrence (cahier des
+  // charges §10) — voir src/lib/activities/linked-data.ts.
+  donneesLiees      ActivityLienDonnees     @default(AUCUNE)
   createdById       String
   createdBy         User                    @relation("ActivityTemplateCreatedBy", fields: [createdById], references: [id])
   createdAt         DateTime                @default(now())
@@ -7555,6 +7571,7 @@ model ActivityInstance {
   steps                    ActivityInstanceStep[]
   attachments              ActivityAttachment[]
   submissions              ActivitySubmission[]
+  demandes                 AdminRequest[]
   createdAt                DateTime               @default(now())
   updatedAt                DateTime               @updatedAt
 

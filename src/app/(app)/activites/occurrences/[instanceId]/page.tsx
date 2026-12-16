@@ -20,6 +20,10 @@ import {
 import { ANOMALY_STATUT_LABELS, GRAVITE_LABELS } from "@/lib/activities/status";
 import { canDecideAtLevel, canSelfValidate, currentLevel, levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
 import { delegationForInstance } from "@/lib/activities/delegations";
+import { LIEN_DONNEES_PERMISSION, loadLinkedData, type LinkedDataSnapshot } from "@/lib/activities/linked-data";
+import { LinkedDataPanel, LinkedDataSnapshotView } from "@/components/activities/linked-data-panel";
+import { CreateRequestDialog } from "@/components/activities/create-request-dialog";
+import { PERMISSIONS } from "@/lib/permissions";
 import {
   MotifReviewPanel,
   ReassignDialog,
@@ -71,6 +75,14 @@ const JOURNAL_LABELS: Record<string, string> = {
 type SubmissionContent = {
   etapes?: { id: string; ordre: number; intitule: string; typeReponse: TypeReponse; fait: boolean; valeur: string | null; commentaire: string | null }[];
   pieces?: { id: string; nom: string }[];
+  donneesLiees?: LinkedDataSnapshot;
+};
+
+const REQUEST_STATUS_LABELS: Record<string, string> = { EN_ATTENTE: "En attente", APPROUVEE: "Approuvée", REJETEE: "Rejetée" };
+const REQUEST_STATUS_TONES: Record<string, "secondary" | "success" | "destructive"> = {
+  EN_ATTENTE: "secondary",
+  APPROUVEE: "success",
+  REJETEE: "destructive",
 };
 
 export default async function ActivityInstancePage({ params }: { params: Promise<{ instanceId: string }> }) {
@@ -106,6 +118,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
         orderBy: { createdAt: "asc" },
       },
       motifDecisionPar: { select: { name: true } },
+      demandes: { select: { id: true, titre: true, type: true, statut: true, createdAt: true }, orderBy: { createdAt: "desc" } },
       anomalies: {
         orderBy: { createdAt: "desc" },
         include: { signalePar: { select: { name: true } }, traitePar: { select: { name: true } } },
@@ -198,6 +211,28 @@ export default async function ActivityInstancePage({ params }: { params: Promise
   const open = ["PLANIFIEE", "EN_COURS", "A_CORRIGER"].includes(instance.statut);
   const validationLate = isValidationLate(instance, settings.delaiValidationHeures, now);
   const lastDecision = latestDecisions[latestDecisions.length - 1];
+
+  // Données liées (CRM, demandes) : affichées en direct à qui a accès au module.
+  const linkType = t.donneesLiees;
+  const canSeeLinked = linkType !== "AUCUNE" && user.permissions.includes(LIEN_DONNEES_PERMISSION[linkType]);
+  const linkedData = canSeeLinked
+    ? await loadLinkedData(
+        linkType,
+        {
+          instanceId: instance.id,
+          templateId: t.id,
+          departmentId: t.departmentId,
+          responsableId: instance.responsableId,
+          echeanceLe: instance.echeanceLe,
+        },
+        now
+      )
+    : null;
+  const canCreateRequest =
+    isExecutor &&
+    (instance.statut === "EN_COURS" || instance.statut === "A_CORRIGER") &&
+    user.permissions.includes(PERMISSIONS.ADMIN_REQUEST_CREATE);
+  const canOpenRequests = user.permissions.includes(PERMISSIONS.ADMIN_REQUEST_READ);
 
   const toRow = (a: { id: string; nom: string; createdAt: Date; uploadedById: string; uploadedBy: { name: string } }): AttachmentRow => ({
     id: a.id,
@@ -392,6 +427,61 @@ export default async function ActivityInstancePage({ params }: { params: Promise
             </Card>
           )}
 
+          {linkType !== "AUCUNE" && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Données liées{linkedData ? ` — ${linkedData.titre}` : ""}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {linkedData ? (
+                  <LinkedDataPanel data={linkedData} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Ces données viennent d&apos;un module auquel vous n&apos;avez pas accès ; celles enregistrées à chaque soumission
+                    restent visibles dans l&apos;historique ci-dessous.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {(instance.demandes.length > 0 || canCreateRequest) && (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardTitle className="text-base">Demandes liées</CardTitle>
+                {canCreateRequest && (
+                  <CreateRequestDialog instanceId={instance.id} defaultTitle={`${t.intitule} — ${formatCivilDate(instance.datePrevue)}`} />
+                )}
+              </CardHeader>
+              <CardContent>
+                {instance.demandes.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Aucune demande. Une demande d&apos;achat (ou autre) créée ici suit le circuit du module Demandes et reste
+                    rattachée à cette activité.
+                  </p>
+                ) : (
+                  <ul className="divide-y rounded-md border text-sm">
+                    {instance.demandes.map((d) => (
+                      <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                        {canOpenRequests || isExecutor ? (
+                          <Link href={`/demandes/${d.id}`} className="min-w-0 hover:underline">
+                            {d.titre}
+                          </Link>
+                        ) : (
+                          <span className="min-w-0">{d.titre}</span>
+                        )}
+                        <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                          {formatLomeDateTime(d.createdAt)}
+                          <Badge variant={REQUEST_STATUS_TONES[d.statut]}>{REQUEST_STATUS_LABELS[d.statut]}</Badge>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           {instance.submissions.length > 0 && (
             <Card>
               <CardHeader>
@@ -438,6 +528,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                         {content.pieces && content.pieces.length > 0 && (
                           <p className="text-muted-foreground">Pièces : {content.pieces.map((p) => p.nom).join(", ")}</p>
                         )}
+                        {content.donneesLiees && <LinkedDataSnapshotView snapshot={content.donneesLiees} />}
                         {sub.decisions.map((d) => (
                           <p key={d.id} className="rounded-md bg-muted/60 p-2">
                             {circuit.length > 1 || d.niveau > 1 ? `Niveau ${d.niveau} — ` : ""}

@@ -35,7 +35,16 @@ const EMPTY: ActivityTemplateInput = {
   indicateurs: "",
   circuitValidation: "",
   niveauxValidation: [{ type: "SUPERVISEUR" }],
+  donneesLiees: "AUCUNE",
 };
+
+// Mêmes libellés que LIEN_DONNEES_LABELS (src/lib/activities/linked-data.ts, côté serveur).
+const LIEN_DONNEES_OPTIONS = [
+  { id: "AUCUNE", label: "Aucune" },
+  { id: "CRM_PIPELINE", label: "Pipeline CRM (opportunités)" },
+  { id: "CRM_RECLAMATIONS", label: "Réclamations clients (CRM)" },
+  { id: "DEMANDES_ACHAT", label: "Demandes d'achat du département" },
+];
 
 export function TemplateFormDialog({
   template,
@@ -183,6 +192,18 @@ export function TemplateFormDialog({
               <Label htmlFor="circuitValidation">Règles de contrôle</Label>
               <Textarea id="circuitValidation" rows={2} placeholder="Ce que le validateur vérifie" {...register("circuitValidation")} />
             </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Données liées</Label>
+            <OptionSelect
+              value={watch("donneesLiees") ?? "AUCUNE"}
+              onChange={(v) => setValue("donneesLiees", (v || "AUCUNE") as ActivityTemplateInput["donneesLiees"])}
+              options={LIEN_DONNEES_OPTIONS}
+            />
+            <p className="text-xs text-muted-foreground">
+              Affiche sur chaque occurrence les données d&apos;un autre module depuis l&apos;occurrence précédente, sans ressaisie ;
+              elles sont gardées dans la soumission pour le contrôle.
+            </p>
           </div>
           <CircuitEditor
             levels={watch("niveauxValidation") ?? []}

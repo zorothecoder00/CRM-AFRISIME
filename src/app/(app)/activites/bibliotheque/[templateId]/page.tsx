@@ -26,6 +26,7 @@ import { getActivitySettings } from "@/lib/activities/engine";
 import { teamOptions } from "@/lib/activities/teams";
 import { categoryLabelMap, categoryOptions, getActivityCategories } from "@/lib/activities/categories";
 import { levelLabel, parseCircuit } from "@/lib/activities/validation-circuit";
+import { LIEN_DONNEES_LABELS } from "@/lib/activities/linked-data";
 import { assigneeLabel } from "@/lib/activities/access";
 import { civilKey, formatCivilDate, todayCivil, toLomeLocalInput } from "@/lib/activities/time";
 
@@ -152,6 +153,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                 indicateurs: template.indicateurs ?? "",
                 circuitValidation: template.circuitValidation ?? "",
                 niveauxValidation: parseCircuit(template.niveauxValidation),
+                donneesLiees: template.donneesLiees,
               }}
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}
               users={userOptions}
@@ -330,6 +332,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
               value={circuit.map((l, i) => `${circuit.length > 1 ? `${i + 1}. ` : ""}${levelLabel(l, circuitNames)}`).join("\n")}
             />
             <Field label="Règles de contrôle" value={template.circuitValidation} />
+            <Field label="Données liées" value={LIEN_DONNEES_LABELS[template.donneesLiees]} />
             <Field label="Responsable par défaut" value={template.responsable?.name} />
             <Field label="Superviseur par défaut" value={template.superviseur?.name} />
             <Field label="Créé par" value={`${template.createdBy.name}, le ${template.createdAt.toLocaleDateString("fr-FR")}`} />
