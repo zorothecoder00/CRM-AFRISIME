@@ -39,7 +39,7 @@ export default async function CrmOrganizationsPage() {
         {canManage && <OrganizationFormDialog />}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {organizations.map((org, i) => (
           <Link key={org.id} href={`/crm/organisations/${org.id}`}>
             <Card

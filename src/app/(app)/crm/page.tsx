@@ -105,7 +105,7 @@ export default async function CrmHomePage() {
         <p className="text-sm text-muted-foreground">Vue d&apos;ensemble des relations et du pipeline commercial.</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard className={materialTone(0)} label="Contacts" value={contactCount} icon={Users} tone="info" />
         <StatCard className={materialTone(1)} label="Organisations" value={organizationCount} icon={Building2} tone="info" />
         <StatCard className={materialTone(2)}
@@ -123,14 +123,14 @@ export default async function CrmHomePage() {
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <KpiCard className={materialTone(4)} label="Valeur du pipeline (pondérée par probabilité)" value={pipelineValue} />
         <KpiCard className={materialTone(5)} label="Opportunités au total" value={opportunities.length} />
       </div>
 
       <div>
         <h2 className="mb-3 text-lg font-medium">Analytics CRM</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <StatCard className={materialTone(6)}
             label="Acquisition (30j)"
             value={newContacts30d}

@@ -604,7 +604,7 @@ export default async function PlanningPersonnelPage({
                 par défaut), pour que les deux colonnes se terminent à peu
                 près au même niveau (demande utilisateur — la page paraissait
                 éparpillée avec ce bloc séparé, pleine largeur, en bas de page). */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">Demandes reçues</CardTitle>

@@ -108,7 +108,7 @@ export default async function RecherchePage({
           <h2 className="text-sm font-semibold text-muted-foreground">
             {type}s ({items.length})
           </h2>
-          <div className="grid gap-2 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {items.map((item: SearchResult, i) => (
               <Link key={`${item.type}-${item.id}`} href={item.href}>
                 <Card className={cn("transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

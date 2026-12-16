@@ -76,7 +76,7 @@ export default async function PersonalPlanningReunionsPage({
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {meetings.map((meeting) => (
             <Link key={meeting.id} href={`/reunions/${meeting.id}?from=planning-personnel`}>
               <Card

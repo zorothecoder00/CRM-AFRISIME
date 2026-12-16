@@ -97,7 +97,7 @@ export default async function PortalOpportunityDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Détails</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info
               label="Montant estimé"
               value={opportunity.montantEstime ? `${formatMontant(Number(opportunity.montantEstime))} ${devise}` : "—"}

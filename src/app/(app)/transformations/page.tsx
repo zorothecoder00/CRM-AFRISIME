@@ -70,7 +70,7 @@ export default async function TransformationsPage() {
       {transformations.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune transformation créée pour le moment.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {transformations.map((t, i) => (
             <Link key={t.id} href={`/transformations/${t.id}`}>
               <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

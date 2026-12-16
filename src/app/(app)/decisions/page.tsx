@@ -35,7 +35,7 @@ export default async function DecisionsPage() {
         {canManage && <DecisionMatrixFormDialog />}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {matrices.map((m, i) => (
           <Link key={m.id} href={`/decisions/${m.id}`}>
             <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

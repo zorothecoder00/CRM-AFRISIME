@@ -127,7 +127,7 @@ export default function GuidePage() {
         </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside className="lg:relative">
           <GuideToc />
         </aside>
@@ -368,7 +368,7 @@ export default function GuidePage() {
             <GuideFigure id="fiche-projet" />
             <h3 className="text-xl font-semibold">Project Studio : la boîte à outils méthodologique</h3>
             <p className="max-w-3xl text-muted-foreground">Un espace par projet, organisé en 8 familles qui suivent le cycle de vie d&apos;un projet de développement, de la conception à l&apos;impact.</p>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {STUDIO.map(([title, text], i) => (
                 <Panel key={title} title={<><span className="mr-1.5 font-mono text-xs text-primary">{i + 1}</span>{title}</>}>
                   <p className="text-sm">{text}</p>
@@ -654,7 +654,7 @@ export default function GuidePage() {
               charge une activité d&apos;équipe depuis la notification. Sur petit écran, les filtres du tableau de bord et des rapports sont repliés
               derrière un bouton « Filtres ».
             </p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <GuideFigure id="activites-mobile-mes-activites" />
               <GuideFigure id="activites-mobile-execution" />
               <GuideFigure id="activites-mobile-equipe" />
@@ -859,7 +859,7 @@ export default function GuidePage() {
 
           {/* 16 */}
           <Chapter id="glossaire">
-            <dl className="grid gap-x-8 md:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
               {GLOSSARY.map(([term, def]) => (
                 <div key={term} className="border-b py-2.5">
                   <dt className="font-semibold">{term}</dt>

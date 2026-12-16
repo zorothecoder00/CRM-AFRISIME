@@ -110,7 +110,7 @@ export function TemplateFormDialog({
             <Input id="intitule" placeholder="Ex : Clôture journalière de caisse" {...register("intitule")} />
             {errors.intitule && <p className="text-sm text-destructive">{errors.intitule.message}</p>}
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label>Catégorie</Label>
               <OptionSelect
@@ -138,7 +138,7 @@ export function TemplateFormDialog({
               />
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <AssigneeFields
               responsableId={watch("responsableId")}
               equipeId={watch("equipeId")}
@@ -170,7 +170,7 @@ export function TemplateFormDialog({
             <Label htmlFor="livrables">Livrables attendus</Label>
             <Textarea id="livrables" rows={2} placeholder="Rapport, état, justificatif, preuve…" {...register("livrables")} />
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="indicateurs">Indicateurs / critères de réussite</Label>
               <Textarea id="indicateurs" rows={2} {...register("indicateurs")} />

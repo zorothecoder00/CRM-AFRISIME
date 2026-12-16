@@ -254,7 +254,7 @@ export default async function ProjectStudioDetailPage({
                         <CardHeader>
                           <CardTitle className="text-base">Informations générales</CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+                        <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
                           <Info label="Sponsor" value={project.sponsor?.name || "—"} />
                           <Info label="Chef de projet" value={project.responsable.name} />
                           <Info label="Objectif" value={project.objectif || "—"} />
@@ -269,7 +269,7 @@ export default async function ProjectStudioDetailPage({
                         <CardHeader>
                           <CardTitle className="text-base">Périmètre</CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+                        <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
                           <Info label="Inclus" value={project.perimetreInclus || "—"} />
                           <Info label="Exclu" value={project.perimetreExclus || "—"} />
                           <Info label="Contraintes" value={project.contraintes || "—"} />
@@ -280,7 +280,7 @@ export default async function ProjectStudioDetailPage({
                         <CardHeader>
                           <CardTitle className="text-base">Gouvernance & critères de réussite</CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+                        <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
                           <Info label="Gouvernance" value={project.gouvernance || "—"} />
                           <Info label="Critères de réussite" value={project.criteresReussite || "—"} />
                         </CardContent>

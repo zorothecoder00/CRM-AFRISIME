@@ -51,7 +51,7 @@ export default async function EquipesPage() {
       {teams.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune équipe définie.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {teams.map((t, i) => (
             <Card key={t.id} size="sm" className={materialTone(i)}>
               <CardHeader className="flex flex-row items-center justify-between">

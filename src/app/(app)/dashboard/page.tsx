@@ -256,13 +256,13 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DailyBriefingCard userName={session!.user.name} briefing={briefing} />
         <TopPriorityActionsCard actions={topActions} />
       </div>
 
       <DashboardSection title="Aujourd'hui">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <TaskWidget
             title="Mes tâches du jour"
             tasks={todayTasks}
@@ -288,7 +288,7 @@ export default async function DashboardPage() {
       </DashboardSection>
 
       <DashboardSection title="Mes indicateurs de performance">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <KpiCard
             label="Mon taux d'occupation"
             value={myWorkload ? `${myWorkload.tauxOccupation}%` : "—"}
@@ -308,7 +308,7 @@ export default async function DashboardPage() {
       </DashboardSection>
 
       <DashboardSection title="À traiter">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card className={BRAND_CARD_BG.gold}>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base">Mes validations en attente</CardTitle>
@@ -389,7 +389,7 @@ export default async function DashboardPage() {
       </DashboardSection>
 
       <DashboardSection title="Cette semaine">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card className={BRAND_CARD_BG.blue}>
             <CardHeader>
               <CardTitle className="text-base">Mes réunions</CardTitle>
@@ -449,7 +449,7 @@ export default async function DashboardPage() {
       </DashboardSection>
 
       <DashboardSection title="Équipe & collaboration">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card className={BRAND_CARD_BG.gold}>
             <CardHeader>
               <CardTitle className="text-base">Mes messages</CardTitle>

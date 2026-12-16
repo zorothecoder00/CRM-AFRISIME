@@ -163,14 +163,14 @@ export default async function RapportsPage() {
       </div>
 
       <ReportSection title="Rapports automatiques">
-        <div className="grid gap-4 md:grid-cols-2">{AUTOMATIC_TYPES.map(renderCard)}</div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{AUTOMATIC_TYPES.map(renderCard)}</div>
       </ReportSection>
 
       <ReportSection
         title="Rapports d'activité (manuels)"
         description="Documents à exporter à la demande, PV/gouvernance, et rapports importés — partageables à des utilisateurs ou des équipes."
       >
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {MANUAL_EXPORT_TYPES.map(renderCard)}
           <Card className={materialTone(MANUAL_EXPORT_TYPES.length)}>
             <CardHeader>

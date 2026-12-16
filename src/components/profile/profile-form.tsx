@@ -73,7 +73,7 @@ export function ProfileForm({
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[240px_1fr]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_1fr]">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Photo de profil</CardTitle>

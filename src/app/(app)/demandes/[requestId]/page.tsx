@@ -62,7 +62,7 @@ export default async function AdminRequestDetailPage({
       ?.approverRole === session!.user.roleKey;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href="/demandes" label="Retour aux demandes" />
         <div>
@@ -79,7 +79,7 @@ export default async function AdminRequestDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Informations</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info label="Montant estimé" value={request.montant ? `${Number(request.montant).toLocaleString("fr-FR")} ${devise}` : "—"} />
             <Info label="Département" value={request.department?.name ?? "—"} />
             <Info label="Date de début" value={request.dateDebut ? request.dateDebut.toLocaleDateString("fr-FR") : "—"} />

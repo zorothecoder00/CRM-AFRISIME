@@ -85,7 +85,7 @@ export default async function PlateformePage() {
       {organizations.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune organisation enregistrée.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {organizations.map((org) => (
             <PlatformOrganizationCard key={org.id} org={org} />
           ))}

@@ -203,7 +203,7 @@ export default async function ProjectDetailPage({
             <CardHeader>
               <CardTitle className="text-base">Informations générales</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+            <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
               <Info label="Objectif" value={project.objectif || "—"} />
               <Info label="Programme" value={project.programme?.nom || "—"} />
               <Info label="Responsable" value={project.responsable.name} />

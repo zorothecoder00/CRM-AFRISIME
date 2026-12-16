@@ -100,7 +100,7 @@ export default async function ContributionOkrPage({
                 <CardHeader>
                   <CardTitle className="text-base">Vision &amp; Mission</CardTitle>
                 </CardHeader>
-                <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
+                <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                   <div>
                     <div className="mb-1 text-xs font-medium text-muted-foreground">Vision</div>
                     <p className="whitespace-pre-wrap">{contribution.vision || "Non renseignée."}</p>

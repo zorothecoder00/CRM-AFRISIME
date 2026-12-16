@@ -50,7 +50,7 @@ export default async function StakeholderDetailPage({
     .map((p) => ({ id: p.id, label: p.nom }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href="/parties-prenantes" label="Retour aux parties prenantes" />
         <div className="flex items-center justify-between">

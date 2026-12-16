@@ -69,7 +69,7 @@ export default async function StrategiePage() {
             </Link>
           )}
         </CardHeader>
-        <CardContent className="grid gap-4 text-sm md:grid-cols-3">
+        <CardContent className="grid grid-cols-1 gap-4 text-sm md:grid-cols-3">
           <div>
             <div className="mb-1 text-xs font-medium text-muted-foreground">Vision</div>
             <p className="whitespace-pre-wrap">{profile?.vision || "Non renseignée."}</p>
@@ -100,7 +100,7 @@ export default async function StrategiePage() {
           {axes.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun axe stratégique défini.</p>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {axes.map((axis, i) => (
                 <Card className={materialTone(i + 2)} key={axis.id} size="sm">
                   <CardHeader className="flex flex-row items-center justify-between">

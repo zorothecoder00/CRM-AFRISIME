@@ -254,7 +254,7 @@ export default async function PortfolioPage({
           <CardTitle className="text-base">Filtres</CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" action="/projets/portefeuille">
+          <form className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" action="/projets/portefeuille">
             <FilterSelect name="departmentId" label="Département" defaultValue={filters.departmentId}>
               {departments.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -332,7 +332,7 @@ export default async function PortfolioPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {filtered.map((project, i) => (
           <Link key={project.id} href={`/projets/${project.id}`}>
             <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

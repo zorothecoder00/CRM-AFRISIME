@@ -40,7 +40,7 @@ export function CriticalPathView({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Card size="sm">
           <CardContent className="px-(--card-spacing)">
             <div className="text-xs text-muted-foreground">Tâches critiques</div>

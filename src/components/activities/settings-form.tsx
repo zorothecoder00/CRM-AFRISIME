@@ -55,7 +55,7 @@ export function ActivitySettingsForm({ initial }: { initial: ActivitySettingsInp
         </div>
         {errors.joursOuvres && <p className="text-sm text-destructive">{errors.joursOuvres.message}</p>}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="heureDebutDefaut">Heure de début par défaut</Label>
           <Input id="heureDebutDefaut" type="time" {...register("heureDebutDefaut")} />
@@ -92,7 +92,7 @@ export function ActivitySettingsForm({ initial }: { initial: ActivitySettingsInp
       </div>
       <div className="space-y-3 border-t pt-4">
         <p className="text-sm font-medium">Notifications</p>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor="rappelAvantHeures">Rappel avant l&apos;échéance (heures)</Label>
           <Input

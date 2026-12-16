@@ -138,7 +138,7 @@ export default async function RisquesPage({
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {risks.map((risk) => (
           <Card key={risk.id}>
             <CardHeader className="flex flex-row items-start justify-between gap-2">

@@ -35,7 +35,7 @@ export default async function IntegrationsPage() {
       {integrations.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune intégration configurée.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {integrations.map((integration, i) => (
             <IntegrationCard key={integration.id} integration={integration} className={materialTone(i)} />
           ))}

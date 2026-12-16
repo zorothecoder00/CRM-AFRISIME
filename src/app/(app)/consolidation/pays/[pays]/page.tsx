@@ -37,7 +37,7 @@ export default async function ConsolidationPaysPage({
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {entities.map((e, i) => (
           <Link key={e.id} href={`/consolidation/entite/${e.id}`}>
             <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

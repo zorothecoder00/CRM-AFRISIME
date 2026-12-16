@@ -127,7 +127,7 @@ export default async function ObjectifsPage({
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {objectives.map((objective) => {
           const progress = objectiveProgress(
             objective.indicators.map((i) => ({

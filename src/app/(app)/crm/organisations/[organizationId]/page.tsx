@@ -76,7 +76,7 @@ export default async function CrmOrganizationDetailPage({
   const graph = await buildRelationshipGraph("CrmOrganization", organization.id);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href="/crm/organisations" label="Retour aux organisations" />
         <div>
@@ -94,7 +94,7 @@ export default async function CrmOrganizationDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Informations</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info label="Email" value={organization.email || "—"} />
             <Info label="Téléphone" value={organization.telephone || "—"} />
             <Info label="Site web" value={organization.siteWeb || "—"} />

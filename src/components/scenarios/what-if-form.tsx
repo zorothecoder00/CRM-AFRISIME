@@ -65,7 +65,7 @@ export function WhatIfForm({ departments }: { departments: Option[] }) {
           <CardTitle className="text-base">Variables</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FIELDS.map((f) => (
               <div key={f.key} className="space-y-2">
                 <Label>
@@ -81,7 +81,7 @@ export function WhatIfForm({ departments }: { departments: Option[] }) {
               Nombre d&apos;agences — si renseigné, remplace les leviers Δ Effectif/Δ Nombre de projets en % ci-dessus
               (mêmes convention qu&apos;un scénario « Nouvelle filiale »).
             </p>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label>Nouvelles agences</Label>
                 <Input

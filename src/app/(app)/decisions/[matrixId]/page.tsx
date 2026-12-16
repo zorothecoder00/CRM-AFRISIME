@@ -133,7 +133,7 @@ export default async function DecisionMatrixDetailPage({
         {canManage && <DecisionOptionFormDialog matrixId={matrix.id} />}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {matrix.options.map((o) => {
           const rec = recommendations.find((r) => r.optionId === o.id);
           const isTop = recommended?.optionId === o.id;

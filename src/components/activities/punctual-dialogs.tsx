@@ -45,7 +45,7 @@ function TimingFields({
 }) {
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="debut">Début</Label>
           <Input id="debut" type="datetime-local" {...register("debut")} />
@@ -57,7 +57,7 @@ function TimingFields({
           {errors.echeance && <p className="text-sm text-destructive">{errors.echeance.message}</p>}
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="sm:col-span-3">
           <AssigneeFields
             responsableId={watch("responsableId")}
@@ -169,7 +169,7 @@ export function PunctualActivityDialog({
             <Input id="intitule" placeholder="Ex : Visite du fournisseur Lomé Distribution" {...register("intitule")} />
             {errors.intitule && <p className="text-sm text-destructive">{errors.intitule.message}</p>}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Catégorie</Label>
               <OptionSelect

@@ -39,7 +39,7 @@ export default async function SitesPage() {
       {sites.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun site défini.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {sites.map((s, i) => (
             <Card className={materialTone(i)} key={s.id} size="sm">
               <CardHeader className="flex flex-row items-center justify-between">

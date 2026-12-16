@@ -150,7 +150,7 @@ function NodeEditor({
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <Input
               placeholder="Compétences (séparées par des virgules)"
               value={equipe.competences}

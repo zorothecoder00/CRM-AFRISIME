@@ -68,7 +68,7 @@ export default async function SalleDeSimulationPage({
           <Gauge className="size-5 text-info" />
           <CardTitle className="text-base">Situation actuelle</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-2 text-sm sm:grid-cols-3">
+        <CardContent className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
           <p>Avancement moyen : {snap.performanceGlobale.avancementMoyen ?? "—"}%</p>
           <p>Objectifs atteints : {snap.objectifs.atteints}/{snap.objectifs.total}</p>
           <p>Risques critiques : {snap.risquesCritiques.length}</p>

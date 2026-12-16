@@ -88,7 +88,7 @@ export default async function IndividualPilotagePage({
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Tâches en cours"
           value={p.tachesEnCours}
@@ -159,7 +159,7 @@ export default async function IndividualPilotagePage({
         {p.projects.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucun projet rattaché.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {p.projects.map((project) => (
               <Link key={project.id} href={`/projets/${project.id}?from=pilotage-utilisateur&userId=${userId}`}>
                 <Card

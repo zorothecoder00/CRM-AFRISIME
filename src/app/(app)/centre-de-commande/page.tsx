@@ -61,7 +61,7 @@ export default async function ExecutiveCommandCenterPage() {
         </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <StatCard className={materialTone(0)} icon={Gauge} title="Performance globale" href="/pilotage">
           <p>Avancement moyen : {snap.performanceGlobale.avancementMoyen ?? "—"}%</p>
           <p>Taux de respect des délais : {snap.performanceGlobale.tauxRespectDelais ?? "—"}%</p>

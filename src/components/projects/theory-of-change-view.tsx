@@ -94,7 +94,7 @@ export function TheoryOfChangeView({
                           </div>
                         )}
                       </div>
-                      <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-1 text-xs text-muted-foreground sm:grid-cols-2">
                         {node.hypotheses && <p>Hypothèses : {node.hypotheses}</p>}
                         {node.risques && <p>Risques : {node.risques}</p>}
                         {node.conditions && <p>Conditions : {node.conditions}</p>}

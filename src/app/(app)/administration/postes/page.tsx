@@ -45,7 +45,7 @@ export default async function PostesPage() {
       {postes.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun poste défini.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {postes.map((p, i) => (
             <Card className={materialTone(i)} key={p.id} size="sm">
               <CardHeader className="flex flex-row items-center justify-between">

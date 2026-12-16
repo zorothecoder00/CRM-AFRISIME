@@ -102,7 +102,7 @@ export default async function TransformationDetailPage({
             />
           )}
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <ImpactItem label="Personnes affectées" value={String(impact.personnesAffectees)} />
           <ImpactItem label="Coût organisationnel estimé" value={impact.coutOrganisationnel.toLocaleString("fr-FR")} />
 

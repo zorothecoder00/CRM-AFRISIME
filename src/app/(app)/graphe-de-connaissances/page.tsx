@@ -55,7 +55,7 @@ export default async function KnowledgeGraphPage({
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="text-sm">Racine</CardTitle>

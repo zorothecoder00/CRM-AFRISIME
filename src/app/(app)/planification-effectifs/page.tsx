@@ -25,14 +25,14 @@ export default async function PlanificationEffectifsPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Effectif actuel" value={plan.effectifActuel} className={materialTone(0)} />
         <Stat label="Effectif il y a 12 mois" value={plan.effectifIlYA12Mois} className={materialTone(1)} />
         <Stat label="Projection à 12 mois" value={plan.projectionEffectif12Mois} className={materialTone(2)} accent />
         <Stat label="Taux d'occupation global" value={`${plan.tauxOccupationGlobal}%`} className={materialTone(3)} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card className={materialTone(4)}>
           <CardHeader>
             <CardTitle className="text-base">Capacité disponible</CardTitle>
@@ -109,7 +109,7 @@ export default async function PlanificationEffectifsPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card className={materialTone(8)}>
           <CardHeader>
             <CardTitle className="text-base">Plan de formation suggéré</CardTitle>

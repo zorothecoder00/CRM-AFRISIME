@@ -58,7 +58,7 @@ export default async function ProjectStudioPickerPage({
       {projects.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun projet accessible pour le moment.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {projects.map((p, i) => (
             <Link key={p.id} href={`/projets/studio/${p.id}`}>
               <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

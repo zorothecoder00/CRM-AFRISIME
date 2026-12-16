@@ -78,7 +78,7 @@ export function GuideCatalog() {
                 {g.sub} · {g.items.length}
               </span>
             </h3>
-            <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {g.items.map((m) => {
                 const access = GUIDE_ACCESS[m.access];
                 return (

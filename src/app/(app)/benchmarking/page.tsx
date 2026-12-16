@@ -94,7 +94,7 @@ export default async function BenchmarkingPage({
       {axe === "temps" ? (
         <form method="get" className="space-y-4 rounded-md border p-4">
           <input type="hidden" name="axe" value="temps" />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Période 1</Label>
               <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ export default async function BenchmarkingPage({
         <form method="get" className="space-y-3 rounded-md border p-4">
           <input type="hidden" name="axe" value={axe} />
           <p className="text-sm text-muted-foreground">Choisissez au moins deux éléments à comparer.</p>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {candidates.map((c) => (
               <label key={c.id} className={cn("flex items-center gap-2 rounded-md border p-2 text-sm")}>
                 <Checkbox name="ids" value={c.id} defaultChecked={selectedIds.includes(c.id)} />

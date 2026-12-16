@@ -58,7 +58,7 @@ export default async function ConformitePage() {
       {obligations.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune obligation de conformité enregistrée.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {obligations.map((o) => (
             <Card key={o.id}>
               <CardHeader className="flex flex-row items-start justify-between gap-2">

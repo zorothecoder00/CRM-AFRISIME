@@ -68,7 +68,7 @@ export default async function PilotagePage() {
           // perimetre (retard/avancement, voir accentForPilotage) + pastille
           // d'icone assortie + effet de survol 2D plus marque (elevation +
           // leger agrandissement), au lieu de cartes toutes identiques.
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {directionsPilotage.map(({ direction, pilotage }, i) => {
               const accent = accentForPilotage(pilotage);
               // Demande utilisateur — le "pas de projet actif" doit se voir

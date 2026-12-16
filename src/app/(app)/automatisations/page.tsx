@@ -26,7 +26,7 @@ export default async function AutomatisationsPage({
     return (
       <div className="space-y-6">
         <Header />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Link href={`/automatisations?projetId=${GLOBAL_SCOPE}`}>
             <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(0))}>
               <CardHeader className="flex flex-row items-center gap-2">

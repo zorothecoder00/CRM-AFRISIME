@@ -104,7 +104,7 @@ export default async function ActivityDashboardPage({
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Prévues sur la période" value={k.prevues} icon={CalendarCheck} description={`${k.echues} échue(s), ${k.annulees} annulée(s)`} />
         <StatCard label="Validées" value={k.validees} icon={CheckCircle2} tone="success" description={`Taux de réalisation ${formatRate(k.tauxRealisation)}`} />
         <StatCard label="À faire / en cours" value={`${k.aFaire} / ${k.enCours}`} icon={PlayCircle} tone="info" />
@@ -116,7 +116,7 @@ export default async function ActivityDashboardPage({
         <CardHeader>
           <CardTitle className="text-base">Indicateurs</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
+        <CardContent className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
           <Indicator label="Taux de réalisation" value={formatRate(k.tauxRealisation)} detail={`${k.valideesEchues} validées ÷ ${k.echues} échues`} />
           <Indicator label="Soumission dans les délais" value={formatRate(k.tauxSoumissionDansLesDelais)} detail={`${k.soumisesDansLesDelais} ÷ ${k.echues} échues`} />
           <Indicator label="Taux de validation" value={formatRate(k.tauxValidation)} detail={`${k.validees} validées ÷ ${k.soumises} soumises`} />
@@ -125,7 +125,7 @@ export default async function ActivityDashboardPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Évolution du taux de réalisation</CardTitle>
@@ -157,7 +157,7 @@ export default async function ActivityDashboardPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Par collaborateur</CardTitle>

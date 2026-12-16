@@ -47,7 +47,7 @@ export default async function GovernanceMeetingDetailPage({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href={`/gouvernance/${meeting.instanceId}`} label="Retour à l'instance" />
         <div>

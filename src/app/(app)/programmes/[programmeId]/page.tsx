@@ -182,7 +182,7 @@ export default async function ProgrammeDetailPage({
             <CardHeader>
               <CardTitle className="text-base">Informations générales</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+            <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
               <Info label="Responsable" value={programme.responsable.name} />
               <Info
                 label="Budget programme"
@@ -304,7 +304,7 @@ export default async function ProgrammeDetailPage({
           {programme.objectives.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun objectif rattaché à ce programme.</p>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {programme.objectives.map((o, idx) => {
                 const progress = objectiveProgress(
                   o.indicators.map((i) => ({

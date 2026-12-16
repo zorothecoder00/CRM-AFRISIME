@@ -59,7 +59,7 @@ export default async function FeuilleDeRouteTransformationPage() {
 
       <div className="space-y-3">
         <h2 className="text-lg font-medium">12 mois — Priorités immédiates</h2>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {roadmap.horizon12Mois.map((i, idx) => (
             <InitiativeCard key={idx} initiative={i} className={materialTone(idx + 0)} />
           ))}
@@ -69,7 +69,7 @@ export default async function FeuilleDeRouteTransformationPage() {
 
       <div className="space-y-3">
         <h2 className="text-lg font-medium">24 mois — Transformations intermédiaires</h2>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {roadmap.horizon24Mois.map((i, idx) => (
             <InitiativeCard key={idx} initiative={i} className={materialTone(idx + 3)} />
           ))}
@@ -79,7 +79,7 @@ export default async function FeuilleDeRouteTransformationPage() {
 
       <div className="space-y-3">
         <h2 className="text-lg font-medium">36 mois — Objectifs avancés</h2>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {roadmap.horizon36Mois.map((i, idx) => (
             <InitiativeCard key={idx} initiative={i} className={materialTone(idx + 6)} />
           ))}

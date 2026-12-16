@@ -379,7 +379,7 @@ export default async function PlanningPage({
               Tâches en retard ({overdueOutsideRange.length}) — hors de la période affichée
             </CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
             {overdueOutsideRange.map((t) => (
               <Link
                 key={t.id}
@@ -417,7 +417,7 @@ export default async function PlanningPage({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-7">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
           {days.map((day) => {
             const dayItems = buildDayItems(day);
             const today = isToday(day);

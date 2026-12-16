@@ -25,7 +25,7 @@ export default async function GouvernancePage() {
         {canManage && <InstanceFormDialog />}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {instances.map((instance) => (
           <Link key={instance.id} href={`/gouvernance/${instance.id}`}>
             {/* Demande utilisateur — plus de barre d'accent (instance inactive deja signalee par un badge). */}

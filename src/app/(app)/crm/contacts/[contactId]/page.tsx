@@ -94,7 +94,7 @@ export default async function CrmContactDetailPage({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href="/crm/contacts" label="Retour aux contacts" />
         <div>
@@ -145,7 +145,7 @@ export default async function CrmContactDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Informations</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info label="Email" value={contact.email || "—"} />
             <Info label="Téléphone" value={contact.telephone || "—"} />
             <Info label="Source" value={contact.source || "—"} />

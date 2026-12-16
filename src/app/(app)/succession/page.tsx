@@ -66,7 +66,7 @@ export default async function SuccessionPage() {
       {plans.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun plan de succession créé pour le moment.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {plans.map((plan, i) => (
             <SuccessionPlanCard
               key={plan.id}

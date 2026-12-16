@@ -32,7 +32,7 @@ export function TaskPortfolioView({
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       {projects.map((project, i) => {
         const projectTasks = tasksByProject.get(project.nom) ?? [];
         const total = projectTasks.length;

@@ -75,7 +75,7 @@ export default async function DigitalTwinPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         <CategoryCard tone={0} icon={Building2} title="Organisation" href="/administration/organigramme" items={[
           { label: "groupe", value: snapshot.organisation.groupe },
           { label: "sociétés", value: snapshot.organisation.societes },

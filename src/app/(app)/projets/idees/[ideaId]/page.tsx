@@ -82,7 +82,7 @@ export default async function ProjectIdeaDetailPage({
         <CardHeader>
           <CardTitle className="text-base">Informations générales</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
           <Info label="Origine" value={idea.origine || "—"} />
           <Info label="Zone" value={idea.zone || "—"} />
           <Info label="Problème identifié" value={idea.probleme || "—"} />

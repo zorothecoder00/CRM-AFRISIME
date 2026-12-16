@@ -49,7 +49,7 @@ export default async function PartiesPrenantesPage() {
         <StakeholderMatrix stakeholders={stakeholders.map((s) => ({ id: s.id, nom: s.nom, influence: s.influence, interet: s.interet }))} />
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {stakeholders.map((s, i) => (
           <Link key={s.id} href={`/parties-prenantes/${s.id}`}>
             <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

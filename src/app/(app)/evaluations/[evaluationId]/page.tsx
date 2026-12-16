@@ -83,7 +83,7 @@ export default async function EvaluationDetailPage({
   });
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href="/evaluations" label="Retour aux évaluations" />
         <div>
@@ -118,7 +118,7 @@ export default async function EvaluationDetailPage({
               />
             )}
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info label="Période" value={PERIODE_LABELS[evaluation.periode]} />
             <Info
               label="Score global"

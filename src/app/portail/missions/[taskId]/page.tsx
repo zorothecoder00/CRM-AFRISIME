@@ -83,7 +83,7 @@ export default async function PortalMissionDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Détails</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info label="Avancement" value={`${task.avancement}%`} />
             <Info
               label="Échéance"

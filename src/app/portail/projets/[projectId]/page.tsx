@@ -87,7 +87,7 @@ export default async function PortalProjectDetailPage({
         <CardHeader>
           <CardTitle className="text-base">Détails</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
           <Info label="Avancement" value={`${project.avancement}%`} />
           <Info label="Échéance" value={project.dateFin ? project.dateFin.toLocaleDateString("fr-FR") : "—"} />
           {project.budget !== null && (

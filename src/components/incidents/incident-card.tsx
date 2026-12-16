@@ -125,7 +125,7 @@ export function IncidentCard({
         )}
 
         {canManage ? (
-          <div className="grid gap-2 border-t pt-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 border-t pt-2 sm:grid-cols-2">
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">Impact</label>
               <Textarea

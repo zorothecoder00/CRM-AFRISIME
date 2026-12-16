@@ -34,7 +34,7 @@ export default async function ApiKeysPage() {
         <ApiKeyFormDialog />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {keys.map((key, i) => (
           <Card className={materialTone(i)} key={key.id}>
             <CardHeader className="flex flex-row items-start justify-between gap-2">

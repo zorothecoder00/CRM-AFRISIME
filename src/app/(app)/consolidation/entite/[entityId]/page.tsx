@@ -75,7 +75,7 @@ export default async function ConsolidationEntitePage({
         <CardHeader>
           <CardTitle className="text-base">Indicateurs consolidés</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 text-sm md:grid-cols-4">
+        <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-4">
           <Info label="Effectif" value={`${pilotage.headcount}`} />
           <Info label="Projets actifs" value={`${pilotage.projectsActifs} / ${pilotage.projectsTotal}`} />
           <Info label="Avancement moyen" value={pilotage.avancementMoyen !== null ? `${pilotage.avancementMoyen}%` : "—"} />
@@ -116,7 +116,7 @@ export default async function ConsolidationEntitePage({
       {children.length > 0 ? (
         <div className="space-y-3">
           <h2 className="text-lg font-medium">Sous-entités</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {children.map((child, i) => (
               <Link key={child.id} href={`/consolidation/entite/${child.id}`}>
                 <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>
@@ -134,7 +134,7 @@ export default async function ConsolidationEntitePage({
       ) : (
         <div className="space-y-3">
           <h2 className="text-lg font-medium">Départements rattachés</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {rootDepartments.map((dept, i) => (
               <Link key={dept.id} href={`/pilotage/departement/${dept.id}`}>
                 <Card className={cn("h-full transition-all hover:-translate-y-0.5 hover:brightness-95", materialTone(i))}>

@@ -113,7 +113,7 @@ export default async function DocumentsPage({
           <MyDepartmentDocumentsLink myDepartmentId={myDepartmentId} />
           <DocumentFormDialog projects={projectOptions} departments={departmentOptions} />
         </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Link href="/documents?vue=documents&libres=1">
             <Card className={cn("h-full transition-all hover:-translate-y-0.5", DOCUMENT_CARD_TONE)}>
               <CardHeader>
@@ -501,7 +501,7 @@ export default async function DocumentsPage({
         {projects.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucun projet.</p>
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
               <li key={p.id}>
                 <FolderTile

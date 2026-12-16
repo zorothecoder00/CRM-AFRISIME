@@ -66,7 +66,7 @@ export function ProjectTeamSection({
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Card size="sm">
           <CardContent className="px-(--card-spacing)">
             <div className="text-xs text-muted-foreground">Sponsor</div>
@@ -95,7 +95,7 @@ export function ProjectTeamSection({
           {PROJECT_MEMBER_ROLES.filter((r) => byRole(r).length > 0).map((role) => (
             <div key={role} className="space-y-1.5">
               <h4 className="text-xs font-medium text-muted-foreground">{ROLE_LABELS[role]}</h4>
-              <div className="grid gap-1.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {byRole(role).map((m) => (
                   <Card key={m.id} size="sm">
                     <CardContent className="flex items-center justify-between px-(--card-spacing)">
@@ -139,7 +139,7 @@ export function ProjectTeamSection({
         {partners.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucun partenaire renseigné.</p>
         ) : (
-          <div className="grid gap-1.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
             {partners.map((p) => (
               <Card key={p.id} size="sm">
                 <CardContent className="flex items-center justify-between px-(--card-spacing)">

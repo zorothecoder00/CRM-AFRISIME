@@ -127,7 +127,7 @@ export default async function DepartmentPilotagePage({
           {/* Demande utilisateur — meme traitement que /pilotage : accent
               colore selon la sante du perimetre + pastille d'icone assortie +
               survol 2D plus marque. */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {childrenPilotage.map(({ child, pilotage: cp }) => {
               const accent = accentForPilotage(cp);
               // Demande utilisateur — meme condition que accentForPilotage
@@ -177,7 +177,7 @@ export default async function DepartmentPilotagePage({
         {members.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucun collaborateur rattaché directement à cette unité.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((m) => (
               <Link key={m.id} href={`/pilotage/utilisateur/${m.id}`}>
                 <Card className="transition-colors hover:bg-hover">
@@ -198,7 +198,7 @@ export default async function DepartmentPilotagePage({
       {teams.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-medium">Équipes de cette unité ({teams.length})</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {teams.map((t) => (
               <Link key={t.id} href={`/pilotage/equipe/${t.id}`}>
                 <Card
@@ -229,7 +229,7 @@ export default async function DepartmentPilotagePage({
         {projects.length === 0 ? (
           <p className="text-sm text-muted-foreground">Aucun projet rattaché directement à cette unité.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((p) => (
               <Link key={p.id} href={`/projets/${p.id}?from=pilotage-departement&deptId=${departmentId}`}>
                 <Card

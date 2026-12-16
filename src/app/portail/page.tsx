@@ -185,7 +185,7 @@ export default async function PortalDashboardPage() {
       {projects.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-medium">Mes projets</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {projects.map((project) => (
               <Link key={project.id} href={`/portail/projets/${project.id}`}>
                 <Card
@@ -208,7 +208,7 @@ export default async function PortalDashboardPage() {
       {missions.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-medium">Mes missions</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {missions.map((mission) => (
               <Link key={mission.id} href={`/portail/missions/${mission.id}`}>
                 <Card
@@ -235,7 +235,7 @@ export default async function PortalDashboardPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {opportunities.map((opportunity) => (
           <Link key={opportunity.id} href={`/portail/opportunites/${opportunity.id}`}>
             <Card

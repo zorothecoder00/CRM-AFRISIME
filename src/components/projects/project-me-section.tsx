@@ -127,14 +127,14 @@ function MEEvaluationCard({ evaluation, canManage }: { evaluation: MEEvaluationR
           )}
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {evaluation.criteres.map((c) => (
             <MECritereRowView key={c.id} critere={c} canManage={canManage} />
           ))}
         </div>
 
         {canManage ? (
-          <div className="grid gap-2 border-t pt-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 border-t pt-2 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor={`conclusions-${evaluation.id}`} className="text-xs">
                 Conclusions

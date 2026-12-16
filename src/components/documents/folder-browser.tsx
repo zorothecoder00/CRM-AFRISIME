@@ -83,7 +83,7 @@ export function FolderBrowser({
       )}
 
       {(children.length > 0 || showUnfiled) && (
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {children.map((f) => {
             const subCount = subfolderCount(f.id);
             return (

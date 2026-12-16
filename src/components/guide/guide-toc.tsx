@@ -27,7 +27,7 @@ export function GuideToc() {
   return (
     <nav aria-label="Sommaire du guide" className="rounded-lg border bg-card p-3 lg:sticky lg:top-0 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:border-0 lg:bg-transparent lg:p-0">
       <div className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Sommaire</div>
-      <ol className="grid gap-0.5 sm:grid-cols-2 lg:grid-cols-1">
+      <ol className="grid grid-cols-1 gap-0.5 sm:grid-cols-2 lg:grid-cols-1">
         {GUIDE_CHAPTERS.map((chapter, i) => (
           <li key={chapter.id}>
             <a

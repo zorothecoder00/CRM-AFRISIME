@@ -67,7 +67,7 @@ export default async function CourrierDetailPage({
     : [[], [], []];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href="/courrier" label="Retour au courrier" />
         <div>
@@ -102,7 +102,7 @@ export default async function CourrierDetailPage({
               />
             )}
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info label="Type" value={TYPE_LABELS[courrier.type]} />
             <Info label="Date" value={courrier.dateCourrier.toLocaleDateString("fr-FR")} />
             <Info label="Expéditeur" value={courrier.expediteur || "—"} />

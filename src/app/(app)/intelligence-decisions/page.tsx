@@ -35,7 +35,7 @@ export default async function IntelligenceDecisionsPage() {
       {outcomes.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune décision suivie pour le moment.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {outcomes.map((o) => {
             const dueForReview = !o.evaluatedAt && o.dateEvaluationPrevue !== null && o.dateEvaluationPrevue <= now;
             return (

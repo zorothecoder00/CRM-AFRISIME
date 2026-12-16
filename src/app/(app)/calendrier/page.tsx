@@ -159,7 +159,7 @@ export default async function CalendrierPage({
   }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-4 lg:col-span-2">
         {fromPath && <ContextualBackLink from={fromPath} />}
         <div className="flex flex-wrap items-center justify-between gap-3">

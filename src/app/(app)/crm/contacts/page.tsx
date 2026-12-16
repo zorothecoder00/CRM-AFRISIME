@@ -51,7 +51,7 @@ export default async function CrmContactsPage() {
         )}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {contacts.map((contact, i) => (
           <Link key={contact.id} href={`/crm/contacts/${contact.id}`}>
             <Card

@@ -66,7 +66,7 @@ function SwotItemRow({ id, contenu }: { id: string; contenu: string }) {
 // nature "brainstorming" de l'outil.
 export function SwotBoard({ board, canManage }: { board: SwotBoardData; canManage: boolean }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {SWOT_CATEGORIES.map((cat) => (
         <Card key={cat} className={TONE_BG[CATEGORY_META[cat].accent]}>
           <CardHeader>

@@ -119,7 +119,7 @@ export default async function MarketplacePage({
         )}
       </form>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {apps.map((app, i) => (
           <Card key={app.id} className={materialTone(i)}>
             <CardHeader>

@@ -69,7 +69,7 @@ export default async function CrmOpportunityDetailPage({
   const departmentOptions = departments.map((d) => ({ id: d.id, label: d.name }));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <BackLink href="/crm/pipeline" label="Retour au pipeline" />
         <div>
@@ -109,7 +109,7 @@ export default async function CrmOpportunityDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Informations</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-3 text-sm md:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
             <Info label="Montant estimé" value={montant ? `${montant} ${devise}` : "—"} />
             <Info label="Probabilité" value={opportunity.probabilite !== null ? `${opportunity.probabilite}%` : "—"} />
             <Info label="Responsable" value={opportunity.owner.name} />

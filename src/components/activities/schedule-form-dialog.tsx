@@ -121,7 +121,7 @@ export function ScheduleFormDialog({
           <DialogTitle>{editing ? "Modifier la programmation" : "Nouvelle programmation"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Fréquence</Label>
               <OptionSelect
@@ -163,7 +163,7 @@ export function ScheduleFormDialog({
           )}
 
           {monthly && (
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label>Jour du mois</Label>
                 <OptionSelect
@@ -198,7 +198,7 @@ export function ScheduleFormDialog({
           )}
 
           {frequence === "PERSONNALISEE" && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="intervalle">Tous les…</Label>
                 <Input id="intervalle" type="number" min={1} {...register("intervalle", { setValueAs: numberOrUndefined })} />
@@ -219,7 +219,7 @@ export function ScheduleFormDialog({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="dateDebut">Date de début</Label>
               <Input id="dateDebut" type="date" {...register("dateDebut")} />
@@ -232,7 +232,7 @@ export function ScheduleFormDialog({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="heureDebut">Heure de début</Label>
               <Input id="heureDebut" type="time" {...register("heureDebut")} />
@@ -272,7 +272,7 @@ export function ScheduleFormDialog({
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <AssigneeFields
                 responsableId={watch("responsableId")}

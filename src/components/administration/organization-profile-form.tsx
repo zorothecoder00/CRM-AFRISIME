@@ -59,7 +59,7 @@ export function OrganizationProfileForm({ initial }: { initial: OrganizationProf
     .toUpperCase();
 
   return (
-    <div className="grid gap-6 md:grid-cols-[220px_1fr]">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-[220px_1fr]">
       <Card className={materialTone(0)}>
         <CardHeader>
           <CardTitle className="text-base">Logo</CardTitle>

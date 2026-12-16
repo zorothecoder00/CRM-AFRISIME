@@ -59,7 +59,7 @@ export default async function ConsolidationPage() {
                   {root.nom}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-3 text-sm md:grid-cols-3">
+              <CardContent className="grid grid-cols-1 gap-3 text-sm md:grid-cols-3">
                 <Info label="Effectif" value={`${root.pilotage.headcount}`} />
                 <Info label="Projets actifs" value={`${root.pilotage.projectsActifs} / ${root.pilotage.projectsTotal}`} />
                 <Info
@@ -69,7 +69,7 @@ export default async function ConsolidationPage() {
               </CardContent>
             </Card>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {Array.from(paysGroups.entries()).map(([pays, entities], gi) =>
                 pays === "__none__" ? (
                   entities.map((e, j) => (

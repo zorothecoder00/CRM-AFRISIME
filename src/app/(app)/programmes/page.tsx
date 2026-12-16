@@ -47,7 +47,7 @@ export default async function ProgrammesPage() {
         {canManage && <ProgrammeFormDialog users={users.map((u) => ({ id: u.id, label: u.name }))} />}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {programmes.map((programme, i) => (
           <Card
             key={programme.id}

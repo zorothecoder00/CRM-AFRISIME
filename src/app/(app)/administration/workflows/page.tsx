@@ -89,7 +89,7 @@ function WorkflowSection({ title, workflows, devise }: { title: string; workflow
       {workflows.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun circuit configuré.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {workflows.map((workflow, i) => (
             <Card className={materialTone(i)} key={workflow.id}>
               <CardHeader className="flex flex-row items-center justify-between">

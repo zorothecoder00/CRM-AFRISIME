@@ -17,7 +17,7 @@ function toneForRate(rate: number | null): StatCardTone {
 /** Indicateurs agrégés d'un périmètre (Organisation/Direction/Département/Service/Équipe — cahier des charges §XXIII). */
 export function ScopePilotagePanel({ pilotage, devise }: { pilotage: ScopePilotage; devise: string }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard label="Effectif" value={pilotage.headcount} icon={Users} tone="info" />
 
       <StatCard

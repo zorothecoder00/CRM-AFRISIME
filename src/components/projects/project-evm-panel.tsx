@@ -28,7 +28,7 @@ export function ProjectEvmPanel({ evm, devise }: { evm: EvmResult | null; devise
       <p className="text-sm text-muted-foreground">
         Analyse de la valeur acquise — calculée à partir du budget, de l&apos;avancement et du planning du projet.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="PV — Valeur planifiée" value={formatMontant(evm.pv, devise)} icon={Flag} tone="info" />
         <StatCard label="EV — Valeur acquise" value={formatMontant(evm.ev, devise)} icon={Target} tone="info" />
         <StatCard label="AC — Coût réel" value={formatMontant(evm.ac, devise)} icon={Wallet} tone="info" />

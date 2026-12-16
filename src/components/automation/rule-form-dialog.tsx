@@ -193,7 +193,7 @@ export function RuleFormDialog({
                 {fields.map((field, index) => (
                   <div key={field.id} className="space-y-2 rounded-md border p-2">
                     <div className="grid grid-cols-[1fr_auto] items-start gap-2">
-                      <div className="grid gap-2 sm:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                         <Select
                           defaultValue={CONDITION_FIELD_OPTIONS[0].value}
                           onValueChange={(v) => setValue(`conditions.${index}.champ`, v)}
