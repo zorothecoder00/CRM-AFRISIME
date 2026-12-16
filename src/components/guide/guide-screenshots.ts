@@ -165,6 +165,35 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
       "Accepter, refuser (non-réalisation non justifiée) ou rouvrir l'activité",
     ],
   },
+  "activites-circuit": {
+    title: "Validation à plusieurs niveaux",
+    caption: "Une dépense validée par la superviseure (niveau 1), en attente de la Direction (niveau 2), vue par le DG.",
+    markers: [
+      "Niveau en cours du circuit et validateur attendu",
+      "Valider : au dernier niveau, l'activité est validée ; avant, elle passe au niveau suivant",
+      "Le circuit et sa progression : qui a validé, ce qui reste",
+    ],
+  },
+  "activites-delegations": {
+    title: "Délégations d'auto-validation",
+    caption: "Onglet Délégations, vu par le DG : qui peut valider lui-même ses activités, sur quel périmètre et jusqu'à quand.",
+    markers: [
+      "Accorder une délégation : bénéficiaire, activité ou département, période, motif",
+      "Bénéficiaire, périmètre, période, auteur et motif",
+      "Délégation en vigueur (et nombre d'auto-validations faites à ce titre)",
+      "Révoquer à tout moment, avec un motif",
+    ],
+  },
+  "activites-donnees-liees": {
+    title: "Données liées et demandes",
+    caption: "Une activité de prospection en cours : les données du CRM depuis l'occurrence précédente, et une demande créée depuis l'activité.",
+    markers: [
+      "Données liées : ici le pipeline CRM (opportunités, montants, étapes)",
+      "Opportunités à relancer et clôtures prévues, avec un lien vers chacune",
+      "Créer une demande (d'achat par défaut), qui suit le circuit du module Demandes",
+      "Demandes créées depuis l'activité, avec leur statut",
+    ],
+  },
   "activites-anomalie": {
     title: "Anomalies signalées sur une activité",
     caption: "Une clôture de caisse validée, contrôlée après coup, vue par la Direction.",

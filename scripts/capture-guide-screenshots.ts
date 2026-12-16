@@ -63,6 +63,7 @@ const SHOTS: Shot[] = [
     id: "connexion",
     account: null,
     path: async () => "/login",
+    badges: { 1: "left", 2: "left", 3: "right", 4: "left" },
     markers: (p) => [p.locator("#email"), p.locator("#password"), p.getByRole("link", { name: /Mot de passe oublié/ }), p.locator("button[type=submit]")],
   },
   {
@@ -80,6 +81,7 @@ const SHOTS: Shot[] = [
     id: "taches",
     account: "chefprojet",
     path: async () => "/taches?projetId=demo-project-refonte-site",
+    badges: { 2: "bottom", 4: "topRight" },
     markers: (p) => [
       p.locator("main select").first(),
       p.locator("main").getByText("Kanban", { exact: true }).first(),
@@ -114,6 +116,7 @@ const SHOTS: Shot[] = [
     id: "project-studio",
     account: "chefprojet",
     path: async () => "/projets/studio/demo-project-refonte-site",
+    badges: { 2: "left" },
     markers: (p) => [
       p.locator("main").getByText("Conception", { exact: true }).first(),
       p.locator("main").getByRole("button", { name: "Vues", exact: true }).first(),
@@ -142,6 +145,7 @@ const SHOTS: Shot[] = [
     id: "pipeline",
     account: "dg",
     path: async () => "/crm/pipeline",
+    badges: { 2: "topRight" },
     markers: (p) => [
       p.locator("main").getByText("Proposition", { exact: true }).first(),
       p.locator("main").getByText("Programme d'inclusion numérique", { exact: true }).first(),
@@ -268,6 +272,49 @@ const SHOTS: Shot[] = [
       p.getByRole("button", { name: /Signaler une anomalie/ }),
       p.locator("main li").filter({ hasText: "Écart de 12 000 FCFA" }).first(),
       p.getByRole("button", { name: /Clôturer/ }).first(),
+    ],
+  },
+  {
+    id: "activites-circuit",
+    account: "dg",
+    path: async () => "/activites/occurrences/guide-act-inst-circuit",
+    scale: 0.72,
+    badges: { 2: "left", 3: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/niveau 2\/2/).first(),
+      p.getByRole("button", { name: "Valider", exact: true }),
+      p.locator("main").getByText("Circuit de validation", { exact: true }).locator(".."),
+    ],
+  },
+  {
+    id: "activites-delegations",
+    account: "dg",
+    path: async () => "/activites/delegations",
+    scale: 0.8,
+    badges: { 3: "bottom", 4: "topRight" },
+    markers: (p) => [
+      p.getByRole("button", { name: /Accorder une délégation/ }),
+      p.locator("main li").filter({ hasText: "Awa Collaboratrice" }).first().locator("p").first(),
+      p.locator("main").getByText("En vigueur", { exact: true }).first(),
+      p.getByRole("button", { name: /Révoquer/ }).first(),
+    ],
+  },
+  {
+    id: "activites-donnees-liees",
+    account: "collaborateur",
+    path: async () => "/activites/occurrences/guide-act-inst-prospection",
+    scale: 0.66,
+    // Les données liées et les demandes sont sous l'exécution : on fait défiler jusqu'à elles.
+    ready: async (p) => {
+      await p.locator("main").getByText(/^Données liées/).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await p.evaluate(() => window.scrollBy(0, -40));
+    },
+    badges: { 2: "left", 3: "left", 4: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/^Données liées/).first(),
+      p.locator("main").getByText("À relancer", { exact: true }).first(),
+      p.getByRole("button", { name: /Créer une demande/ }),
+      p.locator("main").getByText("Échantillons pour la tournée clients").first(),
     ],
   },
   // Versions téléphone des autres chapitres (sélecteur ordinateur / téléphone du guide).
@@ -452,6 +499,7 @@ const SHOTS: Shot[] = [
     id: "portail",
     account: "portail",
     path: async () => "/portail",
+    badges: { 1: "bottom", 2: "left" },
     markers: (p) => [
       p.getByRole("link", { name: "Accueil", exact: true }).first(),
       p.getByText("Mes projets", { exact: true }).last(),

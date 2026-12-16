@@ -510,8 +510,10 @@ export default function GuidePage() {
             </Grid>
             <GuideFigure id="activites-execution" />
             <GuideFigure id="activites-validation" />
+            <GuideFigure id="activites-circuit" />
             <GuideFigure id="activites-equipe" />
             <GuideFigure id="activites-motif" />
+            <GuideFigure id="activites-delegations" />
             <Panel title="Programmer une activité (responsables de département et Direction)">
               <Bullets
                 items={[
@@ -532,6 +534,7 @@ export default function GuidePage() {
               </p>
             </Panel>
             <GuideFigure id="activites-modele" />
+            <GuideFigure id="activites-donnees-liees" />
             <Panel title="Activités ponctuelles (responsables de département et Direction)">
               <Bullets
                 items={[

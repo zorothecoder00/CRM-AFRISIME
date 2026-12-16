@@ -143,6 +143,8 @@ async function seedGuideActivities(dgId: string) {
   // Nettoyage des données de démonstration précédentes (cascade : étapes,
   // pièces, soumissions, décisions).
   const oldIds = (await prisma.activityTemplate.findMany({ where: { id: { startsWith: "guide-act-" } }, select: { id: true } })).map((t) => t.id);
+  await prisma.activityDelegation.deleteMany({ where: { id: { startsWith: "guide-deleg-" } } });
+  await prisma.adminRequest.deleteMany({ where: { id: { startsWith: "guide-req-" } } });
   await prisma.activityInstance.deleteMany({ where: { templateId: { in: oldIds } } });
   await prisma.activitySchedule.deleteMany({ where: { templateId: { in: oldIds } } });
   await prisma.activityTemplate.deleteMany({ where: { id: { in: oldIds } } });
@@ -385,6 +387,72 @@ async function seedGuideActivities(dgId: string) {
     data: {
       instanceId: controlee.id, gravite: "MINEURE", signaleParId: dgId, createdAt: new Date(now - 30 * H), statut: "RESOLUE",
       description: "Journal de caisse joint sans signature du caissier.", reponse: "Journal signé ajouté au dossier.", traiteParId: chef, traiteLe: new Date(now - 26 * H),
+    },
+  });
+  // 7. Données liées : prospection en cours (pipeline CRM) et une demande
+  //    d'achat créée depuis l'activité.
+  await prisma.activityTemplate.create({
+    data: {
+      id: "guide-act-prospection", code: "ACT-0006", intitule: "Prospection et fidélisation", categorie: "COMMERCIAL", departmentId: commercial,
+      prioriteDefaut: "NORMALE", statut: "ACTIF", createdById: dgId, donneesLiees: "CRM_PIPELINE",
+      description: "Relancer les opportunités sans échange récent, préparer les clôtures de la semaine, rendre compte des nouveaux prospects.",
+      livrables: "Comptes rendus et nouveaux prospects.",
+    },
+  });
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-prospection", templateId: "guide-act-prospection", nature: "PONCTUELLE", datePrevue: today,
+      debutLe: new Date(now - 2 * H), echeanceLe: new Date(now + 6 * H), priorite: "NORMALE", statut: "EN_COURS", demarreLe: new Date(now - 90 * 60_000),
+      responsableId: collab, superviseurId: chef,
+    },
+  });
+  await prisma.adminRequest.create({
+    data: {
+      id: "guide-req-prospection", type: "ACHAT", titre: "Échantillons pour la tournée clients", montant: 85_000, statut: "EN_ATTENTE",
+      description: "Créée depuis l'activité ACT-0006 — Prospection et fidélisation.", demandeurId: collab, departmentId: commercial,
+      activityInstanceId: "guide-act-inst-prospection", createdAt: new Date(now - 60 * 60_000),
+    },
+  });
+  // 8. Circuit à deux niveaux : validée par le superviseur, en attente de la Direction.
+  await prisma.activityTemplate.create({
+    data: {
+      id: "guide-act-depenses", code: "ACT-0007", intitule: "Contrôle des dépenses de la semaine", categorie: "FINANCE", departmentId: commercial,
+      prioriteDefaut: "ELEVEE", statut: "ACTIF", createdById: dgId, superviseurId: chef,
+      niveauxValidation: [{ type: "SUPERVISEUR" }, { type: "DIRECTION" }],
+      description: "Rapprocher les dépenses engagées avec les pièces et le budget de la semaine.",
+      livrables: "État des dépenses justifiées.",
+    },
+  });
+  const circuit = await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-circuit", templateId: "guide-act-depenses", nature: "PONCTUELLE", datePrevue: addCivilDays(today, -1),
+      debutLe: new Date(now - 30 * H), echeanceLe: new Date(now - 20 * H), priorite: "ELEVEE", statut: "SOUMISE",
+      demarreLe: new Date(now - 29 * H), soumiseLe: new Date(now - 22 * H), responsableId: collab, superviseurId: chef,
+      niveauxValidation: [{ type: "SUPERVISEUR" }, { type: "DIRECTION" }], niveauEnCours: 2, niveauDepuis: new Date(now - 3 * H),
+    },
+  });
+  await prisma.activitySubmission.create({
+    data: {
+      instanceId: circuit.id, version: 1, soumisParId: collab, soumisLe: new Date(now - 22 * H), dansLesDelais: true,
+      commentaire: "Toutes les dépenses ont leur pièce ; un achat de carburant au-dessus du plafond, justifié.",
+      contenu: { etapes: [], pieces: [] },
+      decisions: { create: { niveau: 1, decision: "VALIDEE", decideurId: chef, decideLe: new Date(now - 3 * H), commentaire: "Pièces complètes." } },
+    },
+  });
+  // 9. Délégation d'auto-validation en vigueur, et une autre révoquée.
+  await prisma.activityDelegation.create({
+    data: {
+      id: "guide-deleg-1", beneficiaireId: collab, templateId: "guide-act-caisse", accordeeParId: dgId,
+      debut: new Date(now - 2 * 24 * H), fin: new Date(now + 12 * 24 * H),
+      motif: "Superviseure en congés : la caisse principale est tenue seule pendant deux semaines.",
+    },
+  });
+  await prisma.activityDelegation.create({
+    data: {
+      id: "guide-deleg-2", beneficiaireId: manager, departmentId: commercial, accordeeParId: dgId,
+      debut: new Date(now - 30 * 24 * H), fin: new Date(now - 5 * 24 * H), createdAt: new Date(now - 30 * 24 * H),
+      motif: "Équipe réduite pendant l'inventaire annuel.", revoqueeLe: new Date(now - 10 * 24 * H), revoqueeParId: dgId,
+      motifRevocation: "Inventaire terminé plus tôt que prévu.",
     },
   });
   console.log("Activités récurrentes de démonstration prêtes.");
