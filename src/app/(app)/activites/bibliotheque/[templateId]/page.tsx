@@ -226,6 +226,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
               <ChecklistEditor
                 templateId={template.id}
                 canManage={canUpdate}
+                donneesLiees={template.donneesLiees}
                 steps={template.checklist.map((c) => ({
                   id: c.id,
                   ordre: c.ordre,
@@ -241,6 +242,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                   objectifValeur2: c.objectifValeur2,
                   objectifUnite: c.objectifUnite,
                   objectifReponse: c.objectifReponse,
+                  cleAfriges: c.cleAfriges,
                 }))}
               />
             </CardContent>

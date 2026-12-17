@@ -1,7 +1,29 @@
 import Link from "next/link";
 import { formatLomeDate } from "@/lib/activities/time";
-import type { LinkedData, LinkedDataSnapshot } from "@/lib/activities/linked-data";
+import type { LinkedData, LinkedDataSnapshot, LinkedItem } from "@/lib/activities/linked-data";
 import { cn } from "@/lib/utils";
+
+/** Éléments visibles d'emblée ; la suite se déplie (listes de clients à relancer, à livrer…). */
+const VISIBLE = 10;
+
+function ItemList({ items }: { items: LinkedItem[] }) {
+  return (
+    <ul className="divide-y rounded-md border">
+      {items.map((item, idx) => (
+        <li key={`${item.label}-${idx}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
+          {item.href ? (
+            <Link href={item.href} className="min-w-0 hover:underline">
+              {item.label}
+            </Link>
+          ) : (
+            <span className="min-w-0">{item.label}</span>
+          )}
+          {item.detail && <span className={cn("text-xs", item.warn ? "text-destructive" : "text-muted-foreground")}>{item.detail}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Données d'un autre module (CRM, demandes) ou d'AfriGes pour l'occurrence, depuis la précédente. */
 export function LinkedDataPanel({ data }: { data: LinkedData }) {
@@ -39,29 +61,42 @@ export function LinkedDataPanel({ data }: { data: LinkedData }) {
           </div>
         ))}
       </div>
-      {data.lists.map((list) => (
-        <div key={list.title} className="space-y-1.5">
-          <p className="font-medium">{list.title}</p>
-          {list.items.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{list.empty}</p>
-          ) : (
-            <ul className="divide-y rounded-md border">
-              {list.items.map((item, idx) => (
-                <li key={`${item.label}-${idx}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
-                  {item.href ? (
-                    <Link href={item.href} className="min-w-0 hover:underline">
-                      {item.label}
-                    </Link>
-                  ) : (
-                    <span className="min-w-0">{item.label}</span>
-                  )}
-                  {item.detail && <span className={cn("text-xs", item.warn ? "text-destructive" : "text-muted-foreground")}>{item.detail}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
+      {data.lists.map((list) => {
+        const shown = list.items.slice(0, VISIBLE);
+        const rest = list.items.slice(VISIBLE);
+        const total = list.total ?? list.items.length;
+        return (
+          <div key={list.title} className="space-y-1.5">
+            <p className="font-medium">
+              {list.title}
+              {total > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({total})</span>}
+            </p>
+            {list.items.length === 0 ? (
+              <p className="text-xs text-muted-foreground">{list.empty}</p>
+            ) : (
+              <>
+                <ItemList items={shown} />
+                {rest.length > 0 && (
+                  <details className="group">
+                    <summary className="cursor-pointer text-xs text-primary hover:underline">
+                      <span className="group-open:hidden">Voir les {rest.length} autres</span>
+                      <span className="hidden group-open:inline">Masquer</span>
+                    </summary>
+                    <div className="mt-1.5">
+                      <ItemList items={rest} />
+                    </div>
+                  </details>
+                )}
+                {total > list.items.length && (
+                  <p className="text-xs text-muted-foreground">
+                    {list.items.length} affichés sur {total} : la liste complète est dans le module source.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
       {data.note && <p className="text-xs text-muted-foreground">{data.note}</p>}
     </div>
   );

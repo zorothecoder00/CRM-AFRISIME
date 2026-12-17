@@ -255,6 +255,7 @@ export async function startActivityInstance(instanceId: string) {
           objectifValeur2: s.objectifValeur2,
           objectifUnite: s.objectifUnite,
           objectifReponse: s.objectifReponse,
+          cleAfriges: s.cleAfriges,
         })),
       });
     }

@@ -1,0 +1,76 @@
+// Catalogue (sans dépendance serveur) des liaisons AfriGes des activités
+// récurrentes : libellés des sources et chiffres numériques qu'une étape de
+// checklist peut reprendre en pré-remplissage. Les clés `cle` sont celles du
+// contrat d'AfriGes (lib/afriflow.ts côté AfriGes) : ne pas les renommer d'un
+// seul côté.
+
+export type AfrigesLien =
+  | "AFRIGES_CAISSE"
+  | "AFRIGES_VENTES"
+  | "AFRIGES_STOCK"
+  | "AFRIGES_CREDIT"
+  | "AFRIGES_LIVRAISONS"
+  | "AFRIGES_REAPPRO";
+
+export const AFRIGES_LIENS: readonly AfrigesLien[] = [
+  "AFRIGES_CAISSE",
+  "AFRIGES_VENTES",
+  "AFRIGES_STOCK",
+  "AFRIGES_CREDIT",
+  "AFRIGES_LIVRAISONS",
+  "AFRIGES_REAPPRO",
+];
+
+export function isAfrigesLien(type: string | null | undefined): type is AfrigesLien {
+  return !!type && (AFRIGES_LIENS as readonly string[]).includes(type);
+}
+
+/** Chiffres qu'une étape « Nombre » peut reprendre d'AfriGes, par source. */
+export const AFRIGES_CHIFFRES: Record<AfrigesLien, { cle: string; label: string }[]> = {
+  AFRIGES_CAISSE: [
+    { cle: "ecart_total", label: "Écart total de caisse (réel − théorique)" },
+    { cle: "solde_theorique", label: "Solde théorique" },
+    { cle: "solde_reel", label: "Solde réel compté" },
+    { cle: "encaissements", label: "Encaissements" },
+    { cle: "decaissements", label: "Dépenses / décaissements" },
+    { cle: "ventes_cloturees", label: "Ventes des clôtures" },
+    { cle: "clotures_avec_ecart", label: "Clôtures avec écart" },
+    { cle: "sessions_non_cloturees", label: "Caisses ouvertes depuis plus de 24 h" },
+  ],
+  AFRIGES_VENTES: [
+    { cle: "chiffre_affaires", label: "Chiffre d'affaires" },
+    { cle: "nombre_ventes", label: "Nombre de ventes" },
+    { cle: "panier_moyen", label: "Panier moyen" },
+    { cle: "ventes_credit", label: "Ventes à crédit" },
+    { cle: "ventes_annulees", label: "Ventes annulées" },
+  ],
+  AFRIGES_STOCK: [
+    { cle: "lignes_en_ecart", label: "Produits en écart d'inventaire" },
+    { cle: "ecart_quantite", label: "Écart cumulé d'inventaire" },
+    { cle: "ruptures", label: "Produits en rupture" },
+    { cle: "sous_seuil", label: "Produits sous le seuil d'alerte" },
+    { cle: "anomalies_ouvertes", label: "Anomalies de stock non traitées" },
+  ],
+  AFRIGES_CREDIT: [
+    { cle: "montant_en_retard", label: "Montant des échéances en retard" },
+    { cle: "credits_en_retard", label: "Crédits en retard" },
+    { cle: "remboursements", label: "Remboursements encaissés" },
+    { cle: "montant_du_jour", label: "Montant à collecter aujourd'hui" },
+    { cle: "taux_collecte", label: "Taux de collecte des tournées (%)" },
+  ],
+  AFRIGES_LIVRAISONS: [
+    { cle: "livrees", label: "Commandes livrées" },
+    { cle: "en_retard", label: "Livraisons en retard" },
+    { cle: "anomalies", label: "Livraisons en anomalie" },
+    { cle: "a_preparer", label: "Commandes à préparer" },
+  ],
+  AFRIGES_REAPPRO: [
+    { cle: "produits_a_commander", label: "Produits à commander" },
+    { cle: "montant_estimatif", label: "Montant estimatif de la proposition" },
+  ],
+};
+
+export function afrigesChiffreLabel(source: string | null | undefined, cle: string | null | undefined): string | null {
+  if (!cle || !isAfrigesLien(source)) return null;
+  return AFRIGES_CHIFFRES[source].find((c) => c.cle === cle)?.label ?? cle;
+}

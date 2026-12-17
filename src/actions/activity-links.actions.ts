@@ -9,6 +9,7 @@ import { logAudit } from "@/lib/audit";
 import { PERMISSIONS, requirePermission } from "@/lib/permissions";
 import { canExecuteInstance } from "@/lib/activities/access";
 import { assertActiveAdminRequestWorkflow, startAdminRequestValidationRun } from "@/lib/admin-request-workflow";
+import { AfrigesError, createAfrigesPurchaseRequest } from "@/lib/activities/afriges";
 
 // Lien Activités récurrentes → Demandes (cahier des charges §10,
 // « Réapprovisionnement : proposer une demande d'achat ») : le responsable
@@ -79,4 +80,55 @@ export async function createRequestFromActivity(input: RequestFromActivityInput)
   revalidatePath(`/activites/occurrences/${instance.id}`);
   revalidatePath("/demandes");
   return { id: request.id };
+}
+
+/**
+ * Réapprovisionnement (§10 « proposer une demande d'achat ») : crée dans
+ * AfriGes la demande d'achat interne proposée par son MRP, sur clic du
+ * responsable de l'occurrence. AfriGes recalcule les quantités, la met en
+ * validation (visa du circuit achats d'AfriGes) et n'en crée qu'une par
+ * occurrence. Le demandeur AfriGes est le compte de même e-mail. Les erreurs
+ * sont renvoyées comme valeur (Next masque les messages levés en production).
+ */
+export async function createAfrigesPurchaseRequestFromActivity(
+  instanceId: string
+): Promise<{ ok: true; reference: string; creee: boolean; lignes: number; montantEstimatif: number } | { ok: false; erreur: string }> {
+  const session = await getServerSession(authOptions);
+  if (!session) return { ok: false, erreur: "Non authentifié." };
+  const instance = await prisma.activityInstance.findUnique({
+    where: { id: z.string().min(1).parse(instanceId) },
+    include: { template: { select: { code: true, intitule: true, departmentId: true, donneesLiees: true, afrigesPointDeVente: true } } },
+  });
+  if (!instance) return { ok: false, erreur: "Activité introuvable." };
+  if (instance.template.donneesLiees !== "AFRIGES_REAPPRO") return { ok: false, erreur: "Cette activité n'est pas liée au réapprovisionnement AfriGes." };
+  const user = { id: session.user.id, permissions: session.user.permissions, departmentId: session.user.departmentId };
+  if (!canExecuteInstance(user, { responsableId: instance.responsableId, superviseurId: instance.superviseurId, departmentId: instance.template.departmentId })) {
+    return { ok: false, erreur: "Seul le responsable de l'activité peut créer la demande d'achat." };
+  }
+  if (instance.statut !== "EN_COURS" && instance.statut !== "A_CORRIGER") {
+    return { ok: false, erreur: "Démarrez l'activité pour créer la demande d'achat." };
+  }
+  if (!session.user.email) return { ok: false, erreur: "Votre compte n'a pas d'adresse e-mail." };
+
+  try {
+    const result = await createAfrigesPurchaseRequest({
+      occurrence: instance.id,
+      libelleActivite: `${instance.template.code} — ${instance.template.intitule}`,
+      demandeurEmail: session.user.email,
+      pointDeVente: instance.template.afrigesPointDeVente,
+    });
+    await logAudit({
+      userId: session.user.id,
+      action: "activity_instance.afriges_purchase_request",
+      entityType: "ActivityInstance",
+      entityId: instance.id,
+      changes: { reference: result.reference, creee: result.creee, lignes: result.lignes, montantEstimatif: result.montantEstimatif },
+    });
+    revalidatePath(`/activites/occurrences/${instance.id}`);
+    return { ok: true, reference: result.reference, creee: result.creee, lignes: result.lignes, montantEstimatif: result.montantEstimatif };
+  } catch (error) {
+    if (error instanceof AfrigesError) return { ok: false, erreur: error.message };
+    console.error("[afriges] demande d'achat", error);
+    return { ok: false, erreur: "La demande d'achat n'a pas pu être créée dans AfriGes." };
+  }
 }

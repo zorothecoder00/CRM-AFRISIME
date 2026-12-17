@@ -30,7 +30,9 @@ export type LienDonnees =
   | "AFRIGES_CAISSE"
   | "AFRIGES_VENTES"
   | "AFRIGES_STOCK"
-  | "AFRIGES_CREDIT";
+  | "AFRIGES_CREDIT"
+  | "AFRIGES_LIVRAISONS"
+  | "AFRIGES_REAPPRO";
 
 export const LIEN_DONNEES_LABELS: Record<LienDonnees, string> = {
   AUCUNE: "Aucune",
@@ -41,6 +43,8 @@ export const LIEN_DONNEES_LABELS: Record<LienDonnees, string> = {
   AFRIGES_VENTES: "AfriGes — ventes",
   AFRIGES_STOCK: "AfriGes — stock (inventaires, ruptures, écarts)",
   AFRIGES_CREDIT: "AfriGes — crédit et recouvrement",
+  AFRIGES_LIVRAISONS: "AfriGes — livraisons (commandes, tournées, anomalies)",
+  AFRIGES_REAPPRO: "AfriGes — réapprovisionnement (proposition de demande d'achat)",
 };
 
 /** Droit nécessaire pour voir le détail des données liées (null : l'accès à l'occurrence suffit). */
@@ -54,11 +58,14 @@ export const LIEN_DONNEES_PERMISSION: Record<Exclude<LienDonnees, "AUCUNE">, str
   AFRIGES_VENTES: null,
   AFRIGES_STOCK: null,
   AFRIGES_CREDIT: null,
+  AFRIGES_LIVRAISONS: null,
+  AFRIGES_REAPPRO: null,
 };
 
 export type LinkedIndicator = { label: string; value: string; warn?: boolean };
 export type LinkedItem = { label: string; detail?: string; href?: string; warn?: boolean };
-export type LinkedList = { title: string; empty: string; items: LinkedItem[] };
+/** `total` : nombre réel d'éléments quand la source a tronqué la liste. */
+export type LinkedList = { title: string; empty: string; items: LinkedItem[]; total?: number };
 export type LinkedData = {
   type: Exclude<LienDonnees, "AUCUNE">;
   titre: string;
@@ -73,6 +80,10 @@ export type LinkedData = {
   note?: string;
   /** Source injoignable : la fiche reste utilisable, le motif est affiché. */
   erreur?: string;
+  /** Valeurs brutes par clé (AfriGes), pour pré-remplir les étapes « Nombre ». */
+  valeurs?: Record<string, number>;
+  /** Réapprovisionnement : demande d'achat AfriGes déjà créée depuis l'occurrence. */
+  demandeAchat?: { reference: string; statut: string } | null;
 };
 
 /** Ce qui est gardé dans la soumission : les indicateurs au moment de soumettre. */
@@ -308,7 +319,7 @@ async function purchaseRequests(ctx: LinkedContext, du: Date, au: Date, now: Dat
 export async function loadLinkedData(type: LienDonnees, ctx: LinkedContext, now: Date = new Date()): Promise<LinkedData | null> {
   if (type === "AUCUNE") return null;
   const { du, au } = await periodFor(ctx, now);
-  if (isAfrigesLien(type)) return loadAfrigesData(type, du, au, ctx.afrigesPointDeVente ?? null);
+  if (isAfrigesLien(type)) return loadAfrigesData(type, du, au, ctx.afrigesPointDeVente ?? null, ctx.instanceId);
   switch (type) {
     case "CRM_PIPELINE":
       return crmPipeline(ctx, du, au, now);

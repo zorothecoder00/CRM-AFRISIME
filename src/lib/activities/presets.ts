@@ -29,7 +29,7 @@ type Preset = {
   indicateurs?: string;
   circuitValidation?: string;
   /** Données d'un autre module affichées sur l'occurrence (§10). */
-  donneesLiees?: "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT" | "AFRIGES_CAISSE" | "AFRIGES_VENTES" | "AFRIGES_STOCK" | "AFRIGES_CREDIT";
+  donneesLiees?: "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT" | "AFRIGES_CAISSE" | "AFRIGES_VENTES" | "AFRIGES_STOCK" | "AFRIGES_CREDIT" | "AFRIGES_LIVRAISONS" | "AFRIGES_REAPPRO";
 };
 
 export const ANNEX_A_PRESETS: Preset[] = [
@@ -49,7 +49,7 @@ export const ANNEX_A_PRESETS: Preset[] = [
   { intitule: "Préparation des tournées de recouvrement", categorie: "CREDIT", frequenceIndicative: "Quotidienne", livrables: "Liste des clients et échéances à visiter.", donneesLiees: "AFRIGES_CREDIT" },
   { intitule: "Contrôle des encaissements de recouvrement", categorie: "CREDIT", frequenceIndicative: "Quotidienne", livrables: "État des sommes collectées et reversées.", prioriteDefaut: "ELEVEE", donneesLiees: "AFRIGES_CREDIT" },
   { intitule: "Analyse des créances et retards", categorie: "CREDIT", frequenceIndicative: "Hebdomadaire", livrables: "État des créances et plan de suivi.", donneesLiees: "AFRIGES_CREDIT" },
-  { intitule: "Analyse des besoins de réapprovisionnement", categorie: "APPROVISIONNEMENT", frequenceIndicative: "Hebdomadaire", livrables: "Liste des besoins et propositions de commandes.", donneesLiees: "DEMANDES_ACHAT" },
+  { intitule: "Analyse des besoins de réapprovisionnement", categorie: "APPROVISIONNEMENT", frequenceIndicative: "Hebdomadaire", livrables: "Liste des besoins et propositions de commandes.", donneesLiees: "AFRIGES_REAPPRO" },
   { intitule: "Suivi des commandes fournisseurs", categorie: "APPROVISIONNEMENT", frequenceIndicative: "Hebdomadaire", livrables: "État des commandes et livraisons attendues.", donneesLiees: "DEMANDES_ACHAT" },
   { intitule: "Contrôle des entrées et sorties de stock", categorie: "STOCK", frequenceIndicative: "Quotidienne", livrables: "Mouvements vérifiés et anomalies.", donneesLiees: "AFRIGES_STOCK" },
   { intitule: "Inventaire tournant", categorie: "STOCK", frequenceIndicative: "Hebdomadaire", livrables: "Fiche d'inventaire et écarts.", donneesLiees: "AFRIGES_STOCK" },

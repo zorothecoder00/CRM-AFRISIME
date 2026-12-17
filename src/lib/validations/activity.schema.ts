@@ -23,6 +23,8 @@ export const LIENS_DONNEES = [
   "AFRIGES_VENTES",
   "AFRIGES_STOCK",
   "AFRIGES_CREDIT",
+  "AFRIGES_LIVRAISONS",
+  "AFRIGES_REAPPRO",
 ] as const;
 export const FREQUENCES = [
   "QUOTIDIENNE",
@@ -221,6 +223,8 @@ export const checklistStepSchema = z
     objectifValeur2: z.number().finite().nullish(),
     objectifUnite: z.string().trim().max(20).nullish(),
     objectifReponse: z.string().trim().max(200).nullish(),
+    // Chiffre AfriGes repris en pré-remplissage (étapes « Nombre » d'un modèle lié à AfriGes).
+    cleAfriges: z.string().trim().max(60).nullish(),
   })
   .transform(({ choixTexte, ...d }) => {
     const choix =
@@ -237,6 +241,7 @@ export const checklistStepSchema = z
       objectifValeur2: numeric && d.objectifOperateur === "ENTRE" ? (d.objectifValeur2 ?? null) : null,
       objectifUnite: numeric && d.objectifUnite ? d.objectifUnite : null,
       objectifReponse: answer ? d.objectifReponse! : null,
+      cleAfriges: d.typeReponse === "NOMBRE" && d.cleAfriges ? d.cleAfriges : null,
     };
   })
   .refine((d) => d.typeReponse !== "CHOIX" || d.choix.length >= 2, {

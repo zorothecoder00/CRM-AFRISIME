@@ -28,6 +28,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { OptionSelect } from "@/components/activities/option-select";
+import { AFRIGES_CHIFFRES, afrigesChiffreLabel, isAfrigesLien } from "@/lib/activities/afriges-catalog";
 
 export type ChecklistStepRow = {
   id: string;
@@ -44,10 +45,22 @@ export type ChecklistStepRow = {
   objectifValeur2: number | null;
   objectifUnite: string | null;
   objectifReponse: string | null;
+  cleAfriges: string | null;
 };
 
 /** Checklist d'un modèle : étapes ordonnées, obligatoires ou facultatives. */
-export function ChecklistEditor({ templateId, steps, canManage }: { templateId: string; steps: ChecklistStepRow[]; canManage: boolean }) {
+export function ChecklistEditor({
+  templateId,
+  steps,
+  canManage,
+  donneesLiees,
+}: {
+  templateId: string;
+  steps: ChecklistStepRow[];
+  canManage: boolean;
+  /** Données liées du modèle : une source AfriGes permet de pré-remplir les étapes « Nombre ». */
+  donneesLiees?: string;
+}) {
   const move = useAction(moveChecklistStep);
   const remove = useAction(deleteChecklistStep, { successMessage: "Étape supprimée." });
 
@@ -78,6 +91,7 @@ export function ChecklistEditor({ templateId, steps, canManage }: { templateId: 
                   )}
                   {s.formatsAutorises.length > 0 && <Badge variant="outline">{formatsLabel(s.formatsAutorises)}</Badge>}
                   {describeObjective(s.typeReponse, s) && <Badge variant="success">Objectif : {describeObjective(s.typeReponse, s)}</Badge>}
+                  {s.cleAfriges && <Badge variant="info">Pré-rempli par AfriGes : {afrigesChiffreLabel(donneesLiees, s.cleAfriges)}</Badge>}
                 </div>
               </div>
               {canManage && (
@@ -95,7 +109,7 @@ export function ChecklistEditor({ templateId, steps, canManage }: { templateId: 
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </Button>
-                  <StepFormDialog templateId={templateId} step={s} />
+                  <StepFormDialog templateId={templateId} step={s} donneesLiees={donneesLiees} />
                   <Button
                     variant="ghost"
                     size="icon"
@@ -114,7 +128,7 @@ export function ChecklistEditor({ templateId, steps, canManage }: { templateId: 
           ))}
         </ol>
       )}
-      {canManage && <StepFormDialog templateId={templateId} />}
+      {canManage && <StepFormDialog templateId={templateId} donneesLiees={donneesLiees} />}
       <p className="text-xs text-muted-foreground">
         Modifier la checklist ne change pas les activités déjà démarrées : chaque occurrence garde la checklist en vigueur à son démarrage.
       </p>
@@ -122,7 +136,7 @@ export function ChecklistEditor({ templateId, steps, canManage }: { templateId: 
   );
 }
 
-function StepFormDialog({ templateId, step }: { templateId: string; step?: ChecklistStepRow }) {
+function StepFormDialog({ templateId, step, donneesLiees }: { templateId: string; step?: ChecklistStepRow; donneesLiees?: string }) {
   const [open, setOpen] = useState(false);
   const defaults: ChecklistStepInput = {
     intitule: step?.intitule ?? "",
@@ -137,6 +151,7 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
     objectifValeur2: step?.objectifValeur2 ?? null,
     objectifUnite: step?.objectifUnite ?? "",
     objectifReponse: step?.objectifReponse ?? null,
+    cleAfriges: step?.cleAfriges ?? null,
   };
   const {
     register,
@@ -262,6 +277,21 @@ function StepFormDialog({ templateId, step }: { templateId: string; step?: Check
               <p className="text-xs text-muted-foreground">
                 La valeur saisie est comparée à l&apos;objectif dès l&apos;enregistrement de l&apos;étape ; le taux d&apos;atteinte est suivi
                 dans les tableaux de bord.
+              </p>
+            </div>
+          )}
+          {typeReponse === "NOMBRE" && isAfrigesLien(donneesLiees) && (
+            <div className="space-y-2 rounded-md border p-2.5">
+              <Label>Pré-remplir avec un chiffre AfriGes (facultatif)</Label>
+              <OptionSelect
+                value={watch("cleAfriges") ?? ""}
+                onChange={(v) => setValue("cleAfriges", v || null)}
+                options={AFRIGES_CHIFFRES[donneesLiees].map((c) => ({ id: c.cle, label: c.label }))}
+                noneLabel="Saisie manuelle"
+              />
+              <p className="text-xs text-muted-foreground">
+                Le collaborateur trouve la valeur déjà saisie depuis AfriGes ; il la vérifie et l&apos;enregistre. S&apos;il la modifie, l&apos;écart avec AfriGes est
+                signalé.
               </p>
             </div>
           )}

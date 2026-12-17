@@ -1,23 +1,28 @@
 import type { LinkedData, LinkedIndicator } from "@/lib/activities/linked-data";
+import { isAfrigesLien, type AfrigesLien } from "@/lib/activities/afriges-catalog";
+
+export { isAfrigesLien, type AfrigesLien };
 
 // Liaisons AfriGes des activités récurrentes (cahier des charges §10 :
 // clôture de caisse, suivi des ventes, contrôle des stocks, suivi crédit et
-// recouvrement). AfriGes (ERP, base séparée) fait foi pour ces chiffres ; ils
-// sont LUS par API, jamais écrits : AfriFlow ne crée aucune vente ni aucun
-// encaissement dans AfriGes. Côté AfriGes : lib/afriflow.ts et
-// /api/integrations/afriflow/*.
+// recouvrement, suivi des livraisons, réapprovisionnement). AfriGes (ERP, base
+// séparée) fait foi pour ces chiffres ; ils sont LUS par API. Seule écriture :
+// la demande d'achat interne de réapprovisionnement, créée dans AfriGes sur
+// clic d'un responsable (createAfrigesPurchaseRequest), toujours en validation
+// côté AfriGes. AfriFlow ne crée jamais de vente ni d'encaissement dans
+// AfriGes. Côté AfriGes : lib/afriflow.ts et /api/integrations/afriflow/*.
 //
 // Variables d'environnement :
 //   AFRIGES_API_URL  adresse d'AfriGes (ex. https://afriges.example.com)
 //   AFRIGES_API_KEY  secret partagé = AFRIFLOW_ERP_SECRET côté AfriGes
 
-export type AfrigesLien = "AFRIGES_CAISSE" | "AFRIGES_VENTES" | "AFRIGES_STOCK" | "AFRIGES_CREDIT";
-
-export const AFRIGES_SOURCES: Record<AfrigesLien, "CAISSE" | "VENTES" | "STOCK" | "CREDIT"> = {
+export const AFRIGES_SOURCES: Record<AfrigesLien, "CAISSE" | "VENTES" | "STOCK" | "CREDIT" | "LIVRAISONS" | "REAPPRO"> = {
   AFRIGES_CAISSE: "CAISSE",
   AFRIGES_VENTES: "VENTES",
   AFRIGES_STOCK: "STOCK",
   AFRIGES_CREDIT: "CREDIT",
+  AFRIGES_LIVRAISONS: "LIVRAISONS",
+  AFRIGES_REAPPRO: "REAPPRO",
 };
 
 const AFRIGES_TITRES: Record<AfrigesLien, string> = {
@@ -25,11 +30,9 @@ const AFRIGES_TITRES: Record<AfrigesLien, string> = {
   AFRIGES_VENTES: "Ventes (AfriGes)",
   AFRIGES_STOCK: "Stock (AfriGes)",
   AFRIGES_CREDIT: "Crédit et recouvrement (AfriGes)",
+  AFRIGES_LIVRAISONS: "Livraisons (AfriGes)",
+  AFRIGES_REAPPRO: "Réapprovisionnement (AfriGes)",
 };
-
-export function isAfrigesLien(type: string): type is AfrigesLien {
-  return type in AFRIGES_SOURCES;
-}
 
 const TIMEOUT_MS = 10_000;
 
@@ -49,8 +52,9 @@ type AfrigesReponse = {
   titre: string;
   pointDeVente: { code: string; nom: string } | null;
   indicateurs: AfrigesIndicateur[];
-  listes: { titre: string; vide: string; elements: { libelle: string; detail?: string; alerte?: boolean }[] }[];
+  listes: { titre: string; vide: string; total?: number; elements: { libelle: string; detail?: string; alerte?: boolean }[] }[];
   note?: string;
+  demandeAchat?: { reference: string; statut: string } | null;
 };
 
 async function getJson<T>(path: string, params: Record<string, string> = {}): Promise<T> {
@@ -99,7 +103,13 @@ export async function listAfrigesPointsDeVente(): Promise<{ code: string; nom: s
  * est injoignable ou non configuré, renvoie un bloc vide avec le motif dans
  * `erreur`, pour que la fiche reste utilisable (justificatifs en pièces jointes).
  */
-export async function loadAfrigesData(type: AfrigesLien, du: Date, au: Date, pointDeVente: string | null): Promise<LinkedData> {
+export async function loadAfrigesData(
+  type: AfrigesLien,
+  du: Date,
+  au: Date,
+  pointDeVente: string | null,
+  occurrence?: string
+): Promise<LinkedData> {
   const base = { type, du, au, moduleHref: process.env.AFRIGES_API_URL?.trim() || undefined } as const;
   try {
     const data = await getJson<AfrigesReponse>("/api/integrations/afriflow/donnees", {
@@ -107,6 +117,7 @@ export async function loadAfrigesData(type: AfrigesLien, du: Date, au: Date, poi
       du: du.toISOString(),
       au: au.toISOString(),
       ...(pointDeVente ? { pdv: pointDeVente } : {}),
+      ...(occurrence ? { occurrence } : {}),
     });
     const indicators: LinkedIndicator[] = data.indicateurs.map((i) => ({ label: i.label, value: formatAfrigesValue(i), warn: i.alerte }));
     return {
@@ -117,9 +128,12 @@ export async function loadAfrigesData(type: AfrigesLien, du: Date, au: Date, poi
         title: l.titre,
         empty: l.vide,
         items: l.elements.map((e) => ({ label: e.libelle, detail: e.detail, warn: e.alerte })),
+        total: l.total,
       })),
       note: data.note,
       external: true,
+      valeurs: Object.fromEntries(data.indicateurs.map((i) => [i.cle, i.valeur])),
+      ...(type === "AFRIGES_REAPPRO" ? { demandeAchat: data.demandeAchat ?? null } : {}),
     };
   } catch (error) {
     if (!(error instanceof AfrigesError)) console.error("[afriges] données indisponibles", error);
@@ -132,4 +146,41 @@ export async function loadAfrigesData(type: AfrigesLien, du: Date, au: Date, poi
       erreur: error instanceof AfrigesError ? error.message : "Données AfriGes indisponibles.",
     };
   }
+}
+
+/**
+ * Crée dans AfriGes la demande d'achat de réapprovisionnement proposée par son
+ * MRP (POST /api/integrations/afriflow/demandes-achat). AfriGes recalcule les
+ * quantités, la met en validation et n'en crée qu'une par occurrence : un
+ * second appel renvoie la même. Lève AfrigesError avec un message affichable.
+ */
+export async function createAfrigesPurchaseRequest(params: {
+  occurrence: string;
+  libelleActivite: string;
+  demandeurEmail: string;
+  pointDeVente: string | null;
+}): Promise<{ reference: string; statut: string; creee: boolean; lignes: number; montantEstimatif: number }> {
+  const cfg = config();
+  if (!cfg) throw new AfrigesError("La liaison AfriGes n'est pas configurée (AFRIGES_API_URL, AFRIGES_API_KEY).");
+  let res: Response;
+  try {
+    res = await fetch(new URL("/api/integrations/afriflow/demandes-achat", cfg.url), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.key}`, Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({
+        occurrence: params.occurrence,
+        libelleActivite: params.libelleActivite,
+        demandeurEmail: params.demandeurEmail,
+        ...(params.pointDeVente ? { pdv: params.pointDeVente } : {}),
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    throw new AfrigesError("AfriGes ne répond pas pour le moment : la demande d'achat n'a pas été créée.");
+  }
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  if (res.status === 401) throw new AfrigesError("AfriGes a refusé la clé de liaison : vérifiez AFRIGES_API_KEY.");
+  if (!res.ok) throw new AfrigesError(body?.error ?? `AfriGes a répondu par une erreur (${res.status}).`);
+  return body as unknown as { reference: string; statut: string; creee: boolean; lignes: number; montantEstimatif: number };
 }

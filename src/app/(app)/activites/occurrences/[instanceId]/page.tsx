@@ -22,6 +22,9 @@ import { canDecideAtLevel, canSelfValidate, currentLevel, levelLabel, parseCircu
 import { delegationForInstance } from "@/lib/activities/delegations";
 import { LIEN_DONNEES_PERMISSION, loadLinkedData, type LinkedDataSnapshot } from "@/lib/activities/linked-data";
 import { LinkedDataPanel, LinkedDataSnapshotView } from "@/components/activities/linked-data-panel";
+import { AfrigesPurchaseRequestButton } from "@/components/activities/afriges-purchase-request-button";
+import { afrigesChiffreLabel } from "@/lib/activities/afriges-catalog";
+import { formatAfrigesValue } from "@/lib/activities/afriges";
 import { CreateRequestDialog } from "@/components/activities/create-request-dialog";
 import { PERMISSIONS } from "@/lib/permissions";
 import {
@@ -84,6 +87,16 @@ const REQUEST_STATUS_TONES: Record<string, "secondary" | "success" | "destructiv
   EN_ATTENTE: "secondary",
   APPROUVEE: "success",
   REJETEE: "destructive",
+};
+
+/** Statuts d'une demande d'achat interne AfriGes. */
+const DEMANDE_ACHAT_STATUTS: Record<string, string> = {
+  SOUMISE: "soumise",
+  EN_VALIDATION: "en validation dans AfriGes",
+  APPROUVEE: "approuvée",
+  REJETEE: "rejetée",
+  ANNULEE: "annulée",
+  CLOTUREE: "clôturée",
 };
 
 export default async function ActivityInstancePage({ params }: { params: Promise<{ instanceId: string }> }) {
@@ -411,6 +424,13 @@ export default async function ActivityInstancePage({ params }: { params: Promise
                     objectifUnite: s.objectifUnite,
                     objectifReponse: s.objectifReponse,
                     objectifAtteint: s.objectifAtteint,
+                    afriges:
+                      s.cleAfriges && linkedData?.valeurs && s.cleAfriges in linkedData.valeurs
+                        ? {
+                            label: afrigesChiffreLabel(linkType, s.cleAfriges) ?? s.cleAfriges,
+                            valeur: linkedData.valeurs[s.cleAfriges],
+                          }
+                        : null,
                     fait: s.fait,
                     valeur: s.valeur,
                     commentaire: s.commentaire,
@@ -444,7 +464,23 @@ export default async function ActivityInstancePage({ params }: { params: Promise
               </CardHeader>
               <CardContent>
                 {linkedData ? (
-                  <LinkedDataPanel data={linkedData} />
+                  <div className="space-y-4">
+                    <LinkedDataPanel data={linkedData} />
+                    {linkedData.type === "AFRIGES_REAPPRO" && !linkedData.erreur && (
+                      linkedData.demandeAchat ? (
+                        <p className="rounded-md border px-3 py-2 text-sm">
+                          Demande d&apos;achat créée dans AfriGes : <strong>{linkedData.demandeAchat.reference}</strong> (
+                          {DEMANDE_ACHAT_STATUTS[linkedData.demandeAchat.statut] ?? linkedData.demandeAchat.statut}).
+                        </p>
+                      ) : isExecutor && (instance.statut === "EN_COURS" || instance.statut === "A_CORRIGER") && (linkedData.valeurs?.produits_a_commander ?? 0) > 0 ? (
+                        <AfrigesPurchaseRequestButton
+                          instanceId={instance.id}
+                          produits={linkedData.valeurs?.produits_a_commander ?? 0}
+                          montant={formatAfrigesValue({ valeur: linkedData.valeurs?.montant_estimatif ?? 0, unite: "FCFA" })}
+                        />
+                      ) : null
+                    )}
+                  </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     Ces données viennent d&apos;un module auquel vous n&apos;avez pas accès ; celles enregistrées à chaque soumission

@@ -57,7 +57,8 @@ This app was built against MULTIPLE independent specs pasted by the user over ti
 - User guide: `/guide` (CRM chapter, FAQ, limits) documents this flow — keep it in sync.
 
 ## AfriGes (ERP) → activités récurrentes
-- Read-only by API, never writes to AfriGes. Template field `donneesLiees` = `AFRIGES_CAISSE/VENTES/STOCK/CREDIT` + optional `afrigesPointDeVente` (AfriGes PDV code, null = whole company). Figures shown live on the occurrence and snapshotted into the submission like the CRM links.
+- Read by API. Only write: `AFRIGES_REAPPRO` purchase request (`createAfrigesPurchaseRequestFromActivity`, click-only, created EN_VALIDATION in AfriGes, one per occurrence via `[AfriFlow:<instanceId>]` marker in DAI notes, demandeur = AfriGes user with same e-mail). Template field `donneesLiees` = `AFRIGES_CAISSE/VENTES/STOCK/CREDIT/LIVRAISONS/REAPPRO` + optional `afrigesPointDeVente` (AfriGes PDV code, null = whole company). Figures shown live on the occurrence and snapshotted into the submission like the CRM links.
+- Checklist step `cleAfriges` (NOMBRE steps) pre-fills the value from an AfriGes indicator key; keys catalogued in `src/lib/activities/afriges-catalog.ts` and must match AfriGes' contract.
 - AfriFlow: `src/lib/activities/afriges.ts` (never throws: unreachable/unconfigured → `erreur` shown, submission not blocked). Env `AFRIGES_API_URL` + `AFRIGES_API_KEY`.
 - AfriGes repo (`C:\Users\EMMANUEL\Desktop\Nouveau dossier (3)\AfriGes`): `lib/afriflow.ts` (contract + calculations) and `GET /api/integrations/afriflow/{donnees,points-de-vente}`, Bearer `AFRIFLOW_ERP_SECRET` (= `AFRIGES_API_KEY`).
 

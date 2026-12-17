@@ -49,6 +49,8 @@ const LIEN_DONNEES_OPTIONS = [
   { id: "AFRIGES_VENTES", label: "AfriGes — ventes" },
   { id: "AFRIGES_STOCK", label: "AfriGes — stock (inventaires, ruptures, écarts)" },
   { id: "AFRIGES_CREDIT", label: "AfriGes — crédit et recouvrement" },
+  { id: "AFRIGES_LIVRAISONS", label: "AfriGes — livraisons (commandes, tournées, anomalies)" },
+  { id: "AFRIGES_REAPPRO", label: "AfriGes — réapprovisionnement (proposition de demande d'achat)" },
 ];
 
 /** Point de vente AfriGes d'un modèle lié à AfriGes : liste lue dans AfriGes, saisie libre à défaut. */

@@ -43,6 +43,8 @@ export type ExecutionStep = {
   objectifReponse: string | null;
   /** Résultat au dernier enregistrement de l'étape. */
   objectifAtteint: boolean | null;
+  /** Chiffre AfriGes associé à l'étape (pré-remplissage d'une étape « Nombre »). */
+  afriges?: { label: string; valeur: number } | null;
   fait: boolean;
   valeur: string | null;
   commentaire: string | null;
@@ -85,7 +87,10 @@ export function ExecutionPanel({
 
 function StepItem({ instanceId, step, editable }: { instanceId: string; step: ExecutionStep; editable: boolean }) {
   const [fait, setFait] = useState(step.fait);
-  const [valeur, setValeur] = useState(step.valeur ?? "");
+  // Étape « Nombre » liée à AfriGes et pas encore renseignée : pré-remplie avec
+  // le chiffre AfriGes, à vérifier puis enregistrer.
+  const proposed = step.typeReponse === "NOMBRE" && step.afriges && (step.valeur ?? "") === "" ? String(step.afriges.valeur) : null;
+  const [valeur, setValeur] = useState(step.valeur ?? proposed ?? "");
   const [commentaire, setCommentaire] = useState(step.commentaire ?? "");
   const { run, isPending } = useAction(saveActivityStep, { successMessage: "Étape enregistrée." });
   const dirty = fait !== step.fait || valeur !== (step.valeur ?? "") || commentaire !== (step.commentaire ?? "");
@@ -122,6 +127,7 @@ function StepItem({ instanceId, step, editable }: { instanceId: string; step: Ex
       {editable ? (
         <div className="space-y-2 pl-6">
           <AnswerInput step={step} fait={fait} setFait={setFait} valeur={valeur} setValeur={setValeur} />
+          {step.afriges && <AfrigesHint afriges={step.afriges} valeur={valeur} saved={step.valeur} />}
           {step.typeReponse !== "COMMENTAIRE" && (
             <Textarea
               rows={1}
@@ -345,5 +351,25 @@ export function SubmitPanel({ instanceId, hasSupervisor }: { instanceId: string;
       </Button>
       <p className="text-xs text-muted-foreground">Enregistrez chaque étape modifiée avant de soumettre.</p>
     </div>
+  );
+}
+
+/** Rappel du chiffre AfriGes d'une étape : pré-rempli, ou écart avec la saisie. */
+function AfrigesHint({ afriges, valeur, saved }: { afriges: { label: string; valeur: number }; valeur: string; saved: string | null }) {
+  const typed = Number(valeur.replace(",", "."));
+  const differs = valeur.trim() !== "" && Number.isFinite(typed) && typed !== afriges.valeur;
+  const shown = afriges.valeur.toLocaleString("fr-FR");
+  if (differs) {
+    return (
+      <p className="text-xs text-warning">
+        AfriGes indique {shown} ({afriges.label}) : précisez l&apos;écart dans le commentaire.
+      </p>
+    );
+  }
+  return (
+    <p className="text-xs text-muted-foreground">
+      {saved === null || saved === "" ? "Pré-rempli avec" : "Conforme à"} AfriGes : {afriges.label}
+      {saved === null || saved === "" ? " — vérifiez puis enregistrez." : "."}
+    </p>
   );
 }

@@ -7346,6 +7346,8 @@ enum ActivityLienDonnees {
   AFRIGES_VENTES
   AFRIGES_STOCK
   AFRIGES_CREDIT
+  AFRIGES_LIVRAISONS
+  AFRIGES_REAPPRO
 }
 
 enum ActivityNature {
@@ -7677,6 +7679,8 @@ model ActivityChecklistStep {
   objectifValeur2    Float?
   objectifUnite      String?
   objectifReponse    String?
+  // Chiffre AfriGes (clé du contrat) proposé en pré-remplissage d'une étape « Nombre ».
+  cleAfriges         String?
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
 
@@ -7701,6 +7705,8 @@ model ActivityInstanceStep {
   objectifValeur2        Float?
   objectifUnite          String?
   objectifReponse        String?
+  // Chiffre AfriGes (clé du contrat) proposé en pré-remplissage d'une étape « Nombre ».
+  cleAfriges         String?
   // Résultat au dernier enregistrement de l'étape (null = pas d'objectif ou pas de réponse).
   objectifAtteint        Boolean?
   fait                   Boolean                    @default(false)
