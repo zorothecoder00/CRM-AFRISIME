@@ -1,5 +1,6 @@
 "use server";
 
+import { afrigesConfigured, listAfrigesPointsDeVente } from "@/lib/activities/afriges";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -86,6 +87,7 @@ export async function createActivityTemplate(input: ActivityTemplateInput) {
         circuitValidation: data.circuitValidation,
         niveauxValidation: data.niveauxValidation,
         donneesLiees: data.donneesLiees,
+        afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") ? (data.afrigesPointDeVente ?? null) : null,
         createdById: user.id,
       },
     });
@@ -128,6 +130,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
       circuitValidation: data.circuitValidation ?? null,
       niveauxValidation: data.niveauxValidation,
       donneesLiees: data.donneesLiees,
+      afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") ? (data.afrigesPointDeVente ?? null) : null,
     },
   });
 
@@ -142,12 +145,16 @@ export async function updateActivityTemplate(templateId: string, input: Activity
         categorie: existing.categorie,
         departmentId: existing.departmentId,
         niveauxValidation: existing.niveauxValidation,
+        donneesLiees: existing.donneesLiees,
+        afrigesPointDeVente: existing.afrigesPointDeVente,
       },
       apres: {
         intitule: data.intitule,
         categorie: data.categorie,
         departmentId: data.departmentId ?? null,
         niveauxValidation: data.niveauxValidation,
+        donneesLiees: data.donneesLiees,
+        afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") ? (data.afrigesPointDeVente ?? null) : null,
       },
     },
   });
@@ -544,4 +551,14 @@ export async function deleteActivityCategory(code: string) {
     changes: { libelle: existing.libelle },
   });
   revalidateModule();
+}
+
+/**
+ * Points de vente AfriGes proposés dans le formulaire d'un modèle lié à
+ * AfriGes. `points` est null si la liaison n'est pas configurée ou si
+ * AfriGes ne répond pas (le code peut alors être saisi à la main).
+ */
+export async function getAfrigesPointsDeVente(): Promise<{ configured: boolean; points: { code: string; nom: string }[] | null }> {
+  await requireUser();
+  return { configured: afrigesConfigured(), points: await listAfrigesPointsDeVente() };
 }

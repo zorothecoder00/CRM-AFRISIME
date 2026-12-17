@@ -3,16 +3,34 @@ import { formatLomeDate } from "@/lib/activities/time";
 import type { LinkedData, LinkedDataSnapshot } from "@/lib/activities/linked-data";
 import { cn } from "@/lib/utils";
 
-/** Données d'un autre module (CRM, demandes) pour l'occurrence, depuis la précédente. */
+/** Données d'un autre module (CRM, demandes) ou d'AfriGes pour l'occurrence, depuis la précédente. */
 export function LinkedDataPanel({ data }: { data: LinkedData }) {
   return (
     <div className="space-y-4 text-sm">
       <p className="text-xs text-muted-foreground">
-        Depuis le {formatLomeDate(data.du)} (occurrence précédente) jusqu&apos;à maintenant ·{" "}
-        <Link href={data.moduleHref} className="text-primary hover:underline">
-          Ouvrir le module
-        </Link>
+        Depuis le {formatLomeDate(data.du)} (occurrence précédente) jusqu&apos;à maintenant
+        {data.moduleHref &&
+          (data.external ? (
+            <>
+              {" · "}
+              <a href={data.moduleHref} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                Ouvrir AfriGes
+              </a>
+            </>
+          ) : (
+            <>
+              {" · "}
+              <Link href={data.moduleHref} className="text-primary hover:underline">
+                Ouvrir le module
+              </Link>
+            </>
+          ))}
       </p>
+      {data.erreur && (
+        <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+          {data.erreur} Les justificatifs restent à joindre en pièces jointes ; la soumission n&apos;est pas bloquée.
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {data.indicators.map((i) => (
           <div key={i.label} className="min-w-0">
@@ -56,7 +74,11 @@ export function LinkedDataSnapshotView({ snapshot }: { snapshot: LinkedDataSnaps
       <p className="text-xs text-muted-foreground">
         {snapshot.titre} à la soumission (depuis le {formatLomeDate(new Date(snapshot.du))})
       </p>
-      <p className="text-xs">{snapshot.indicateurs.map((i) => `${i.label} : ${i.value}`).join(" · ")}</p>
+      {snapshot.erreur ? (
+        <p className="text-xs text-muted-foreground">Non enregistrées : {snapshot.erreur}</p>
+      ) : (
+        <p className="text-xs">{snapshot.indicateurs.map((i) => `${i.label} : ${i.value}`).join(" · ")}</p>
+      )}
     </div>
   );
 }

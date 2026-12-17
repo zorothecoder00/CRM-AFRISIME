@@ -12,28 +12,48 @@ import {
   RELANCE_JOURS,
   SITE_COMPLAINT_PREFIX,
 } from "@/lib/activities/linked-data-rules";
+import { isAfrigesLien, loadAfrigesData } from "@/lib/activities/afriges";
 
 // « Données liées » d'une activité (cahier des charges §10 : le module
 // récupère les données existantes des autres modules et déclenche des
 // contrôles, sans ressaisie). Lecture seule : rien n'est modifié ici.
 // - CRM_PIPELINE : opportunités (Suivi des partenariats, Prospection) ;
 // - CRM_RECLAMATIONS : réclamations reçues du site et suites données ;
-// - DEMANDES_ACHAT : demandes d'achat du département (Réapprovisionnement).
+// - DEMANDES_ACHAT : demandes d'achat du département (Réapprovisionnement) ;
+// - AFRIGES_* : caisse, ventes, stock, crédit lus dans AfriGes (src/lib/activities/afriges.ts).
 
-export type LienDonnees = "AUCUNE" | "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT";
+export type LienDonnees =
+  | "AUCUNE"
+  | "CRM_PIPELINE"
+  | "CRM_RECLAMATIONS"
+  | "DEMANDES_ACHAT"
+  | "AFRIGES_CAISSE"
+  | "AFRIGES_VENTES"
+  | "AFRIGES_STOCK"
+  | "AFRIGES_CREDIT";
 
 export const LIEN_DONNEES_LABELS: Record<LienDonnees, string> = {
   AUCUNE: "Aucune",
   CRM_PIPELINE: "Pipeline CRM (opportunités)",
   CRM_RECLAMATIONS: "Réclamations clients (CRM)",
   DEMANDES_ACHAT: "Demandes d'achat du département",
+  AFRIGES_CAISSE: "AfriGes — caisse (clôtures, encaissements, écarts)",
+  AFRIGES_VENTES: "AfriGes — ventes",
+  AFRIGES_STOCK: "AfriGes — stock (inventaires, ruptures, écarts)",
+  AFRIGES_CREDIT: "AfriGes — crédit et recouvrement",
 };
 
-/** Droit nécessaire pour voir le détail des données liées. */
-export const LIEN_DONNEES_PERMISSION: Record<Exclude<LienDonnees, "AUCUNE">, string> = {
+/** Droit nécessaire pour voir le détail des données liées (null : l'accès à l'occurrence suffit). */
+export const LIEN_DONNEES_PERMISSION: Record<Exclude<LienDonnees, "AUCUNE">, string | null> = {
   CRM_PIPELINE: PERMISSIONS.CRM_READ,
   CRM_RECLAMATIONS: PERMISSIONS.CRM_READ,
   DEMANDES_ACHAT: PERMISSIONS.ADMIN_REQUEST_READ,
+  // Chiffres de l'activité elle-même (le caissier voit sa caisse) : l'accès à
+  // l'occurrence suffit, la page le vérifie déjà.
+  AFRIGES_CAISSE: null,
+  AFRIGES_VENTES: null,
+  AFRIGES_STOCK: null,
+  AFRIGES_CREDIT: null,
 };
 
 export type LinkedIndicator = { label: string; value: string; warn?: boolean };
@@ -42,16 +62,27 @@ export type LinkedList = { title: string; empty: string; items: LinkedItem[] };
 export type LinkedData = {
   type: Exclude<LienDonnees, "AUCUNE">;
   titre: string;
-  moduleHref: string;
+  /** Lien vers le module source ; absent si l'application externe n'a pas d'adresse connue. */
+  moduleHref?: string;
+  /** Données d'une autre application (AfriGes) : lien ouvert dans un nouvel onglet. */
+  external?: boolean;
   du: Date;
   au: Date;
   indicators: LinkedIndicator[];
   lists: LinkedList[];
   note?: string;
+  /** Source injoignable : la fiche reste utilisable, le motif est affiché. */
+  erreur?: string;
 };
 
 /** Ce qui est gardé dans la soumission : les indicateurs au moment de soumettre. */
-export type LinkedDataSnapshot = { titre: string; du: string; au: string; indicateurs: { label: string; value: string }[] };
+export type LinkedDataSnapshot = {
+  titre: string;
+  du: string;
+  au: string;
+  indicateurs: { label: string; value: string }[];
+  erreur?: string;
+};
 
 export type LinkedContext = {
   instanceId: string;
@@ -59,6 +90,8 @@ export type LinkedContext = {
   departmentId: string | null;
   responsableId: string | null;
   echeanceLe: Date;
+  /** Code du point de vente AfriGes du modèle (liaisons AFRIGES_*), null = toute l'entreprise. */
+  afrigesPointDeVente?: string | null;
 };
 
 const LIST_MAX = 8;
@@ -275,6 +308,7 @@ async function purchaseRequests(ctx: LinkedContext, du: Date, au: Date, now: Dat
 export async function loadLinkedData(type: LienDonnees, ctx: LinkedContext, now: Date = new Date()): Promise<LinkedData | null> {
   if (type === "AUCUNE") return null;
   const { du, au } = await periodFor(ctx, now);
+  if (isAfrigesLien(type)) return loadAfrigesData(type, du, au, ctx.afrigesPointDeVente ?? null);
   switch (type) {
     case "CRM_PIPELINE":
       return crmPipeline(ctx, du, au, now);
@@ -291,5 +325,6 @@ export function toSnapshot(data: LinkedData): LinkedDataSnapshot {
     du: data.du.toISOString(),
     au: data.au.toISOString(),
     indicateurs: data.indicators.map(({ label, value }) => ({ label, value })),
+    ...(data.erreur ? { erreur: data.erreur } : {}),
   };
 }

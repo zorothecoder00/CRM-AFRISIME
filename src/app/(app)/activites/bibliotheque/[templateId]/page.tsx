@@ -173,6 +173,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                 circuitValidation: template.circuitValidation ?? "",
                 niveauxValidation: parseCircuit(template.niveauxValidation),
                 donneesLiees: template.donneesLiees,
+                afrigesPointDeVente: template.afrigesPointDeVente ?? "",
               }}
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}
               users={userOptions}
@@ -390,7 +391,14 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
               value={circuit.map((l, i) => `${circuit.length > 1 ? `${i + 1}. ` : ""}${levelLabel(l, circuitNames)}`).join("\n")}
             />
             <Field label="Règles de contrôle" value={template.circuitValidation} />
-            <Field label="Données liées" value={LIEN_DONNEES_LABELS[template.donneesLiees]} />
+            <Field
+              label="Données liées"
+              value={
+                template.donneesLiees.startsWith("AFRIGES_")
+                  ? `${LIEN_DONNEES_LABELS[template.donneesLiees]} · ${template.afrigesPointDeVente ? `point de vente ${template.afrigesPointDeVente}` : "toute l'entreprise"}`
+                  : LIEN_DONNEES_LABELS[template.donneesLiees]
+              }
+            />
             <Field label="Responsable par défaut" value={template.responsable?.name} />
             <Field label="Superviseur par défaut" value={template.superviseur?.name} />
             <Field label="Créé par" value={`${template.createdBy.name}, le ${template.createdAt.toLocaleDateString("fr-FR")}`} />

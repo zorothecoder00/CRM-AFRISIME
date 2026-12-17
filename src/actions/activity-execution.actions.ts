@@ -75,7 +75,7 @@ function revalidateInstance(instanceId: string) {
 async function loadInstance(instanceId: string, userId: string) {
   const instance = await prisma.activityInstance.findUniqueOrThrow({
     where: { id: instanceId },
-    include: { template: { select: { id: true, departmentId: true, donneesLiees: true } } },
+    include: { template: { select: { id: true, departmentId: true, donneesLiees: true, afrigesPointDeVente: true } } },
   });
   const isTeamMember =
     instance.responsableId === null && instance.equipeId
@@ -406,7 +406,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
 
   const now = new Date();
   const version = (lastSubmission?.version ?? 0) + 1;
-  // Données liées (CRM, demandes) au moment de la soumission, pour le
+  // Données liées (CRM, demandes, AfriGes) au moment de la soumission, pour le
   // contrôle ; leur indisponibilité ne bloque jamais la soumission.
   let donneesLiees: LinkedDataSnapshot | null = null;
   try {
@@ -418,6 +418,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
         departmentId: instance.template.departmentId,
         responsableId: instance.responsableId,
         echeanceLe: instance.echeanceLe,
+        afrigesPointDeVente: instance.template.afrigesPointDeVente,
       },
       now
     );

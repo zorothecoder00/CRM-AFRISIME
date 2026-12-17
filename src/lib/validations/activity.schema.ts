@@ -14,6 +14,16 @@ const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure au format HH:M
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide");
 
 export const PRIORITES = ["BASSE", "NORMALE", "ELEVEE", "URGENTE"] as const;
+export const LIENS_DONNEES = [
+  "AUCUNE",
+  "CRM_PIPELINE",
+  "CRM_RECLAMATIONS",
+  "DEMANDES_ACHAT",
+  "AFRIGES_CAISSE",
+  "AFRIGES_VENTES",
+  "AFRIGES_STOCK",
+  "AFRIGES_CREDIT",
+] as const;
 export const FREQUENCES = [
   "QUOTIDIENNE",
   "HEBDOMADAIRE",
@@ -62,7 +72,8 @@ export const activityTemplateSchema = z
     indicateurs: optionalText,
     circuitValidation: optionalText,
     niveauxValidation: niveauxValidationSchema.default([{ type: "SUPERVISEUR" }]),
-    donneesLiees: z.enum(["AUCUNE", "CRM_PIPELINE", "CRM_RECLAMATIONS", "DEMANDES_ACHAT"]).default("AUCUNE"),
+    donneesLiees: z.enum(LIENS_DONNEES).default("AUCUNE"),
+    afrigesPointDeVente: optionalText,
   })
   .refine((d) => !d.responsableId || d.responsableId !== d.superviseurId, {
     message: "Le superviseur doit être différent du responsable d'exécution.",

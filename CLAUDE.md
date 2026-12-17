@@ -56,6 +56,11 @@ This app was built against MULTIPLE independent specs pasted by the user over ti
 - Local copy of production keys: `.env.integrations.local` (git-ignored, never auto-loaded — do not rename to `.env.local`).
 - User guide: `/guide` (CRM chapter, FAQ, limits) documents this flow — keep it in sync.
 
+## AfriGes (ERP) → activités récurrentes
+- Read-only by API, never writes to AfriGes. Template field `donneesLiees` = `AFRIGES_CAISSE/VENTES/STOCK/CREDIT` + optional `afrigesPointDeVente` (AfriGes PDV code, null = whole company). Figures shown live on the occurrence and snapshotted into the submission like the CRM links.
+- AfriFlow: `src/lib/activities/afriges.ts` (never throws: unreachable/unconfigured → `erreur` shown, submission not blocked). Env `AFRIGES_API_URL` + `AFRIGES_API_KEY`.
+- AfriGes repo (`C:\Users\EMMANUEL\Desktop\Nouveau dossier (3)\AfriGes`): `lib/afriflow.ts` (contract + calculations) and `GET /api/integrations/afriflow/{donnees,points-de-vente}`, Bearer `AFRIFLOW_ERP_SECRET` (= `AFRIGES_API_KEY`).
+
 ## Recurring gotchas (check before touching related code)
 - **A new permission key does nothing until it's seeded**, even for `SUPER_ADMIN`. Adding it to `PERMISSIONS`/`PERMISSION_CATALOG`/`DEFAULT_ROLE_PERMISSIONS` in `src/lib/permissions.ts` only changes the code-time catalog — `session.user.permissions` is loaded from the DB `RolePermission` table at login. Run `npm run db:seed` locally (idempotent). For prod, never full-reseed (see below) — write a small scoped script replicating `seed.ts`'s upsert logic filtered to just the new keys (see `scripts/sync-role-permissions.ts` for the pattern).
 - **`Decimal` fields can't cross a Server Action → Client Component return raw.** Convert to `Number` first or the client silently breaks.

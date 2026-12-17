@@ -213,9 +213,10 @@ export default async function ActivityInstancePage({ params }: { params: Promise
   const validationLate = isValidationLate(instance, settings.delaiValidationHeures, now);
   const lastDecision = latestDecisions[latestDecisions.length - 1];
 
-  // Données liées (CRM, demandes) : affichées en direct à qui a accès au module.
+  // Données liées (CRM, demandes, AfriGes) : affichées en direct à qui a accès au module.
   const linkType = t.donneesLiees;
-  const canSeeLinked = linkType !== "AUCUNE" && user.permissions.includes(LIEN_DONNEES_PERMISSION[linkType]);
+  const linkPermission = linkType === "AUCUNE" ? null : LIEN_DONNEES_PERMISSION[linkType];
+  const canSeeLinked = linkType !== "AUCUNE" && (linkPermission === null || user.permissions.includes(linkPermission));
   const linkedData = canSeeLinked
     ? await loadLinkedData(
         linkType,
@@ -225,6 +226,7 @@ export default async function ActivityInstancePage({ params }: { params: Promise
           departmentId: t.departmentId,
           responsableId: instance.responsableId,
           echeanceLe: instance.echeanceLe,
+          afrigesPointDeVente: t.afrigesPointDeVente,
         },
         now
       )

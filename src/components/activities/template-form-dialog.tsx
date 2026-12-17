@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, X } from "lucide-react";
 import { useAction } from "@/hooks/use-action";
-import { createActivityTemplate, updateActivityTemplate } from "@/actions/activity.actions";
+import { createActivityTemplate, getAfrigesPointsDeVente, updateActivityTemplate } from "@/actions/activity.actions";
 import {
   PRIORITES,
   activityTemplateSchema,
@@ -36,6 +36,7 @@ const EMPTY: ActivityTemplateInput = {
   circuitValidation: "",
   niveauxValidation: [{ type: "SUPERVISEUR" }],
   donneesLiees: "AUCUNE",
+  afrigesPointDeVente: "",
 };
 
 // Mêmes libellés que LIEN_DONNEES_LABELS (src/lib/activities/linked-data.ts, côté serveur).
@@ -44,7 +45,57 @@ const LIEN_DONNEES_OPTIONS = [
   { id: "CRM_PIPELINE", label: "Pipeline CRM (opportunités)" },
   { id: "CRM_RECLAMATIONS", label: "Réclamations clients (CRM)" },
   { id: "DEMANDES_ACHAT", label: "Demandes d'achat du département" },
+  { id: "AFRIGES_CAISSE", label: "AfriGes — caisse (clôtures, encaissements, écarts)" },
+  { id: "AFRIGES_VENTES", label: "AfriGes — ventes" },
+  { id: "AFRIGES_STOCK", label: "AfriGes — stock (inventaires, ruptures, écarts)" },
+  { id: "AFRIGES_CREDIT", label: "AfriGes — crédit et recouvrement" },
 ];
+
+/** Point de vente AfriGes d'un modèle lié à AfriGes : liste lue dans AfriGes, saisie libre à défaut. */
+function AfrigesPointDeVenteField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [state, setState] = useState<{ configured: boolean; points: { code: string; nom: string }[] | null } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getAfrigesPointsDeVente()
+      .then((r) => !cancelled && setState(r))
+      .catch(() => !cancelled && setState({ configured: false, points: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const points = state?.points;
+  const options = points
+    ? [
+        ...points.map((p) => ({ id: p.code, label: `${p.nom} (${p.code})` })),
+        // Code enregistré qui n'existe plus (ou plus actif) dans AfriGes : rester visible.
+        ...(value && !points.some((p) => p.code === value) ? [{ id: value, label: `${value} (inconnu d'AfriGes)` }] : []),
+      ]
+    : [];
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="afrigesPointDeVente">Point de vente AfriGes</Label>
+      {points ? (
+        <OptionSelect id="afrigesPointDeVente" value={value} onChange={onChange} options={options} noneLabel="Toute l'entreprise" />
+      ) : (
+        <Input
+          id="afrigesPointDeVente"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={state === null ? "Chargement…" : "Code du point de vente (vide = toute l'entreprise)"}
+          disabled={state === null}
+        />
+      )}
+      <p className="text-xs text-muted-foreground">
+        {state && !state.configured
+          ? "La liaison AfriGes n'est pas encore configurée sur ce serveur : les chiffres ne s'afficheront qu'une fois configurée."
+          : state && !points
+            ? "AfriGes ne répond pas : saisissez le code du point de vente, ou laissez vide pour toute l'entreprise."
+            : "Chiffres lus dans AfriGes, en lecture seule, pour ce point de vente (ou toute l'entreprise)."}
+      </p>
+    </div>
+  );
+}
 
 export function TemplateFormDialog({
   template,
@@ -200,6 +251,12 @@ export function TemplateFormDialog({
               onChange={(v) => setValue("donneesLiees", (v || "AUCUNE") as ActivityTemplateInput["donneesLiees"])}
               options={LIEN_DONNEES_OPTIONS}
             />
+            {(watch("donneesLiees") ?? "").startsWith("AFRIGES_") && (
+              <AfrigesPointDeVenteField
+                value={watch("afrigesPointDeVente") ?? ""}
+                onChange={(v) => setValue("afrigesPointDeVente", v)}
+              />
+            )}
             <p className="text-xs text-muted-foreground">
               Affiche sur chaque occurrence les données d&apos;un autre module depuis l&apos;occurrence précédente, sans ressaisie ;
               elles sont gardées dans la soumission pour le contrôle.
