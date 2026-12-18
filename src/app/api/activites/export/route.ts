@@ -8,7 +8,7 @@ import { canExportActivities, canReadAllActivities } from "@/lib/activities/acce
 import { getActivitySettings } from "@/lib/activities/engine";
 import { computeKpis, formatHours, formatRate, groupKpis, type GroupKpi } from "@/lib/activities/kpi";
 import { objectiveRate, validatedObjectives } from "@/lib/activities/objectives";
-import { PDV_ENTREPRISE, buildInstanceWhere, loadReportRows, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
+import { buildInstanceWhere, loadReportRows, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
 import { DISPLAY_STATUS_LABELS, NATURE_LABELS, PRIORITE_LABELS, displayStatus } from "@/lib/activities/status";
 import { formatLomeDateTime } from "@/lib/activities/time";
 
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
   const obj = validatedObjectives(rows);
 
   const report: ReportDocument = {
-    title: `Activités récurrentes — ${period.label}${filters.pdv ? ` — point de vente ${filters.pdv === PDV_ENTREPRISE ? "toute l'entreprise" : filters.pdv}` : ""}`,
+    title: `Activités récurrentes — ${period.label}`,
     generatedAt: now,
     sections: [
       {

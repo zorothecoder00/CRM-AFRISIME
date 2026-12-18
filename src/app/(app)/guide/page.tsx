@@ -602,7 +602,7 @@ export default function GuidePage() {
               <Panel title="Filtres, rapports et exports">
                 <p className="text-sm">
                   Période (jour, semaine, mois, trimestre, année ou dates libres, appliquée à l&apos;échéance), département, collaborateur, superviseur, catégorie, priorité,
-                  type, statut et programmation ; un filtre <strong>point de vente</strong> AfriGes s&apos;ajoute au tableau de bord, aux indicateurs consolidés et aux rapports dès qu&apos;au moins une activité est rattachée à un point de vente (il n&apos;apparaît pas tant qu&apos;aucune ne l&apos;est). L&apos;onglet <strong>Rapports</strong> liste les occurrences avec leurs résultats et motifs, avec une recherche, et donne le
+                  type, statut et programmation. L&apos;onglet <strong>Rapports</strong> liste les occurrences avec leurs résultats et motifs, avec une recherche, et donne le
                   journal de toutes les actions du module. Les exports <strong>PDF et Excel</strong> reprennent exactement ce qui est filtré à l&apos;écran ; ils sont
                   réservés aux responsables de département et à la Direction, et chaque export est journalisé.
                 </p>

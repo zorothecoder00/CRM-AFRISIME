@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  PDV_ENTREPRISE,
   PERIODES,
   PERIODE_LABELS,
   filtersToSearchParams,
@@ -31,7 +30,6 @@ export function ActivityFiltersBar({
   users,
   schedules,
   categories,
-  pointsDeVente,
   showSearch = false,
 }: {
   action: string;
@@ -41,12 +39,6 @@ export function ActivityFiltersBar({
   users: Option[];
   schedules: Option[];
   categories: Option[];
-  /**
-   * Points de vente AfriGes des modèles. Le filtre n'apparaît que si au moins une
-   * activité est rattachée à un point de vente (ou si le filtre est déjà actif) :
-   * sans point de vente, il n'aurait que « tous » et « toute l'entreprise ».
-   */
-  pointsDeVente?: Option[];
   showSearch?: boolean;
 }) {
   // Filtres actifs (hors période), signalés sur le bouton replié du téléphone.
@@ -59,7 +51,6 @@ export function ActivityFiltersBar({
     filters.type,
     filters.statut,
     filters.programmation,
-    filters.pdv,
     filters.q,
   ].filter(Boolean).length;
   const nav = (date: string) => `${action}?${filtersToSearchParams({ ...filters, date, du: undefined, au: undefined }).toString()}`;
@@ -161,17 +152,6 @@ export function ActivityFiltersBar({
             {schedules.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
-              </option>
-            ))}
-          </select>
-        )}
-        {((pointsDeVente?.length ?? 0) > 0 || filters.pdv) && (
-          <select name="pdv" defaultValue={filters.pdv ?? ""} className={`${SELECT_CLASS} max-w-64`} aria-label="Point de vente">
-            <option value="">Tous points de vente</option>
-            <option value={PDV_ENTREPRISE}>{"Toute l'entreprise (sans point de vente)"}</option>
-            {(pointsDeVente ?? []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
               </option>
             ))}
           </select>

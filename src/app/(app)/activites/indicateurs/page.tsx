@@ -16,7 +16,6 @@ import {
   formatObjectif,
   formatValeur,
   loadConsolidated,
-  loadPointDeVenteOptions,
   summarize,
   type ConsolidatedSeries,
 } from "@/lib/activities/consolidated";
@@ -91,11 +90,7 @@ export default async function ConsolidatedIndicatorsPage({
   const now = new Date();
   const filters = parseActivityFilters(await searchParams);
   const period = resolvePeriod(filters, now);
-  const [series, options, pointsDeVente] = await Promise.all([
-    loadConsolidated(filters, user, period, now),
-    loadFilterOptions(),
-    loadPointDeVenteOptions(),
-  ]);
+  const [series, options] = await Promise.all([loadConsolidated(filters, user, period, now), loadFilterOptions()]);
   const exportQuery = filtersToSearchParams(filters).toString();
   const k = summarize(series);
 
@@ -115,7 +110,6 @@ export default async function ConsolidatedIndicatorsPage({
           users={options.users}
           schedules={options.schedules}
           categories={options.categories}
-          pointsDeVente={pointsDeVente}
         />
         {canExportActivities(user) && (
           <div className="flex gap-2">

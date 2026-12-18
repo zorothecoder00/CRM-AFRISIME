@@ -45,15 +45,11 @@ export type ActivityFilters = {
   programmation?: string;
   /** Type d'activité : RECURRENTE ou PONCTUELLE. */
   type?: string;
-  /** Point de vente AfriGes du modèle (code), ou « entreprise » pour les modèles sans point de vente. */
-  pdv?: string;
   q?: string;
 };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Valeur du filtre point de vente pour les modèles sans point de vente (toute l'entreprise). */
-export const PDV_ENTREPRISE = "entreprise";
 
 export function parseActivityFilters(params: Record<string, string | string[] | undefined>): ActivityFilters {
   const get = (k: string) => {
@@ -78,7 +74,6 @@ export function parseActivityFilters(params: Record<string, string | string[] | 
     statut: get("statut"),
     programmation: get("programmation"),
     type: get("type") === "RECURRENTE" || get("type") === "PONCTUELLE" ? get("type") : undefined,
-    pdv: get("pdv"),
     q: get("q"),
   };
 }
@@ -156,7 +151,6 @@ function dimensionWhere(filters: ActivityFilters, user: ActivityUser, now: Date)
   if (filters.superviseur) and.push({ superviseurId: filters.superviseur });
   if (filters.collaborateur) and.push({ responsableId: filters.collaborateur });
   if (filters.categorie) and.push({ template: { categorie: filters.categorie } });
-  if (filters.pdv) and.push({ template: { afrigesPointDeVente: filters.pdv === PDV_ENTREPRISE ? null : filters.pdv } });
   if (filters.priorite) and.push({ priorite: filters.priorite as Prisma.EnumActivityPrioriteFilter["equals"] });
   if (filters.programmation) and.push({ scheduleId: filters.programmation });
   if (filters.type) and.push({ nature: filters.type as "RECURRENTE" | "PONCTUELLE" });
