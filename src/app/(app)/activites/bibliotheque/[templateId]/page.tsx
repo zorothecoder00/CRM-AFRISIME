@@ -173,7 +173,6 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
                 circuitValidation: template.circuitValidation ?? "",
                 niveauxValidation: parseCircuit(template.niveauxValidation),
                 donneesLiees: template.donneesLiees,
-                afrigesPointDeVente: template.afrigesPointDeVente ?? "",
               }}
               departments={departments.map((d) => ({ id: d.id, label: d.name }))}
               users={userOptions}
@@ -395,11 +394,7 @@ export default async function ActivityTemplatePage({ params }: { params: Promise
             <Field label="Règles de contrôle" value={template.circuitValidation} />
             <Field
               label="Données liées"
-              value={
-                template.donneesLiees.startsWith("AFRIGES_")
-                  ? `${LIEN_DONNEES_LABELS[template.donneesLiees]} · ${template.afrigesPointDeVente ? `point de vente ${template.afrigesPointDeVente}` : "toute l'entreprise"}`
-                  : LIEN_DONNEES_LABELS[template.donneesLiees]
-              }
+              value={LIEN_DONNEES_LABELS[template.donneesLiees]}
             />
             <Field label="Responsable par défaut" value={template.responsable?.name} />
             <Field label="Superviseur par défaut" value={template.superviseur?.name} />

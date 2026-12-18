@@ -7426,8 +7426,6 @@ model ActivityTemplate {
   // Données d'un autre module affichées sur l'occurrence (cahier des
   // charges §10) — voir src/lib/activities/linked-data.ts.
   donneesLiees      ActivityLienDonnees     @default(AUCUNE)
-  // Code du point de vente AfriGes (liaisons AFRIGES_*) ; null = toute l'entreprise.
-  afrigesPointDeVente String?
   createdById       String
   createdBy         User                    @relation("ActivityTemplateCreatedBy", fields: [createdById], references: [id])
   createdAt         DateTime                @default(now())

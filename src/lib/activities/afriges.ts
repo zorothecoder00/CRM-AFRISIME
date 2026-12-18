@@ -77,7 +77,6 @@ async function getJson<T>(path: string, params: Record<string, string> = {}): Pr
     throw new AfrigesError("AfriGes ne répond pas pour le moment.");
   }
   if (res.status === 401) throw new AfrigesError("AfriGes a refusé la clé de liaison : vérifiez AFRIGES_API_KEY.");
-  if (res.status === 404 && params.pdv) throw new AfrigesError(`Point de vente « ${params.pdv} » inconnu dans AfriGes.`);
   if (!res.ok) throw new AfrigesError(`AfriGes a répondu par une erreur (${res.status}).`);
   return (await res.json()) as T;
 }
@@ -90,18 +89,6 @@ export function formatAfrigesValue(i: Pick<AfrigesIndicateur, "valeur" | "unite"
   return i.unite === "FCFA" ? `${s} FCFA` : i.unite === "%" ? `${s} %` : s;
 }
 
-/** Points de vente actifs d'AfriGes (paramétrage d'un modèle), ou null si indisponible. */
-export async function listAfrigesPointsDeVente(): Promise<{ code: string; nom: string }[] | null> {
-  if (!afrigesConfigured()) return null;
-  try {
-    const data = await getJson<{ pointsDeVente: { code: string; nom: string }[] }>("/api/integrations/afriflow/points-de-vente");
-    return data.pointsDeVente.map((p) => ({ code: p.code, nom: p.nom }));
-  } catch (error) {
-    console.error("[afriges] points de vente indisponibles", error);
-    return null;
-  }
-}
-
 /**
  * Chiffres AfriGes de [du, au] pour l'occurrence. Ne lève jamais : si AfriGes
  * est injoignable ou non configuré, renvoie un bloc vide avec le motif dans
@@ -111,7 +98,6 @@ export async function loadAfrigesData(
   type: AfrigesLien,
   du: Date,
   au: Date,
-  pointDeVente: string | null,
   occurrence?: string
 ): Promise<LinkedData> {
   const base = { type, du, au, moduleHref: process.env.AFRIGES_API_URL?.trim() || undefined } as const;
@@ -120,7 +106,6 @@ export async function loadAfrigesData(
       source: AFRIGES_SOURCES[type],
       du: du.toISOString(),
       au: au.toISOString(),
-      ...(pointDeVente ? { pdv: pointDeVente } : {}),
       ...(occurrence ? { occurrence } : {}),
     });
     const indicators: LinkedIndicator[] = data.indicateurs.map((i) => ({ label: i.label, value: formatAfrigesValue(i), warn: i.alerte }));
@@ -163,7 +148,6 @@ export async function createAfrigesPurchaseRequest(params: {
   occurrence: string;
   libelleActivite: string;
   demandeurEmail: string;
-  pointDeVente: string | null;
 }): Promise<{ reference: string; statut: string; creee: boolean; lignes: number; montantEstimatif: number }> {
   const cfg = config();
   if (!cfg) throw new AfrigesError("La liaison AfriGes n'est pas configurée (AFRIGES_API_URL, AFRIGES_API_KEY).");
@@ -176,7 +160,6 @@ export async function createAfrigesPurchaseRequest(params: {
         occurrence: params.occurrence,
         libelleActivite: params.libelleActivite,
         demandeurEmail: params.demandeurEmail,
-        ...(params.pointDeVente ? { pdv: params.pointDeVente } : {}),
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),

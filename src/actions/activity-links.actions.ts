@@ -97,7 +97,7 @@ export async function createAfrigesPurchaseRequestFromActivity(
   if (!session) return { ok: false, erreur: "Non authentifié." };
   const instance = await prisma.activityInstance.findUnique({
     where: { id: z.string().min(1).parse(instanceId) },
-    include: { template: { select: { code: true, intitule: true, departmentId: true, donneesLiees: true, afrigesPointDeVente: true } } },
+    include: { template: { select: { code: true, intitule: true, departmentId: true, donneesLiees: true } } },
   });
   if (!instance) return { ok: false, erreur: "Activité introuvable." };
   if (instance.template.donneesLiees !== "AFRIGES_REAPPRO") return { ok: false, erreur: "Cette activité n'est pas liée au réapprovisionnement AfriGes." };
@@ -115,7 +115,6 @@ export async function createAfrigesPurchaseRequestFromActivity(
       occurrence: instance.id,
       libelleActivite: `${instance.template.code} — ${instance.template.intitule}`,
       demandeurEmail: session.user.email,
-      pointDeVente: instance.template.afrigesPointDeVente,
     });
     await logAudit({
       userId: session.user.id,

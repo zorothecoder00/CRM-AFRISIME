@@ -112,8 +112,6 @@ export type LinkedContext = {
   departmentId: string | null;
   responsableId: string | null;
   echeanceLe: Date;
-  /** Code du point de vente AfriGes du modèle (liaisons AFRIGES_*), null = toute l'entreprise. */
-  afrigesPointDeVente?: string | null;
 };
 
 const LIST_MAX = 8;
@@ -330,7 +328,7 @@ async function purchaseRequests(ctx: LinkedContext, du: Date, au: Date, now: Dat
 export async function loadLinkedData(type: LienDonnees, ctx: LinkedContext, now: Date = new Date()): Promise<LinkedData | null> {
   if (type === "AUCUNE") return null;
   const { du, au } = await periodFor(ctx, now);
-  if (isAfrigesLien(type)) return loadAfrigesData(type, du, au, ctx.afrigesPointDeVente ?? null, ctx.instanceId);
+  if (isAfrigesLien(type)) return loadAfrigesData(type, du, au, ctx.instanceId);
   switch (type) {
     case "CRM_PIPELINE":
       return crmPipeline(ctx, du, au, now);

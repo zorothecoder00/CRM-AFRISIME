@@ -239,7 +239,6 @@ export default async function ActivityInstancePage({ params }: { params: Promise
           departmentId: t.departmentId,
           responsableId: instance.responsableId,
           echeanceLe: instance.echeanceLe,
-          afrigesPointDeVente: t.afrigesPointDeVente,
         },
         now
       )

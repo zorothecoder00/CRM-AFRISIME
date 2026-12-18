@@ -75,7 +75,7 @@ function revalidateInstance(instanceId: string) {
 async function loadInstance(instanceId: string, userId: string) {
   const instance = await prisma.activityInstance.findUniqueOrThrow({
     where: { id: instanceId },
-    include: { template: { select: { id: true, departmentId: true, donneesLiees: true, afrigesPointDeVente: true } } },
+    include: { template: { select: { id: true, departmentId: true, donneesLiees: true } } },
   });
   const isTeamMember =
     instance.responsableId === null && instance.equipeId
@@ -420,7 +420,6 @@ export async function submitActivityInstance(input: { instanceId: string; commen
         departmentId: instance.template.departmentId,
         responsableId: instance.responsableId,
         echeanceLe: instance.echeanceLe,
-        afrigesPointDeVente: instance.template.afrigesPointDeVente,
       },
       now
     );

@@ -77,7 +77,6 @@ export const activityTemplateSchema = z
     circuitValidation: optionalText,
     niveauxValidation: niveauxValidationSchema.default([{ type: "SUPERVISEUR" }]),
     donneesLiees: z.enum(LIENS_DONNEES).default("AUCUNE"),
-    afrigesPointDeVente: optionalText,
   })
   .refine((d) => !d.responsableId || d.responsableId !== d.superviseurId, {
     message: "Le superviseur doit être différent du responsable d'exécution.",
