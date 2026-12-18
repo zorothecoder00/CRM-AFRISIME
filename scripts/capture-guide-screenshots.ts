@@ -321,6 +321,43 @@ const SHOTS: Shot[] = [
       p.locator("main").getByText("Échantillons pour la tournée clients").first(),
     ],
   },
+  {
+    // Nécessite AfriGes local joignable (AFRIGES_API_URL / AFRIGES_API_KEY du serveur 3100).
+    id: "activites-afriges-prefill",
+    account: "collaborateur",
+    path: async () => "/activites/occurrences/guide-act-inst-compta",
+    scale: 0.8,
+    ready: async (p) => {
+      await p.locator("main").getByText(/^Pré-rempli avec AfriGes/).first().waitFor({ timeout: 60_000 });
+      await p.locator("main").getByText(/Écritures comptables en attente de validation/).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await p.evaluate(() => window.scrollBy(0, -120));
+    },
+    badges: { 1: "left", 2: "left", 3: "left", 4: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/^Objectif/i).first(),
+      p.locator("main").getByText(/^Pré-rempli avec AfriGes/).first(),
+      p.getByRole("button", { name: /Enregistrer l.étape/ }).first(),
+      p.locator("main").getByText(/^Pré-rempli avec AfriGes/).nth(1),
+    ],
+  },
+  {
+    id: "activites-afriges-compta",
+    account: "collaborateur",
+    path: async () => "/activites/occurrences/guide-act-inst-compta",
+    scale: 0.6,
+    ready: async (p) => {
+      await p.locator("main").getByText(/^Données liées/).first().waitFor({ timeout: 60_000 });
+      await p.locator("main").getByText(/^Données liées/).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await p.evaluate(() => window.scrollBy(0, -40));
+    },
+    badges: { 1: "left", 2: "left", 3: "left", 4: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/^Données liées/).first(),
+      p.locator("main").getByText("Écritures en attente de validation", { exact: true }).first(),
+      p.locator("main").getByText(/^Anomalies à examiner/).first(),
+      p.locator("main").getByText(/^Déclaration de TVA/).first(),
+    ],
+  },
   // Versions téléphone des autres chapitres (sélecteur ordinateur / téléphone du guide).
   {
     id: "connexion-mobile",

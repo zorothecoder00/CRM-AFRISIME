@@ -536,6 +536,8 @@ export default function GuidePage() {
             </Panel>
             <GuideFigure id="activites-modele" />
             <GuideFigure id="activites-donnees-liees" />
+            <GuideFigure id="activites-afriges-prefill" />
+            <GuideFigure id="activites-afriges-compta" />
             <Panel title="Activités ponctuelles (responsables de département et Direction)">
               <Bullets
                 items={[

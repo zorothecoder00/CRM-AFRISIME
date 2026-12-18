@@ -482,6 +482,32 @@ async function seedGuideActivities(dgId: string) {
       motifRevocation: "Inventaire terminé plus tôt que prévu.",
     },
   });
+  // 10. Liaison AfriGes comptabilité : contrôle des pièces en cours, étapes
+  //     « Nombre » pré-remplies avec les chiffres AfriGes (non encore
+  //     enregistrées). Les chiffres viennent de l'AfriGes local au moment de la
+  //     capture (AFRIGES_API_URL / AFRIGES_API_KEY du serveur de capture).
+  const comptaSteps: { intitule: string; consigne: string; typeReponse: "NOMBRE" | "CASE"; cleAfriges?: string; objectifOperateur?: "EGAL"; objectifValeur?: number; objectifUnite?: string; pieceJointeRequise?: boolean; formatsAutorises?: string[] }[] = [
+    { intitule: "Écritures comptables en attente de validation", consigne: "Chiffre proposé depuis AfriGes : vérifiez-le et enregistrez-le.", typeReponse: "NOMBRE", cleAfriges: "ecritures_a_valider", objectifOperateur: "EGAL", objectifValeur: 0, objectifUnite: "écritures" },
+    { intitule: "Anomalies examinées", consigne: "Examinez chaque anomalie de la liste « Anomalies à examiner » et indiquez en commentaire celles corrigées et celles justifiées.", typeReponse: "NOMBRE", cleAfriges: "anomalies" },
+    { intitule: "Joindre les pièces contrôlées et le relevé des anomalies", consigne: "Factures, bons et reçus de la journée.", typeReponse: "CASE", pieceJointeRequise: true, formatsAutorises: ["PDF", "IMAGE", "TABLEUR"] },
+  ];
+  await prisma.activityTemplate.create({
+    data: {
+      id: "guide-act-compta", code: "ACT-0008", intitule: "Contrôle des pièces et opérations de la journée", categorie: "FINANCE", departmentId: direction,
+      prioriteDefaut: "NORMALE", statut: "ACTIF", createdById: dgId, responsableId: collab, superviseurId: chef, donneesLiees: "AFRIGES_COMPTA",
+      description: "Contrôler les pièces de la journée, les écritures en attente et les anomalies signalées par la comptabilité AfriGes.",
+      livrables: "Pièces contrôlées et anomalies signalées.",
+      checklist: { create: comptaSteps.map((st, i) => ({ ordre: i + 1, obligatoire: true, ...st })) },
+    },
+  });
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-compta", templateId: "guide-act-compta", nature: "PONCTUELLE", datePrevue: today,
+      debutLe: new Date(now - 2 * H), echeanceLe: new Date(now + 6 * H), priorite: "NORMALE", statut: "EN_COURS", demarreLe: new Date(now - 45 * 60_000),
+      responsableId: collab, superviseurId: chef,
+      steps: { create: comptaSteps.map((st, i) => ({ ordre: i + 1, obligatoire: true, ...st, pieceJointeRequise: st.pieceJointeRequise ?? false, choix: [], fait: false, valeur: null })) },
+    },
+  });
   console.log("Activités récurrentes de démonstration prêtes.");
 }
 

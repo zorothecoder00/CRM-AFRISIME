@@ -194,6 +194,26 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
       "Demandes créées depuis l'activité, avec leur statut",
     ],
   },
+  "activites-afriges-prefill": {
+    title: "Étapes pré-remplies par AfriGes",
+    caption: "Le contrôle des pièces de la journée, lié à la comptabilité d'AfriGes : les étapes chiffrées arrivent pré-remplies, le collaborateur vérifie puis enregistre.",
+    markers: [
+      "Objectif mesurable de l'étape (ici : aucune écriture en attente)",
+      "Valeur pré-remplie avec le chiffre AfriGes du moment",
+      "Enregistrer l'étape : si la valeur saisie diffère d'AfriGes, l'écart est signalé",
+      "Chaque étape « Nombre » peut reprendre un chiffre AfriGes différent",
+    ],
+  },
+  "activites-afriges-compta": {
+    title: "Chiffres AfriGes : la comptabilité",
+    caption: "Plus bas sur la même fiche : la comptabilité d'AfriGes, pour toute l'entreprise, sans ressaisie.",
+    markers: [
+      "Données liées : comptabilité d'AfriGes, depuis l'occurrence précédente",
+      "Écritures en attente, contrôles, compte d'attente, rapprochements, résultat, TVA et soldes (en rouge : à traiter)",
+      "Anomalies signalées par les contrôles de cohérence, à examiner une à une",
+      "État de la déclaration de TVA du mois précédent",
+    ],
+  },
   "activites-anomalie": {
     title: "Anomalies signalées sur une activité",
     caption: "Une clôture de caisse validée, contrôlée après coup, vue par la Direction.",
