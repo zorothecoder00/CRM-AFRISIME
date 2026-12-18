@@ -29,7 +29,7 @@ type Preset = {
   indicateurs?: string;
   circuitValidation?: string;
   /** Données d'un autre module affichées sur l'occurrence (§10). */
-  donneesLiees?: "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT" | "AFRIGES_CAISSE" | "AFRIGES_VENTES" | "AFRIGES_STOCK" | "AFRIGES_CREDIT" | "AFRIGES_LIVRAISONS" | "AFRIGES_REAPPRO";
+  donneesLiees?: "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT" | "AFRIGES_CAISSE" | "AFRIGES_VENTES" | "AFRIGES_STOCK" | "AFRIGES_CREDIT" | "AFRIGES_LIVRAISONS" | "AFRIGES_REAPPRO" | "AFRIGES_COMPTA";
 };
 
 export const ANNEX_A_PRESETS: Preset[] = [
@@ -43,9 +43,9 @@ export const ANNEX_A_PRESETS: Preset[] = [
     circuitValidation: "Contrôle par le responsable financier.",
     donneesLiees: "AFRIGES_CAISSE",
   },
-  { intitule: "Contrôle des pièces et opérations de la journée", categorie: "FINANCE", frequenceIndicative: "Quotidienne", livrables: "Pièces contrôlées et anomalies signalées." },
-  { intitule: "Rapprochement bancaire et Mobile Money", categorie: "FINANCE", frequenceIndicative: "Hebdomadaire ou mensuelle", livrables: "État de rapprochement." },
-  { intitule: "Clôture financière mensuelle", categorie: "FINANCE", frequenceIndicative: "Mensuelle", livrables: "Situation financière et rapport mensuel.", prioriteDefaut: "ELEVEE" },
+  { intitule: "Contrôle des pièces et opérations de la journée", categorie: "FINANCE", frequenceIndicative: "Quotidienne", livrables: "Pièces contrôlées et anomalies signalées.", donneesLiees: "AFRIGES_COMPTA" },
+  { intitule: "Rapprochement bancaire et Mobile Money", categorie: "FINANCE", frequenceIndicative: "Hebdomadaire ou mensuelle", livrables: "État de rapprochement.", donneesLiees: "AFRIGES_COMPTA" },
+  { intitule: "Clôture financière mensuelle", categorie: "FINANCE", frequenceIndicative: "Mensuelle", livrables: "Situation financière et rapport mensuel.", prioriteDefaut: "ELEVEE", donneesLiees: "AFRIGES_COMPTA" },
   { intitule: "Préparation des tournées de recouvrement", categorie: "CREDIT", frequenceIndicative: "Quotidienne", livrables: "Liste des clients et échéances à visiter.", donneesLiees: "AFRIGES_CREDIT" },
   { intitule: "Contrôle des encaissements de recouvrement", categorie: "CREDIT", frequenceIndicative: "Quotidienne", livrables: "État des sommes collectées et reversées.", prioriteDefaut: "ELEVEE", donneesLiees: "AFRIGES_CREDIT" },
   { intitule: "Analyse des créances et retards", categorie: "CREDIT", frequenceIndicative: "Hebdomadaire", livrables: "État des créances et plan de suivi.", donneesLiees: "AFRIGES_CREDIT" },

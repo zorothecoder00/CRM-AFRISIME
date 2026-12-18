@@ -87,7 +87,7 @@ export async function createActivityTemplate(input: ActivityTemplateInput) {
         circuitValidation: data.circuitValidation,
         niveauxValidation: data.niveauxValidation,
         donneesLiees: data.donneesLiees,
-        afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") ? (data.afrigesPointDeVente ?? null) : null,
+        afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") && data.donneesLiees !== "AFRIGES_COMPTA" ? (data.afrigesPointDeVente ?? null) : null,
         createdById: user.id,
       },
     });
@@ -130,7 +130,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
       circuitValidation: data.circuitValidation ?? null,
       niveauxValidation: data.niveauxValidation,
       donneesLiees: data.donneesLiees,
-      afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") ? (data.afrigesPointDeVente ?? null) : null,
+      afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") && data.donneesLiees !== "AFRIGES_COMPTA" ? (data.afrigesPointDeVente ?? null) : null,
     },
   });
 
@@ -154,7 +154,7 @@ export async function updateActivityTemplate(templateId: string, input: Activity
         departmentId: data.departmentId ?? null,
         niveauxValidation: data.niveauxValidation,
         donneesLiees: data.donneesLiees,
-        afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") ? (data.afrigesPointDeVente ?? null) : null,
+        afrigesPointDeVente: data.donneesLiees.startsWith("AFRIGES_") && data.donneesLiees !== "AFRIGES_COMPTA" ? (data.afrigesPointDeVente ?? null) : null,
       },
     },
   });

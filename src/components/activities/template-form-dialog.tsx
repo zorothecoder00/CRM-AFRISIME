@@ -51,6 +51,7 @@ const LIEN_DONNEES_OPTIONS = [
   { id: "AFRIGES_CREDIT", label: "AfriGes — crédit et recouvrement" },
   { id: "AFRIGES_LIVRAISONS", label: "AfriGes — livraisons (commandes, tournées, anomalies)" },
   { id: "AFRIGES_REAPPRO", label: "AfriGes — réapprovisionnement (proposition de demande d'achat)" },
+  { id: "AFRIGES_COMPTA", label: "AfriGes — comptabilité (écritures à valider, contrôles, compte d'attente, TVA)" },
 ];
 
 /** Point de vente AfriGes d'un modèle lié à AfriGes : liste lue dans AfriGes, saisie libre à défaut. */
@@ -253,7 +254,8 @@ export function TemplateFormDialog({
               onChange={(v) => setValue("donneesLiees", (v || "AUCUNE") as ActivityTemplateInput["donneesLiees"])}
               options={LIEN_DONNEES_OPTIONS}
             />
-            {(watch("donneesLiees") ?? "").startsWith("AFRIGES_") && (
+            {/* La comptabilité AfriGes est tenue pour toute l'entreprise, pas par point de vente. */}
+            {(watch("donneesLiees") ?? "").startsWith("AFRIGES_") && watch("donneesLiees") !== "AFRIGES_COMPTA" && (
               <AfrigesPointDeVenteField
                 value={watch("afrigesPointDeVente") ?? ""}
                 onChange={(v) => setValue("afrigesPointDeVente", v)}

@@ -10,7 +10,8 @@ export type AfrigesLien =
   | "AFRIGES_STOCK"
   | "AFRIGES_CREDIT"
   | "AFRIGES_LIVRAISONS"
-  | "AFRIGES_REAPPRO";
+  | "AFRIGES_REAPPRO"
+  | "AFRIGES_COMPTA";
 
 export const AFRIGES_LIENS: readonly AfrigesLien[] = [
   "AFRIGES_CAISSE",
@@ -19,6 +20,7 @@ export const AFRIGES_LIENS: readonly AfrigesLien[] = [
   "AFRIGES_CREDIT",
   "AFRIGES_LIVRAISONS",
   "AFRIGES_REAPPRO",
+  "AFRIGES_COMPTA",
 ];
 
 export function isAfrigesLien(type: string | null | undefined): type is AfrigesLien {
@@ -67,6 +69,19 @@ export const AFRIGES_CHIFFRES: Record<AfrigesLien, { cle: string; label: string 
   AFRIGES_REAPPRO: [
     { cle: "produits_a_commander", label: "Produits à commander" },
     { cle: "montant_estimatif", label: "Montant estimatif de la proposition" },
+  ],
+  AFRIGES_COMPTA: [
+    { cle: "ecritures_a_valider", label: "Écritures en attente de validation" },
+    { cle: "controles_bloquants", label: "Erreurs bloquantes (contrôles de cohérence)" },
+    { cle: "anomalies", label: "Anomalies signalées par les contrôles" },
+    { cle: "compte_attente_lignes", label: "Lignes du compte d'attente à imputer" },
+    { cle: "compte_attente_montant", label: "Montant du compte d'attente à imputer" },
+    { cle: "releve_non_rapproche", label: "Lignes de relevé bancaire non rapprochées" },
+    { cle: "factures_non_rapprochees", label: "Factures fournisseurs non rapprochées" },
+    { cle: "resultat", label: "Résultat de la période" },
+    { cle: "tva_nette", label: "TVA nette de la période" },
+    { cle: "solde_caisse_comptable", label: "Solde comptable des caisses" },
+    { cle: "solde_banque_comptable", label: "Solde comptable des banques" },
   ],
 };
 
