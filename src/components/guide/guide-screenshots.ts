@@ -132,7 +132,7 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
     title: "Tableau de bord des activités",
     caption: "Les indicateurs de la Direction pour le mois en cours.",
     markers: [
-      "Filtres : période, département, collaborateur, superviseur, catégorie, priorité, statut, programmation",
+      "Filtres : période, département, collaborateur, superviseur, catégorie, priorité, type, statut, programmation, point de vente",
       "Exports PDF et Excel des données filtrées",
       "Chiffres clés de la période",
       "Indicateurs, avec le détail de leur calcul",

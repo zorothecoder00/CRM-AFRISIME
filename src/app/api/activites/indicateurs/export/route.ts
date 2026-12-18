@@ -6,7 +6,7 @@ import { renderExcel, renderPdf } from "@/lib/report-renderers";
 import type { ReportDocument } from "@/lib/reports";
 import { canExportActivities, canReadAllActivities } from "@/lib/activities/access";
 import { formatRate } from "@/lib/activities/kpi";
-import { parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
+import { PDV_ENTREPRISE, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
 import { formatLomeDate } from "@/lib/activities/time";
 import { formatObjectif, formatValeur, loadConsolidated, summarize, type ConsolidatedSeries } from "@/lib/activities/consolidated";
 
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
   const perimees = [...new Map(series.filter((s) => s.perimee).map((s) => [s.templateId, s])).values()];
 
   const report: ReportDocument = {
-    title: `Indicateurs consolidés — ${period.label}${filters.pdv ? ` — point de vente ${filters.pdv === "entreprise" ? "toute l'entreprise" : filters.pdv}` : ""}`,
+    title: `Indicateurs consolidés — ${period.label}${filters.pdv ? ` — point de vente ${filters.pdv === PDV_ENTREPRISE ? "toute l'entreprise" : filters.pdv}` : ""}`,
     generatedAt: now,
     sections: [
       {

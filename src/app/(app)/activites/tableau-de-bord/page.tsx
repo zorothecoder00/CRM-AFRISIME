@@ -18,6 +18,7 @@ import { EvolutionChart } from "@/components/activities/kpi-charts";
 import { DistributionList, GroupKpiTable } from "@/components/activities/kpi-tables";
 import { canExportActivities, canReadAllActivities } from "@/lib/activities/access";
 import { getActivitySettings } from "@/lib/activities/engine";
+import { loadPointDeVenteOptions } from "@/lib/activities/consolidated";
 import { computeKpis, formatHours, formatRate, groupKpis } from "@/lib/activities/kpi";
 import { objectiveRate, validatedObjectives } from "@/lib/activities/objectives";
 import {
@@ -52,11 +53,12 @@ export default async function ActivityDashboardPage({
   const period = resolvePeriod(filters, now);
   const buckets = evolutionBuckets(filters, now);
 
-  const [settings, rows, evolutionRows, options] = await Promise.all([
+  const [settings, rows, evolutionRows, options, pointsDeVente] = await Promise.all([
     getActivitySettings(),
     loadReportRows(buildInstanceWhere(filters, user, period, now)),
     loadReportRows(buildEvolutionWhere(filters, user, buckets, now)),
     loadFilterOptions(),
+    loadPointDeVenteOptions(),
   ]);
   const delai = settings.delaiValidationHeures;
   const k = computeKpis(rows, now, delai);
@@ -88,6 +90,7 @@ export default async function ActivityDashboardPage({
           users={options.users}
           schedules={options.schedules}
           categories={options.categories}
+          pointsDeVente={pointsDeVente}
         />
         {canExportActivities(user) && (
           <div className="flex gap-2">
