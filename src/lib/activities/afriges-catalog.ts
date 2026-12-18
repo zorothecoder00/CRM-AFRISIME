@@ -47,6 +47,11 @@ export const AFRIGES_CHIFFRES: Record<AfrigesLien, { cle: string; label: string 
     { cle: "panier_moyen", label: "Panier moyen" },
     { cle: "ventes_credit", label: "Ventes à crédit" },
     { cle: "ventes_annulees", label: "Ventes annulées" },
+    { cle: "ca_ria", label: "Chiffre d'affaires — communauté RIA" },
+    { cle: "ca_ordinaire", label: "Chiffre d'affaires — clients ordinaires enregistrés" },
+    { cle: "ca_passage", label: "Chiffre d'affaires — clients de passage" },
+    { cle: "part_ria", label: "Part du chiffre d'affaires avec la communauté RIA" },
+    { cle: "part_clients_enregistres", label: "Part des ventes à des clients enregistrés" },
   ],
   AFRIGES_STOCK: [
     { cle: "lignes_en_ecart", label: "Produits en écart d'inventaire" },
