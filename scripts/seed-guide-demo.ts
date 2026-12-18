@@ -508,6 +508,45 @@ async function seedGuideActivities(dgId: string) {
       steps: { create: comptaSteps.map((st, i) => ({ ordre: i + 1, obligatoire: true, ...st, pieceJointeRequise: st.pieceJointeRequise ?? false, choix: [], fait: false, valeur: null })) },
     },
   });
+  // 11. Historique validé de ce contrôle (six semaines) : alimente les
+  //     indicateurs consolidés (valeurs validées, objectif, écart avec AfriGes).
+  const historique = [
+    { jours: 42, ecritures: 4, afriges: 4, anomalies: 12 },
+    { jours: 35, ecritures: 0, afriges: 0, anomalies: 9 },
+    { jours: 28, ecritures: 2, afriges: 2, anomalies: 11 },
+    { jours: 21, ecritures: 5, afriges: 5, anomalies: 15 },
+    { jours: 14, ecritures: 8, afriges: 8, anomalies: 18 },
+    { jours: 7, ecritures: 12, afriges: 15, anomalies: 21 },
+  ];
+  for (const [i, h] of historique.entries()) {
+    const echeanceLe = new Date(now - h.jours * 24 * H);
+    const soumisLe = new Date(echeanceLe.getTime() - 2 * H);
+    const decideLe = new Date(echeanceLe.getTime() + 3 * H);
+    const inst = await prisma.activityInstance.create({
+      data: {
+        id: `guide-act-inst-compta-h${i}`, templateId: "guide-act-compta", nature: "PONCTUELLE", datePrevue: addCivilDays(today, -h.jours),
+        debutLe: new Date(echeanceLe.getTime() - 8 * H), echeanceLe, priorite: "NORMALE", statut: "VALIDEE",
+        demarreLe: new Date(soumisLe.getTime() - H), soumiseLe: soumisLe, clotureLe: decideLe, responsableId: collab, superviseurId: chef,
+        steps: {
+          create: comptaSteps.map((st, n) => {
+            const valeur = n === 0 ? h.ecritures : n === 1 ? h.anomalies : null;
+            const afriges = n === 0 ? h.afriges : n === 1 ? h.anomalies : null;
+            return {
+              ordre: n + 1, obligatoire: true, ...st, pieceJointeRequise: st.pieceJointeRequise ?? false, choix: [],
+              fait: true, valeur: valeur === null ? null : String(valeur), valeurAfriges: afriges,
+              objectifAtteint: n === 0 ? valeur === 0 : null, renseigneParId: collab, renseigneLe: soumisLe,
+            };
+          }),
+        },
+      },
+    });
+    await prisma.activitySubmission.create({
+      data: {
+        instanceId: inst.id, version: 1, soumisParId: collab, soumisLe, dansLesDelais: true, contenu: { etapes: [], pieces: [] },
+        decisions: { create: { decision: "VALIDEE", decideurId: chef, decideLe } },
+      },
+    });
+  }
   console.log("Activités récurrentes de démonstration prêtes.");
 }
 

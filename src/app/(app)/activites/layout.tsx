@@ -18,7 +18,12 @@ export default async function ActivitiesLayout({ children }: { children: React.R
 
   const readAll = canReadAllActivities(user);
   const items: ActivityNavItem[] = [
-    ...(readAll ? [{ href: "/activites/tableau-de-bord", label: "Tableau de bord" }] : []),
+    ...(readAll
+      ? [
+          { href: "/activites/tableau-de-bord", label: "Tableau de bord" },
+          { href: "/activites/indicateurs", label: "Indicateurs consolidés" },
+        ]
+      : []),
     { href: "/activites/mes-activites", label: "Mes activités" },
     { href: "/activites/calendrier", label: "Calendrier" },
   ];

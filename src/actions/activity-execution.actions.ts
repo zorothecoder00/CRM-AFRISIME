@@ -410,6 +410,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
   // Données liées (CRM, demandes, AfriGes) au moment de la soumission, pour le
   // contrôle ; leur indisponibilité ne bloque jamais la soumission.
   let donneesLiees: LinkedDataSnapshot | null = null;
+  let valeursAfriges: Record<string, number> = {};
   try {
     const linked = await loadLinkedData(
       instance.template.donneesLiees,
@@ -424,6 +425,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
       now
     );
     donneesLiees = linked ? toSnapshot(linked) : null;
+    valeursAfriges = linked?.valeurs ?? {};
   } catch (error) {
     console.error("[activites] données liées non enregistrées", error);
   }
@@ -447,6 +449,7 @@ export async function submitActivityInstance(input: { instanceId: string; commen
             commentaire: s.commentaire,
             objectifAtteint: s.objectifAtteint,
             renseigneLe: s.renseigneLe?.toISOString() ?? null,
+            ...(s.cleAfriges && s.cleAfriges in valeursAfriges ? { valeurAfriges: valeursAfriges[s.cleAfriges] } : {}),
           })),
           pieces: attachments.map((a) => ({ id: a.id, nom: a.nom, stepId: a.stepId, deposeLe: a.createdAt.toISOString() })),
           ...(donneesLiees ? { donneesLiees } : {}),
@@ -465,6 +468,15 @@ export async function submitActivityInstance(input: { instanceId: string; commen
       },
     });
     if (count === 0) throw new Error("Cette activité a déjà été soumise.");
+    // Chiffre AfriGes du moment, gardé sur chaque étape qui en reprend un (null
+    // si AfriGes était injoignable) : sert à montrer l'écart avec la valeur validée.
+    for (const s of steps) {
+      if (!s.cleAfriges) continue;
+      await tx.activityInstanceStep.update({
+        where: { id: s.id },
+        data: { valeurAfriges: s.cleAfriges in valeursAfriges ? valeursAfriges[s.cleAfriges] : null },
+      });
+    }
     return created;
   });
   await notifySubmitted(instance.id, submission.id);

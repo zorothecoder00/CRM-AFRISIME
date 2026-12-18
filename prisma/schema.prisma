@@ -7709,6 +7709,9 @@ model ActivityInstanceStep {
   objectifReponse        String?
   // Chiffre AfriGes (clé du contrat) proposé en pré-remplissage d'une étape « Nombre ».
   cleAfriges         String?
+  // Chiffre que proposait AfriGes pour cette clé au moment de la soumission
+  // (tableau de bord consolidé : écart entre la valeur validée et AfriGes).
+  valeurAfriges      Float?
   // Résultat au dernier enregistrement de l'étape (null = pas d'objectif ou pas de réponse).
   objectifAtteint        Boolean?
   fait                   Boolean                    @default(false)
