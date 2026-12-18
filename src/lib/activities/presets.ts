@@ -29,7 +29,7 @@ type Preset = {
   indicateurs?: string;
   circuitValidation?: string;
   /** Données d'un autre module affichées sur l'occurrence (§10). */
-  donneesLiees?: "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT" | "AFRIGES_CAISSE" | "AFRIGES_VENTES" | "AFRIGES_STOCK" | "AFRIGES_CREDIT" | "AFRIGES_LIVRAISONS" | "AFRIGES_REAPPRO" | "AFRIGES_COMPTA";
+  donneesLiees?: "CRM_PIPELINE" | "CRM_RECLAMATIONS" | "DEMANDES_ACHAT" | "AFRIGES_CAISSE" | "AFRIGES_VENTES" | "AFRIGES_STOCK" | "AFRIGES_CREDIT" | "AFRIGES_LIVRAISONS" | "AFRIGES_REAPPRO" | "AFRIGES_COMPTA" | "AFRIGES_RECLAMATIONS";
 };
 
 export const ANNEX_A_PRESETS: Preset[] = [

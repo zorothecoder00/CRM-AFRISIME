@@ -26,6 +26,7 @@ export const LIENS_DONNEES = [
   "AFRIGES_LIVRAISONS",
   "AFRIGES_REAPPRO",
   "AFRIGES_COMPTA",
+  "AFRIGES_RECLAMATIONS",
 ] as const;
 export const FREQUENCES = [
   "QUOTIDIENNE",

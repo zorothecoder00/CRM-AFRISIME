@@ -20,7 +20,7 @@ import { isAfrigesLien, loadAfrigesData } from "@/lib/activities/afriges";
 // - CRM_PIPELINE : opportunités (Suivi des partenariats, Prospection) ;
 // - CRM_RECLAMATIONS : réclamations reçues du site et suites données ;
 // - DEMANDES_ACHAT : demandes d'achat du département (Réapprovisionnement) ;
-// - AFRIGES_* : caisse, ventes, stock, crédit, livraisons, réappro, comptabilité lus dans AfriGes (src/lib/activities/afriges.ts).
+// - AFRIGES_* : caisse, ventes, stock, crédit, livraisons, réappro, comptabilité, réclamations lus dans AfriGes (src/lib/activities/afriges.ts).
 
 export type LienDonnees =
   | "AUCUNE"
@@ -33,12 +33,13 @@ export type LienDonnees =
   | "AFRIGES_CREDIT"
   | "AFRIGES_LIVRAISONS"
   | "AFRIGES_REAPPRO"
-  | "AFRIGES_COMPTA";
+  | "AFRIGES_COMPTA"
+  | "AFRIGES_RECLAMATIONS";
 
 export const LIEN_DONNEES_LABELS: Record<LienDonnees, string> = {
   AUCUNE: "Aucune",
   CRM_PIPELINE: "Pipeline CRM (opportunités)",
-  CRM_RECLAMATIONS: "Réclamations clients (CRM)",
+  CRM_RECLAMATIONS: "Réclamations du site AfriSime (CRM)",
   DEMANDES_ACHAT: "Demandes d'achat du département",
   AFRIGES_CAISSE: "AfriGes — caisse (clôtures, encaissements, écarts)",
   AFRIGES_VENTES: "AfriGes — ventes",
@@ -47,6 +48,7 @@ export const LIEN_DONNEES_LABELS: Record<LienDonnees, string> = {
   AFRIGES_LIVRAISONS: "AfriGes — livraisons (commandes, tournées, anomalies)",
   AFRIGES_REAPPRO: "AfriGes — réapprovisionnement (proposition de demande d'achat)",
   AFRIGES_COMPTA: "AfriGes — comptabilité (écritures à valider, contrôles, compte d'attente, TVA)",
+  AFRIGES_RECLAMATIONS: "AfriGes — réclamations clients (dossiers ouverts, prise en charge, délais, litiges)",
 };
 
 /** Droit nécessaire pour voir le détail des données liées (null : l'accès à l'occurrence suffit). */
@@ -63,6 +65,7 @@ export const LIEN_DONNEES_PERMISSION: Record<Exclude<LienDonnees, "AUCUNE">, str
   AFRIGES_LIVRAISONS: null,
   AFRIGES_REAPPRO: null,
   AFRIGES_COMPTA: null,
+  AFRIGES_RECLAMATIONS: null,
 };
 
 export type LinkedIndicator = { label: string; value: string; warn?: boolean };

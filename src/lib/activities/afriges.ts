@@ -16,7 +16,7 @@ export { isAfrigesLien, type AfrigesLien };
 //   AFRIGES_API_URL  adresse d'AfriGes (ex. https://afriges.example.com)
 //   AFRIGES_API_KEY  secret partagé = AFRIFLOW_ERP_SECRET côté AfriGes
 
-export const AFRIGES_SOURCES: Record<AfrigesLien, "CAISSE" | "VENTES" | "STOCK" | "CREDIT" | "LIVRAISONS" | "REAPPRO" | "COMPTA"> = {
+export const AFRIGES_SOURCES: Record<AfrigesLien, "CAISSE" | "VENTES" | "STOCK" | "CREDIT" | "LIVRAISONS" | "REAPPRO" | "COMPTA" | "RECLAMATIONS"> = {
   AFRIGES_CAISSE: "CAISSE",
   AFRIGES_VENTES: "VENTES",
   AFRIGES_STOCK: "STOCK",
@@ -24,6 +24,7 @@ export const AFRIGES_SOURCES: Record<AfrigesLien, "CAISSE" | "VENTES" | "STOCK" 
   AFRIGES_LIVRAISONS: "LIVRAISONS",
   AFRIGES_REAPPRO: "REAPPRO",
   AFRIGES_COMPTA: "COMPTA",
+  AFRIGES_RECLAMATIONS: "RECLAMATIONS",
 };
 
 const AFRIGES_TITRES: Record<AfrigesLien, string> = {
@@ -34,6 +35,7 @@ const AFRIGES_TITRES: Record<AfrigesLien, string> = {
   AFRIGES_LIVRAISONS: "Livraisons (AfriGes)",
   AFRIGES_REAPPRO: "Réapprovisionnement (AfriGes)",
   AFRIGES_COMPTA: "Comptabilité (AfriGes)",
+  AFRIGES_RECLAMATIONS: "Réclamations clients (AfriGes)",
 };
 
 const TIMEOUT_MS = 10_000;

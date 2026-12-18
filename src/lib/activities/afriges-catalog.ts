@@ -11,7 +11,8 @@ export type AfrigesLien =
   | "AFRIGES_CREDIT"
   | "AFRIGES_LIVRAISONS"
   | "AFRIGES_REAPPRO"
-  | "AFRIGES_COMPTA";
+  | "AFRIGES_COMPTA"
+  | "AFRIGES_RECLAMATIONS";
 
 export const AFRIGES_LIENS: readonly AfrigesLien[] = [
   "AFRIGES_CAISSE",
@@ -21,6 +22,7 @@ export const AFRIGES_LIENS: readonly AfrigesLien[] = [
   "AFRIGES_LIVRAISONS",
   "AFRIGES_REAPPRO",
   "AFRIGES_COMPTA",
+  "AFRIGES_RECLAMATIONS",
 ];
 
 export function isAfrigesLien(type: string | null | undefined): type is AfrigesLien {
@@ -82,6 +84,17 @@ export const AFRIGES_CHIFFRES: Record<AfrigesLien, { cle: string; label: string 
     { cle: "tva_nette", label: "TVA nette de la période" },
     { cle: "solde_caisse_comptable", label: "Solde comptable des caisses" },
     { cle: "solde_banque_comptable", label: "Solde comptable des banques" },
+  ],
+  AFRIGES_RECLAMATIONS: [
+    { cle: "recues", label: "Réclamations reçues sur la période" },
+    { cle: "ouvertes", label: "Réclamations ouvertes" },
+    { cle: "non_prises_en_charge", label: "Réclamations non prises en charge" },
+    { cle: "ouvertes_anciennes", label: "Réclamations ouvertes depuis plus de 7 jours" },
+    { cle: "urgentes", label: "Réclamations urgentes ou prioritaires ouvertes" },
+    { cle: "resolues", label: "Réclamations résolues sur la période" },
+    { cle: "delai_prise_en_charge", label: "Délai moyen de prise en charge (jours)" },
+    { cle: "delai_traitement", label: "Délai moyen de traitement (jours)" },
+    { cle: "litiges_ouverts", label: "Litiges clients ouverts (toute l'entreprise)" },
   ],
 };
 

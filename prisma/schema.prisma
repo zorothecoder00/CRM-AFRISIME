@@ -7349,6 +7349,7 @@ enum ActivityLienDonnees {
   AFRIGES_LIVRAISONS
   AFRIGES_REAPPRO
   AFRIGES_COMPTA
+  AFRIGES_RECLAMATIONS
 }
 
 enum ActivityNature {

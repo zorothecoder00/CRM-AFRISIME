@@ -43,7 +43,7 @@ const EMPTY: ActivityTemplateInput = {
 const LIEN_DONNEES_OPTIONS = [
   { id: "AUCUNE", label: "Aucune" },
   { id: "CRM_PIPELINE", label: "Pipeline CRM (opportunités)" },
-  { id: "CRM_RECLAMATIONS", label: "Réclamations clients (CRM)" },
+  { id: "CRM_RECLAMATIONS", label: "Réclamations du site AfriSime (CRM)" },
   { id: "DEMANDES_ACHAT", label: "Demandes d'achat du département" },
   { id: "AFRIGES_CAISSE", label: "AfriGes — caisse (clôtures, encaissements, écarts)" },
   { id: "AFRIGES_VENTES", label: "AfriGes — ventes" },
@@ -52,6 +52,7 @@ const LIEN_DONNEES_OPTIONS = [
   { id: "AFRIGES_LIVRAISONS", label: "AfriGes — livraisons (commandes, tournées, anomalies)" },
   { id: "AFRIGES_REAPPRO", label: "AfriGes — réapprovisionnement (proposition de demande d'achat)" },
   { id: "AFRIGES_COMPTA", label: "AfriGes — comptabilité (écritures à valider, contrôles, compte d'attente, TVA)" },
+  { id: "AFRIGES_RECLAMATIONS", label: "AfriGes — réclamations clients (dossiers ouverts, prise en charge, délais, litiges)" },
 ];
 
 /** Point de vente AfriGes d'un modèle lié à AfriGes : liste lue dans AfriGes, saisie libre à défaut. */
