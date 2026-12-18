@@ -203,7 +203,8 @@ const SHOTS: Shot[] = [
     id: "activites-modele",
     account: "dg",
     path: async () => "/activites/bibliotheque/guide-act-caisse",
-    scale: 0.8,
+    // 0.8 laissait le repère 4 (« Prochaine occurrence ») sous le bord de l'image.
+    scale: 0.7,
     badges: { 4: "left" },
     markers: (p) => [
       p.locator("main").getByText("Actif", { exact: true }).first(),
@@ -223,6 +224,21 @@ const SHOTS: Shot[] = [
       p.locator("main").getByRole("link", { name: /Excel/ }).locator(".."),
       p.locator("main").getByText("Prévues sur la période", { exact: true }),
       p.locator("main").getByText("Indicateurs", { exact: true }),
+    ],
+  },
+  {
+    // Historique validé du contrôle comptable (seed-guide-demo, étape 11) : valeurs, objectif, écart AfriGes.
+    id: "activites-indicateurs",
+    account: "dg",
+    path: async () => "/activites/indicateurs",
+    scale: 0.66,
+    badges: { 1: "topRight", 2: "right", 3: "left", 4: "left", 5: "left" },
+    markers: (p) => [
+      p.locator("main form").first(),
+      p.locator("main").getByRole("link", { name: /Excel/ }).locator(".."),
+      p.locator("main").getByText("Par domaine", { exact: true }),
+      p.locator("main").getByText("Indicateurs validés", { exact: true }),
+      p.locator("main").getByText("Hors objectif à traiter", { exact: true }),
     ],
   },
   {
@@ -316,7 +332,8 @@ const SHOTS: Shot[] = [
     badges: { 2: "left", 3: "left", 4: "left" },
     markers: (p) => [
       p.locator("main").getByText(/^Données liées/).first(),
-      p.locator("main").getByText("À relancer", { exact: true }).first(),
+      // Titre de liste suivi de son nombre, « À relancer (4) » (le chiffre « À relancer (14 j…) » est un autre élément).
+      p.locator("main").getByText(/^À relancer\s*\(\d+\)$/).first(),
       p.getByRole("button", { name: /Créer une demande/ }),
       p.locator("main").getByText("Échantillons pour la tournée clients").first(),
     ],

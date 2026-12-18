@@ -612,6 +612,7 @@ export default function GuidePage() {
               </Panel>
             </Grid>
             <GuideFigure id="activites-tableau-de-bord" />
+            <GuideFigure id="activites-indicateurs" />
             <div className="overflow-x-auto rounded-lg border bg-card">
               <table className="w-full text-sm">
                 <thead className="bg-muted/60">

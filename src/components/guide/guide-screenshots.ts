@@ -138,6 +138,17 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
       "Indicateurs, avec le détail de leur calcul",
     ],
   },
+  "activites-indicateurs": {
+    title: "Indicateurs consolidés",
+    caption: "Les chiffres d'AfriGes tels que validés dans les activités, pour le mois en cours.",
+    markers: [
+      "Filtres habituels, plus le point de vente AfriGes",
+      "Exports PDF et Excel",
+      "Une carte par domaine : dernières valeurs validées et objectifs atteints",
+      "Chaque indicateur : valeur validée, objectif, évolution, écart avec AfriGes, date et valideur",
+      "Indicateurs hors objectif (et chiffres périmés si une activité est en retard)",
+    ],
+  },
   "activites-ponctuelle": {
     title: "Créer une activité ponctuelle",
     caption: "Le formulaire ouvert par le bouton « Activité ponctuelle », en haut du module.",
