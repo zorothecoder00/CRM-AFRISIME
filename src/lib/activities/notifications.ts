@@ -4,7 +4,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { assigneeLabel, teamLabel } from "@/lib/activities/access";
 import type { NotificationChannel, NotificationType } from "@/generated/prisma/enums";
 import { getActivitySettings } from "@/lib/activities/engine";
-import { civilKey, formatLomeDateTime, formatLomeTime, lomeInstant, addCivilDays, todayCivil } from "@/lib/activities/time";
+import { civilKey, formatLomeDate, formatLomeDateTime, formatLomeTime, lomeInstant, addCivilDays, todayCivil } from "@/lib/activities/time";
 import { currentLevel, parseCircuit, type NiveauValidation } from "@/lib/activities/validation-circuit";
 
 // Notifications du module Activités récurrentes (Phase 3, tableau §9).
@@ -698,7 +698,7 @@ export function notifyDelegationGranted(delegationId: string) {
     return send({
       userIds: [d.beneficiaireId],
       type: "ACTIVITE_ATTRIBUEE",
-      titre: `${d.accordeePar.name} vous autorise à valider vous-même ${perimetre}, jusqu'au ${formatLomeDateTime(d.fin)}`,
+      titre: `${d.accordeePar.name} vous autorise à valider vous-même ${perimetre}, jusqu'au ${formatLomeDate(d.fin)} inclus`,
       lien: "/activites/mes-activites?statut=soumises",
       entityType: "ActivityDelegation",
       entityId: delegationId,
