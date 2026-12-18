@@ -38,7 +38,10 @@ export async function renderExcel(report: ReportDocument): Promise<Buffer> {
 
 export function renderPdf(report: ReportDocument): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 40, size: "A4" });
+    // Paysage dès qu'un tableau dépasse 7 colonnes : en portrait, les cellules
+    // deviennent trop étroites pour rester lisibles.
+    const maxColumns = Math.max(0, ...report.sections.map((s) => s.columns.length));
+    const doc = new PDFDocument({ margin: 40, size: "A4", layout: maxColumns > 7 ? "landscape" : "portrait" });
     const chunks: Buffer[] = [];
     doc.on("data", (chunk) => chunks.push(chunk));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
@@ -62,26 +65,35 @@ export function renderPdf(report: ReportDocument): Promise<Buffer> {
 
       if (section.columns.length > 0) {
         const colWidth = (doc.page.width - 80) / section.columns.length;
+        const cellWidth = colWidth - 4;
+        // Hauteur d'une ligne = celle de sa cellule la plus haute (le texte passe
+        // à la ligne au lieu de chevaucher la ligne suivante).
+        const rowHeight = (texts: string[]) => Math.max(11, ...texts.map((t) => doc.heightOfString(t || " ", { width: cellWidth })));
         let y = doc.y;
         doc.fontSize(9).fillColor("#000000");
-        section.columns.forEach((col, i) => {
-          doc.text(col.label, 40 + i * colWidth, y, { width: colWidth, ellipsis: true });
+        const header = section.columns.map((c) => c.label);
+        const headerHeight = rowHeight(header);
+        header.forEach((label, i) => {
+          doc.text(label, 40 + i * colWidth, y, { width: cellWidth });
         });
-        y += 16;
+        y += headerHeight + 4;
         doc.moveTo(40, y).lineTo(doc.page.width - 40, y).strokeColor("#cccccc").stroke();
         y += 6;
 
         for (const row of section.rows) {
-          if (y > doc.page.height - 60) {
+          const texts = section.columns.map((col) => row[col.key] ?? "");
+          const h = rowHeight(texts);
+          if (y + h > doc.page.height - 50) {
             doc.addPage();
             y = 40;
           }
-          section.columns.forEach((col, i) => {
-            doc.text(row[col.key] ?? "", 40 + i * colWidth, y, { width: colWidth, ellipsis: true });
+          texts.forEach((t, i) => {
+            doc.text(t, 40 + i * colWidth, y, { width: cellWidth });
           });
-          y += 16;
+          y += h + 5;
         }
         doc.y = y;
+        doc.x = 40;
       }
       doc.moveDown();
     }

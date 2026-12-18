@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CheckCircle2, Clock3, Gauge, Target } from "lucide-react";
+import { CheckCircle2, Clock3, FileSpreadsheet, FileText, Gauge, Target } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getAppSession } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, type CardAccent } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 import { ActivityFiltersBar } from "@/components/activities/activity-filters";
-import { canReadAllActivities } from "@/lib/activities/access";
+import { canExportActivities, canReadAllActivities } from "@/lib/activities/access";
 import { formatRate } from "@/lib/activities/kpi";
-import { loadFilterOptions, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
+import { filtersToSearchParams, loadFilterOptions, parseActivityFilters, resolvePeriod } from "@/lib/activities/reporting";
 import { formatLomeDate } from "@/lib/activities/time";
 import {
   ORDRE_DOMAINES,
   formatObjectif,
   formatValeur,
   loadConsolidated,
+  loadPointDeVenteOptions,
   summarize,
   type ConsolidatedSeries,
 } from "@/lib/activities/consolidated";
@@ -89,7 +91,12 @@ export default async function ConsolidatedIndicatorsPage({
   const now = new Date();
   const filters = parseActivityFilters(await searchParams);
   const period = resolvePeriod(filters, now);
-  const [series, options] = await Promise.all([loadConsolidated(filters, user, period, now), loadFilterOptions()]);
+  const [series, options, pointsDeVente] = await Promise.all([
+    loadConsolidated(filters, user, period, now),
+    loadFilterOptions(),
+    loadPointDeVenteOptions(),
+  ]);
+  const exportQuery = filtersToSearchParams(filters).toString();
   const k = summarize(series);
 
   const domaines = ORDRE_DOMAINES.map((d) => ({ domaine: d, list: series.filter((s) => s.domaine === d) })).filter((d) => d.list.length > 0);
@@ -99,6 +106,7 @@ export default async function ConsolidatedIndicatorsPage({
   return (
     <div className="space-y-6">
       <div className="space-y-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
         <ActivityFiltersBar
           action="/activites/indicateurs"
           filters={filters}
@@ -107,7 +115,25 @@ export default async function ConsolidatedIndicatorsPage({
           users={options.users}
           schedules={options.schedules}
           categories={options.categories}
+          pointsDeVente={pointsDeVente}
         />
+        {canExportActivities(user) && (
+          <div className="flex gap-2">
+            <Button asChild variant="outline" size="sm">
+              <a href={`/api/activites/indicateurs/export?${exportQuery}&format=excel`}>
+                <FileSpreadsheet className="mr-1.5 h-4 w-4" />
+                Excel
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a href={`/api/activites/indicateurs/export?${exportQuery}&format=pdf`}>
+                <FileText className="mr-1.5 h-4 w-4" />
+                PDF
+              </a>
+            </Button>
+          </div>
+        )}
+        </div>
         <p className="max-w-3xl text-sm text-muted-foreground">
           Les chiffres des autres modules (AfriGes) tels que validés par les superviseurs dans les activités récurrentes : pour chaque
           indicateur, la dernière valeur contrôlée de la période, jamais le chiffre brut.

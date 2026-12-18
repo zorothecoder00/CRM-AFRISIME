@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { afrigesChiffreLabel } from "@/lib/activities/afriges-catalog";
+import { listAfrigesPointsDeVente } from "@/lib/activities/afriges";
 import { buildInstanceWhere, type ActivityFilters, type ResolvedPeriod } from "@/lib/activities/reporting";
 import type { ActivityUser } from "@/lib/activities/access";
 
@@ -229,6 +230,25 @@ export async function loadConsolidated(filters: ActivityFilters, user: ActivityU
     overdue.map((o) => ({ templateId: o.templateId, instanceId: o.id, echeanceLe: o.echeanceLe })),
     period.debut
   );
+}
+
+/**
+ * Points de vente des modèles liés à AfriGes (filtre de la page) : codes
+ * présents sur les modèles, nommés d'après AfriGes, le code seul à défaut.
+ */
+export async function loadPointDeVenteOptions(): Promise<{ id: string; label: string }[]> {
+  const codes = (
+    await prisma.activityTemplate.findMany({
+      where: { afrigesPointDeVente: { not: null } },
+      distinct: ["afrigesPointDeVente"],
+      select: { afrigesPointDeVente: true },
+    })
+  )
+    .map((t) => t.afrigesPointDeVente as string)
+    .sort();
+  if (codes.length === 0) return [];
+  const noms = new Map((await listAfrigesPointsDeVente())?.map((p) => [p.code, p.nom]) ?? []);
+  return codes.map((code) => ({ id: code, label: noms.has(code) ? `${noms.get(code)} (${code})` : code }));
 }
 
 const OPERATEURS: Record<string, string> = { EGAL: "=", AU_MOINS: "≥", AU_PLUS: "≤" };
