@@ -508,6 +508,39 @@ async function seedGuideActivities(dgId: string) {
       steps: { create: comptaSteps.map((st, i) => ({ ordre: i + 1, obligatoire: true, ...st, pieceJointeRequise: st.pieceJointeRequise ?? false, choix: [], fait: false, valeur: null })) },
     },
   });
+  // 12. Liaison AfriGes livraisons : suivi en cours, étapes « Nombre »
+  //     pré-remplies (retards, anomalies, commandes à préparer). Les chiffres
+  //     viennent de l'AfriGes local ; pour une capture parlante, y créer des
+  //     livraisons de démonstration (références « DEMO-GUIDE-… »).
+  const livraisonsSteps: { intitule: string; consigne: string; typeReponse: "NOMBRE" | "TEXTE" | "CASE"; obligatoire?: boolean; cleAfriges?: string; objectifOperateur?: "EGAL"; objectifValeur?: number; objectifUnite?: string; formatsAutorises?: string[] }[] = [
+    { intitule: "Livraisons en retard", consigne: "Chiffre proposé depuis AfriGes : vérifiez-le et enregistrez-le. Commandes dont la date de livraison souhaitée est dépassée.", typeReponse: "NOMBRE", cleAfriges: "en_retard", objectifOperateur: "EGAL", objectifValeur: 0, objectifUnite: "livraisons" },
+    { intitule: "Livraisons en anomalie", consigne: "Chiffre proposé depuis AfriGes : vérifiez-le et enregistrez-le. Arrêts non effectués ou incidents de tournée (liste « Livraisons en anomalie »).", typeReponse: "NOMBRE", cleAfriges: "anomalies", objectifOperateur: "EGAL", objectifValeur: 0, objectifUnite: "livraisons" },
+    { intitule: "Commandes à préparer", consigne: "Chiffre proposé depuis AfriGes : vérifiez-le et enregistrez-le. Commandes validées en attente de préparation.", typeReponse: "NOMBRE", cleAfriges: "a_preparer", objectifUnite: "commandes" },
+    { intitule: "Actions sur les retards et anomalies", consigne: "Pour chaque retard ou anomalie : cause, client prévenu ou non, nouvelle date. Indiquer « Aucun » le cas échéant.", typeReponse: "TEXTE" },
+    { intitule: "Joindre les bons de livraison signés (s'il y en a)", consigne: "Bons signés par les clients pour les livraisons du jour.", typeReponse: "CASE", obligatoire: false, formatsAutorises: ["PDF", "IMAGE"] },
+  ];
+  await prisma.activityTemplate.create({
+    data: {
+      id: "guide-act-livraisons", code: "ACT-0009", intitule: "Suivi des livraisons", categorie: "COMMERCIAL", departmentId: commercial,
+      prioriteDefaut: "NORMALE", statut: "ACTIF", createdById: dgId, responsableId: collab, superviseurId: chef, donneesLiees: "AFRIGES_LIVRAISONS",
+      description: "Point des commandes à préparer, en cours, livrées et en anomalie ; actions sur les retards.",
+      livrables: "Retards et anomalies expliqués, clients prévenus.",
+      checklist: { create: livraisonsSteps.map((st, i) => ({ ordre: i + 1, obligatoire: st.obligatoire ?? true, ...st, formatsAutorises: st.formatsAutorises ?? [] })) },
+    },
+  });
+  await prisma.activityInstance.create({
+    data: {
+      id: "guide-act-inst-livraisons", templateId: "guide-act-livraisons", nature: "PONCTUELLE", datePrevue: today,
+      debutLe: new Date(now - 2 * H), echeanceLe: new Date(now + 6 * H), priorite: "NORMALE", statut: "EN_COURS", demarreLe: new Date(now - 30 * 60_000),
+      responsableId: collab, superviseurId: chef,
+      steps: {
+        create: livraisonsSteps.map((st, i) => ({
+          ordre: i + 1, ...st, obligatoire: st.obligatoire ?? true, pieceJointeRequise: false, formatsAutorises: st.formatsAutorises ?? [], choix: [], fait: false, valeur: null,
+        })),
+      },
+    },
+  });
+
   // 11. Historique validé de ce contrôle (six semaines) : alimente les
   //     indicateurs consolidés (valeurs validées, objectif, écart avec AfriGes).
   const historique = [

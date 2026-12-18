@@ -375,6 +375,43 @@ const SHOTS: Shot[] = [
       p.locator("main").getByText(/^Déclaration de TVA/).first(),
     ],
   },
+  {
+    // Nécessite AfriGes local avec les livraisons de démonstration « DEMO-GUIDE-… ».
+    id: "activites-afriges-livraisons",
+    account: "collaborateur",
+    path: async () => "/activites/occurrences/guide-act-inst-livraisons",
+    scale: 0.8,
+    ready: async (p) => {
+      await p.locator("main").getByText(/^Pré-rempli avec AfriGes/).first().waitFor({ timeout: 60_000 });
+      await p.locator("main").getByText("1. Livraisons en retard").first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await p.evaluate(() => window.scrollBy(0, -70));
+    },
+    badges: { 1: "left", 2: "left", 3: "left", 4: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/^Objectif/i).first(),
+      p.locator("main").getByText(/^Pré-rempli avec AfriGes/).first(),
+      p.locator("main").getByText(/^Pré-rempli avec AfriGes/).nth(1),
+      p.locator("main").getByText("4. Actions sur les retards et anomalies").first(),
+    ],
+  },
+  {
+    id: "activites-afriges-livraisons-donnees",
+    account: "collaborateur",
+    path: async () => "/activites/occurrences/guide-act-inst-livraisons",
+    scale: 0.7,
+    ready: async (p) => {
+      await p.locator("main").getByText(/^Données liées/).first().waitFor({ timeout: 60_000 });
+      await p.locator("main").getByText(/^Données liées/).first().evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await p.evaluate(() => window.scrollBy(0, -40));
+    },
+    badges: { 1: "left", 2: "left", 3: "left", 4: "left" },
+    markers: (p) => [
+      p.locator("main").getByText(/^Données liées/).first(),
+      p.locator("main").getByText("Livraisons en retard (date souhaitée dépassée)", { exact: true }).first(),
+      p.locator("main").getByText(/^Livraisons en anomalie\s*\(\d+\)$/).first(),
+      p.locator("main").getByText(/^À préparer\s*\(\d+\)$/).first(),
+    ],
+  },
   // Versions téléphone des autres chapitres (sélecteur ordinateur / téléphone du guide).
   {
     id: "connexion-mobile",

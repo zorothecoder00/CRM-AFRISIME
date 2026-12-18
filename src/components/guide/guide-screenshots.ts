@@ -225,6 +225,26 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
       "État de la déclaration de TVA du mois précédent",
     ],
   },
+  "activites-afriges-livraisons": {
+    title: "Suivi des livraisons : la checklist",
+    caption: "Un suivi des livraisons en cours : retards, anomalies et commandes à préparer arrivent pré-remplis depuis AfriGes.",
+    markers: [
+      "Objectif de l'étape : aucune livraison en retard",
+      "Valeur pré-remplie avec le chiffre AfriGes, à vérifier puis enregistrer",
+      "Chaque étape chiffrée reprend un chiffre AfriGes différent (ici les livraisons en anomalie)",
+      "Le collaborateur explique chaque retard ou anomalie et la suite donnée",
+    ],
+  },
+  "activites-afriges-livraisons-donnees": {
+    title: "Suivi des livraisons : les chiffres AfriGes",
+    caption: "Plus bas sur la même fiche : les commandes et tournées d'AfriGes, sans ressaisie.",
+    markers: [
+      "Données liées : livraisons d'AfriGes depuis l'occurrence précédente",
+      "Indicateurs (en rouge : à traiter), dont les livraisons en retard",
+      "Livraisons en anomalie : arrêt non effectué ou incident de tournée, avec le motif",
+      "Commandes à préparer, avec client, montant, lieu et date souhaitée",
+    ],
+  },
   "activites-anomalie": {
     title: "Anomalies signalées sur une activité",
     caption: "Une clôture de caisse validée, contrôlée après coup, vue par la Direction.",
