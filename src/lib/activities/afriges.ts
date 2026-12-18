@@ -56,7 +56,7 @@ type AfrigesReponse = {
   titre: string;
   pointDeVente: { code: string; nom: string } | null;
   indicateurs: AfrigesIndicateur[];
-  listes: { titre: string; vide: string; total?: number; elements: { libelle: string; detail?: string; alerte?: boolean }[] }[];
+  listes: { titre: string; vide: string; total?: number; conserver?: boolean; elements: { libelle: string; detail?: string; alerte?: boolean }[] }[];
   note?: string;
   demandeAchat?: { reference: string; statut: string } | null;
 };
@@ -133,6 +133,7 @@ export async function loadAfrigesData(
         empty: l.vide,
         items: l.elements.map((e) => ({ label: e.libelle, detail: e.detail, warn: e.alerte })),
         total: l.total,
+        ...(l.conserver ? { keep: true } : {}),
       })),
       note: data.note,
       external: true,

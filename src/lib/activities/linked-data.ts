@@ -70,8 +70,11 @@ export const LIEN_DONNEES_PERMISSION: Record<Exclude<LienDonnees, "AUCUNE">, str
 
 export type LinkedIndicator = { label: string; value: string; warn?: boolean };
 export type LinkedItem = { label: string; detail?: string; href?: string; warn?: boolean };
-/** `total` : nombre réel d'éléments quand la source a tronqué la liste. */
-export type LinkedList = { title: string; empty: string; items: LinkedItem[]; total?: number };
+/**
+ * `total` : nombre réel d'éléments quand la source a tronqué la liste.
+ * `keep` : liste gardée dans la soumission (pièce de contrôle, ex. journal des clôtures AfriGes).
+ */
+export type LinkedList = { title: string; empty: string; items: LinkedItem[]; total?: number; keep?: boolean };
 export type LinkedData = {
   type: Exclude<LienDonnees, "AUCUNE">;
   titre: string;
@@ -98,6 +101,8 @@ export type LinkedDataSnapshot = {
   du: string;
   au: string;
   indicateurs: { label: string; value: string }[];
+  /** Listes marquées `keep`, telles qu'au moment de soumettre. */
+  listes?: { titre: string; total?: number; elements: { label: string; detail?: string; warn?: boolean }[] }[];
   erreur?: string;
 };
 
@@ -342,6 +347,13 @@ export function toSnapshot(data: LinkedData): LinkedDataSnapshot {
     du: data.du.toISOString(),
     au: data.au.toISOString(),
     indicateurs: data.indicators.map(({ label, value }) => ({ label, value })),
+    ...(data.lists.some((l) => l.keep)
+      ? {
+          listes: data.lists
+            .filter((l) => l.keep)
+            .map((l) => ({ titre: l.title, total: l.total, elements: l.items.map(({ label, detail, warn }) => ({ label, detail, warn })) })),
+        }
+      : {}),
     ...(data.erreur ? { erreur: data.erreur } : {}),
   };
 }

@@ -70,6 +70,7 @@ export function LinkedDataPanel({ data }: { data: LinkedData }) {
             <p className="font-medium">
               {list.title}
               {total > 0 && <span className="ml-1.5 text-xs font-normal text-muted-foreground">({total})</span>}
+              {list.keep && <span className="ml-1.5 text-xs font-normal text-muted-foreground">· gardé dans la soumission</span>}
             </p>
             {list.items.length === 0 ? (
               <p className="text-xs text-muted-foreground">{list.empty}</p>
@@ -114,6 +115,20 @@ export function LinkedDataSnapshotView({ snapshot }: { snapshot: LinkedDataSnaps
       ) : (
         <p className="text-xs">{snapshot.indicateurs.map((i) => `${i.label} : ${i.value}`).join(" · ")}</p>
       )}
+      {snapshot.listes?.map((l) => (
+        <details key={l.titre} className="group text-xs">
+          <summary className="cursor-pointer text-primary hover:underline">
+            {l.titre} ({l.total ?? l.elements.length}) <span className="text-muted-foreground">— tel qu&apos;à la soumission</span>
+          </summary>
+          {l.elements.length === 0 ? (
+            <p className="mt-1 text-muted-foreground">Aucun élément.</p>
+          ) : (
+            <div className="mt-1">
+              <ItemList items={l.elements} />
+            </div>
+          )}
+        </details>
+      ))}
     </div>
   );
 }
