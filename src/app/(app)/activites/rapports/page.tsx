@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UrlPagination } from "@/components/ui/url-pagination";
 import { ActivityFiltersBar } from "@/components/activities/activity-filters";
+import { loadPointDeVenteOptions } from "@/lib/activities/consolidated";
 import { canExportActivities, canReadAllActivities } from "@/lib/activities/access";
 import { getActivitySettings } from "@/lib/activities/engine";
 import { computeKpis, formatRate } from "@/lib/activities/kpi";
@@ -156,11 +157,12 @@ export default async function ActivityReportsPage({
   }
 
   const where = buildInstanceWhere(filters, user, period, now);
-  const [settings, options, total, allRows] = await Promise.all([
+  const [settings, options, total, allRows, pointsDeVente] = await Promise.all([
     getActivitySettings(),
     loadFilterOptions(),
     prisma.activityInstance.count({ where }),
     loadReportRows(where),
+    loadPointDeVenteOptions(),
   ]);
   const k = computeKpis(allRows, now, settings.delaiValidationHeures);
   const rows = allRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -177,6 +179,7 @@ export default async function ActivityReportsPage({
           users={options.users}
           schedules={options.schedules}
           categories={options.categories}
+          pointsDeVente={pointsDeVente}
           showSearch
         />
         {canExportActivities(user) && (

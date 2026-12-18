@@ -132,7 +132,7 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
     title: "Tableau de bord des activités",
     caption: "Les indicateurs de la Direction pour le mois en cours.",
     markers: [
-      "Filtres : période, département, collaborateur, superviseur, catégorie, priorité, type, statut, programmation, point de vente",
+      "Filtres : période, département, collaborateur, superviseur, catégorie, priorité, type, statut, programmation (et point de vente si des activités y sont rattachées)",
       "Exports PDF et Excel des données filtrées",
       "Chiffres clés de la période",
       "Indicateurs, avec le détail de leur calcul",
@@ -142,7 +142,7 @@ export const GUIDE_SCREENSHOTS: Record<string, GuideScreenshot> = {
     title: "Indicateurs consolidés",
     caption: "Les chiffres d'AfriGes tels que validés dans les activités, pour le mois en cours.",
     markers: [
-      "Filtres habituels, plus le point de vente AfriGes",
+      "Filtres habituels (et point de vente AfriGes si des activités y sont rattachées)",
       "Exports PDF et Excel",
       "Une carte par domaine : dernières valeurs validées et objectifs atteints",
       "Chaque indicateur : valeur validée, objectif, évolution, écart avec AfriGes, date et valideur",

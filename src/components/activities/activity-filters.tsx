@@ -41,7 +41,11 @@ export function ActivityFiltersBar({
   users: Option[];
   schedules: Option[];
   categories: Option[];
-  /** Points de vente AfriGes des modèles : le filtre n'apparaît que si la liste est fournie. */
+  /**
+   * Points de vente AfriGes des modèles. Le filtre n'apparaît que si au moins une
+   * activité est rattachée à un point de vente (ou si le filtre est déjà actif) :
+   * sans point de vente, il n'aurait que « tous » et « toute l'entreprise ».
+   */
   pointsDeVente?: Option[];
   showSearch?: boolean;
 }) {
@@ -161,11 +165,11 @@ export function ActivityFiltersBar({
             ))}
           </select>
         )}
-        {pointsDeVente && (
+        {((pointsDeVente?.length ?? 0) > 0 || filters.pdv) && (
           <select name="pdv" defaultValue={filters.pdv ?? ""} className={`${SELECT_CLASS} max-w-64`} aria-label="Point de vente">
             <option value="">Tous points de vente</option>
             <option value={PDV_ENTREPRISE}>{"Toute l'entreprise (sans point de vente)"}</option>
-            {pointsDeVente.map((p) => (
+            {(pointsDeVente ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.label}
               </option>
