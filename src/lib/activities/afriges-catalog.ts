@@ -39,6 +39,7 @@ export const AFRIGES_CHIFFRES: Record<AfrigesLien, { cle: string; label: string 
     { cle: "decaissements", label: "Dépenses / décaissements" },
     { cle: "ventes_cloturees", label: "Ventes des clôtures" },
     { cle: "clotures_avec_ecart", label: "Clôtures avec écart" },
+    { cle: "clotures_non_comptees", label: "Clôtures sans comptage réel" },
     { cle: "sessions_non_cloturees", label: "Caisses ouvertes depuis plus de 24 h" },
   ],
   AFRIGES_VENTES: [
