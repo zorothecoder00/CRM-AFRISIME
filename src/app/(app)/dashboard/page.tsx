@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/objectives/progress-bar";
 import { objectiveProgress } from "@/lib/objective-progress";
 import { KpiCard } from "@/components/ui/kpi-card";
-import { computeWorkload } from "@/lib/workload";
+import { computeWorkload, WORKLOAD_TASK_SELECT } from "@/lib/workload";
 import { cn } from "@/lib/utils";
 import { BRAND_CARD_BG } from "@/lib/card-tones";
 import { toneForAdminRequestStatus } from "@/lib/status-tone";
@@ -213,15 +213,7 @@ export default async function DashboardPage() {
     }),
     prisma.task.findMany({
       where: mineFilter,
-      select: {
-        statut: true,
-        tempsEstimeHeures: true,
-        tempsReelHeures: true,
-        responsablePrincipalId: true,
-        createdAt: true,
-        updatedAt: true,
-        assignees: { select: { userId: true } },
-      },
+      select: WORKLOAD_TASK_SELECT,
     }),
     prisma.leave.findMany({ where: { userId, statut: "APPROUVE" } }),
     prisma.projectMember.findMany({ where: { userId }, select: { projectId: true } }),

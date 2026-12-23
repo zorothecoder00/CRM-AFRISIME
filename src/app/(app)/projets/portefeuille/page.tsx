@@ -68,12 +68,13 @@ export default async function PortfolioPage({
   const currentUrl = `/projets/portefeuille${filterQuery ? `?${filterQuery}` : ""}`;
   const session = await getAppSession();
   const scope = projectVisibilityWhere(session!.user.roleKey, session!.user.id);
-  const devise = await getOrganizationDevise();
+  const [devise, allowedDepartmentIds] = await Promise.all([
+    getOrganizationDevise(),
+    getUserEntityScope(session!.user.id, session!.user.permissions).then((s) => getAllowedDepartmentIds(s)),
+  ]);
 
   const andClauses: Prisma.ProjectWhereInput[] = [{ deletedAt: null }];
   if (scope) andClauses.push(scope);
-  const entityScope = await getUserEntityScope(session!.user.id, session!.user.permissions);
-  const allowedDepartmentIds = await getAllowedDepartmentIds(entityScope);
   if (allowedDepartmentIds) {
     andClauses.push({ departmentId: { in: allowedDepartmentIds } });
   }

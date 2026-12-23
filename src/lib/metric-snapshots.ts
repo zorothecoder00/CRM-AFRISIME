@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { computeWorkload } from "@/lib/workload";
+import { computeWorkload, WORKLOAD_TASK_SELECT } from "@/lib/workload";
 
 const ACTIVE_TASK_STATUSES = ["A_FAIRE", "EN_COURS", "EN_REVISION", "BLOQUEE"];
 
@@ -50,7 +50,7 @@ export async function captureDailySnapshots() {
       where: { isActive: true },
       include: { role: true },
     }),
-    prisma.task.findMany({ include: { assignees: { select: { userId: true } } } }),
+    prisma.task.findMany({ select: WORKLOAD_TASK_SELECT }),
     prisma.leave.findMany({ where: { statut: "APPROUVE" } }),
     prisma.crmOpportunity.findMany({
       where: { statut: { notIn: ["GAGNEE", "PERDUE"] } },

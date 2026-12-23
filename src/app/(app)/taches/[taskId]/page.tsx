@@ -62,66 +62,66 @@ export default async function TaskDetailPage({
    * activité du jour doit ramener sur Ma journée, pas sur /taches. */
   searchParams: Promise<{ from?: string }>;
 }) {
-  const { taskId } = await params;
-  // Departement destinataire (facultatif) propose a l'ajout d'un document.
-  const departmentOptions = (
-    await prisma.department.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } })
-  ).map((d) => ({ id: d.id, label: d.name }));
-  const { from } = await searchParams;
-  const session = await getAppSession();
+  const [{ taskId }, { from }, session] = await Promise.all([params, searchParams, getAppSession()]);
 
-  const task = await prisma.task.findUnique({
-    where: { id: taskId },
-    include: {
-      project: { include: { members: { include: { user: true } } } },
-      section: true,
-      responsablePrincipal: true,
-      assignees: { include: { user: true } },
-      checklistItems: { include: { responsable: true }, orderBy: { ordre: "asc" } },
-      subTasks: {
-        where: { deletedAt: null },
-        include: {
-          responsablePrincipal: { select: { name: true } },
-          assignees: { select: { userId: true } },
+  const [task, departments, allowedDepartmentIds, tags, roles] = await Promise.all([
+    prisma.task.findUnique({
+      where: { id: taskId },
+      include: {
+        project: { include: { members: { include: { user: true } } } },
+        section: true,
+        responsablePrincipal: true,
+        assignees: { include: { user: true } },
+        checklistItems: { include: { responsable: true }, orderBy: { ordre: "asc" } },
+        subTasks: {
+          where: { deletedAt: null },
+          include: {
+            responsablePrincipal: { select: { name: true } },
+            assignees: { select: { userId: true } },
+          },
+          orderBy: { createdAt: "asc" },
         },
-        orderBy: { createdAt: "asc" },
-      },
-      comments: {
-        include: { author: true, reactions: { include: { user: true } } },
-        orderBy: { createdAt: "asc" },
-      },
-      documents: {
-        include: { uploadedBy: true, uploadedByContact: true, meeting: true, _count: { select: { versions: true } } },
-      },
-      dependsOn: { include: { dependsOnTask: true } },
-      externalContact: true,
-      objective: true,
-      plan: true,
-      courrier: true,
-      meetingDecision: { include: { meeting: true } },
-      adminRequest: true,
-      indicators: { orderBy: { createdAt: "asc" } },
-      // Demande utilisateur — une fois planifiée (voir ScheduleTaskDialog),
-      // la tâche disparaît de "à planifier" et son créneau (heure, pas
-      // seulement la date) n'était visible/ajustable nulle part depuis la
-      // fiche tâche (voir TaskCreneauSection).
-      personalPlanningEntries: { orderBy: { dateDebut: "asc" }, take: 1, select: { id: true, dateDebut: true, dateFin: true } },
-      validationRun: {
-        include: {
-          workflow: { include: { steps: { orderBy: { ordre: "asc" } } } },
-          approvals: { include: { approver: true, step: true } },
+        comments: {
+          include: { author: true, reactions: { include: { user: true } } },
+          orderBy: { createdAt: "asc" },
+        },
+        documents: {
+          include: { uploadedBy: true, uploadedByContact: true, meeting: true, _count: { select: { versions: true } } },
+        },
+        dependsOn: { include: { dependsOnTask: true } },
+        externalContact: true,
+        objective: true,
+        plan: true,
+        courrier: true,
+        meetingDecision: { include: { meeting: true } },
+        adminRequest: true,
+        indicators: { orderBy: { createdAt: "asc" } },
+        // Demande utilisateur — une fois planifiée (voir ScheduleTaskDialog),
+        // la tâche disparaît de "à planifier" et son créneau (heure, pas
+        // seulement la date) n'était visible/ajustable nulle part depuis la
+        // fiche tâche (voir TaskCreneauSection).
+        personalPlanningEntries: { orderBy: { dateDebut: "asc" }, take: 1, select: { id: true, dateDebut: true, dateFin: true } },
+        validationRun: {
+          include: {
+            workflow: { include: { steps: { orderBy: { ordre: "asc" } } } },
+            approvals: { include: { approver: true, step: true } },
+          },
         },
       },
-    },
-  });
+    }),
+    // Departement destinataire (facultatif) propose a l'ajout d'un document.
+    prisma.department.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    getUserEntityScope(session!.user.id, session!.user.permissions).then((s) => getAllowedDepartmentIds(s)),
+    getTagsFor("Task", taskId),
+    prisma.role.findMany({ select: { key: true, label: true } }),
+  ]);
+  const departmentOptions = departments.map((d) => ({ id: d.id, label: d.name }));
 
   if (!task) {
     notFound();
   }
 
   // Isolation multi-entites (cahier des charges V2.2 §22) — voir entity-scope.ts.
-  const entityScope = await getUserEntityScope(session!.user.id, session!.user.permissions);
-  const allowedDepartmentIds = await getAllowedDepartmentIds(entityScope);
   if (allowedDepartmentIds && !allowedDepartmentIds.includes(task.project.departmentId)) {
     notFound();
   }
@@ -139,12 +139,11 @@ export default async function TaskDetailPage({
   // pas changer dateDebut/echeance directement (voir updateTask), seulement
   // en faire la demande (TaskDateChangeRequestDialog).
   const isOwner = isResponsable || isAssignee;
-  const tags = await getTagsFor("Task", task.id);
 
   const canAssign = session!.user.permissions.includes(PERMISSIONS.TASK_ASSIGN);
   // Une etape sans libelle (chaine vide saisie dans le circuit) doit
   // retomber sur le libelle du role approbateur, pas s'afficher vide.
-  const roleLabels = new Map((await prisma.role.findMany({ select: { key: true, label: true } })).map((r) => [r.key as string, r.label]));
+  const roleLabels = new Map(roles.map((r) => [r.key as string, r.label]));
 
   const [otherTasks, historyEntries, externalCandidates, projectMembers, activeUsers, pendingDateChangeRequests] = await Promise.all([
     prisma.task.findMany({

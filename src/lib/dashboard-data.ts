@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { computeWorkload, type UserWorkload } from "@/lib/workload";
+import { computeWorkload, type UserWorkload, WORKLOAD_TASK_SELECT } from "@/lib/workload";
 import { TaskStatus } from "@/generated/prisma/enums";
 
 const ACTIVE_TASK_STATUSES: TaskStatus[] = [
@@ -71,7 +71,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       where: { isActive: true },
       include: { role: true },
     }),
-    prisma.task.findMany({ include: { assignees: { select: { userId: true } } } }),
+    prisma.task.findMany({ select: WORKLOAD_TASK_SELECT }),
     prisma.leave.findMany({ where: { statut: "APPROUVE" } }),
     prisma.leave.findMany({
       where: { statut: "APPROUVE", dateDebut: { lte: monthEnd }, dateFin: { gte: monthStart } },

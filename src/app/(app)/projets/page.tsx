@@ -46,7 +46,10 @@ export default async function ProjetsPage({
   const canDelete = session!.user.permissions.includes(PERMISSIONS.PROJECT_DELETE);
   const scope = projectVisibilityWhere(session!.user.roleKey, session!.user.id);
   const onlyMine = mine === "1";
-  const devise = await getOrganizationDevise();
+  const [devise, allowedDepartmentIds] = await Promise.all([
+    getOrganizationDevise(),
+    getUserEntityScope(userId, session!.user.permissions).then((s) => getAllowedDepartmentIds(s)),
+  ]);
 
   // Filtre "Mes projets" : responsable OU membre, combiné avec le scope des
   // rôles externes qui a déjà son propre filtre (déjà restreint aux projets
@@ -57,8 +60,6 @@ export default async function ProjetsPage({
     andClauses.push({ OR: [{ responsableId: userId }, { members: { some: { userId } } }] });
   }
   // Isolation multi-entites (cahier des charges V2.2 §22) — voir entity-scope.ts.
-  const entityScope = await getUserEntityScope(userId, session!.user.permissions);
-  const allowedDepartmentIds = await getAllowedDepartmentIds(entityScope);
   if (allowedDepartmentIds) {
     andClauses.push({ departmentId: { in: allowedDepartmentIds } });
   }

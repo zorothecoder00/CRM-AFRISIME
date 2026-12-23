@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { computeWorkload } from "@/lib/workload";
+import { computeWorkload, WORKLOAD_TASK_SELECT } from "@/lib/workload";
 import { computeScopePilotage } from "@/lib/pilotage-levels";
 import { collectDescendantIds } from "@/lib/department-tree";
 import { getDeviseForDepartment } from "@/lib/currency";
@@ -343,7 +343,7 @@ export async function getReportData(type: ReportType, params: { targetId?: strin
   if (type === "CHARGE_TRAVAIL") {
     const [users, tasks, leaves] = await Promise.all([
       prisma.user.findMany({ where: { isActive: true }, include: { role: true }, orderBy: { name: "asc" } }),
-      prisma.task.findMany({ include: { assignees: { select: { userId: true } } } }),
+      prisma.task.findMany({ select: WORKLOAD_TASK_SELECT }),
       prisma.leave.findMany({ where: { statut: "APPROUVE" } }),
     ]);
     const workload = computeWorkload(

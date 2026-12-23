@@ -3,7 +3,7 @@ import { subDays } from "date-fns";
 import { getAppSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PERMISSIONS } from "@/lib/permissions";
-import { computeWorkload, ACTIVE_TASK_STATUSES } from "@/lib/workload";
+import { computeWorkload, ACTIVE_TASK_STATUSES, WORKLOAD_TASK_SELECT } from "@/lib/workload";
 import { computeScopePilotage, getDepartmentScope } from "@/lib/pilotage-levels";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,7 @@ export default async function WorkforceControlPage() {
 
   const [users, allTasks, allDepartments] = await Promise.all([
     prisma.user.findMany({ where: { isActive: true }, include: { role: true } }),
-    prisma.task.findMany({ include: { assignees: { select: { userId: true } } } }),
+    prisma.task.findMany({ select: { ...WORKLOAD_TASK_SELECT, completedAt: true, echeance: true } }),
     prisma.department.findMany({ select: { id: true, name: true, parentId: true } }),
   ]);
 

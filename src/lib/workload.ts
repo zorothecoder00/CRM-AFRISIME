@@ -18,6 +18,20 @@ export function classifyWorkload(tauxOccupation: number): WorkloadStatus {
   return "CHARGE_NORMALE";
 }
 
+/**
+ * Colonnes de Task lues par computeWorkload — à passer en `select` pour ne
+ * pas charger les descriptions et autres champs volumineux de chaque tâche.
+ */
+export const WORKLOAD_TASK_SELECT = {
+  statut: true,
+  tempsEstimeHeures: true,
+  tempsReelHeures: true,
+  responsablePrincipalId: true,
+  createdAt: true,
+  updatedAt: true,
+  assignees: { select: { userId: true } },
+} as const;
+
 export type WorkloadTaskInput = {
   statut: string;
   tempsEstimeHeures: number | null;

@@ -56,11 +56,11 @@ export default async function TachesPage({
   // Filtre annuel/mensuel — sur début OU échéance (voir andClauses plus bas).
   const dateRange = buildDateRangeFilter(annee, mois);
 
-  let vue = vueParam;
-  if (!vue) {
-    const me = await prisma.user.findUnique({ where: { id: userId }, select: { defaultTaskView: true } });
-    vue = me?.defaultTaskView ?? "liste";
-  }
+  const [me, allowedDepartmentIds] = await Promise.all([
+    vueParam ? null : prisma.user.findUnique({ where: { id: userId }, select: { defaultTaskView: true } }),
+    getUserEntityScope(userId, session!.user.permissions).then((s) => getAllowedDepartmentIds(s)),
+  ]);
+  const vue = vueParam || (me?.defaultTaskView ?? "liste");
 
   // Chemin courant (vue resolue + filtres) transmis en ?from= aux raccourcis
   // Calendrier / Charge de travail, pour que leur lien de retour ramene ici
@@ -79,8 +79,6 @@ export default async function TachesPage({
     andClauses.push({ OR: [{ responsablePrincipalId: userId }, { assignees: { some: { userId } } }] });
   }
   // Isolation multi-entites (cahier des charges V2.2 §22) — voir entity-scope.ts.
-  const entityScope = await getUserEntityScope(userId, session!.user.permissions);
-  const allowedDepartmentIds = await getAllowedDepartmentIds(entityScope);
   if (allowedDepartmentIds) {
     andClauses.push({ project: { departmentId: { in: allowedDepartmentIds } } });
   }

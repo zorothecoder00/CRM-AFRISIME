@@ -981,6 +981,7 @@ model TeamMember {
   @@unique([teamId, userId])
   @@index([teamId])
   @@index([organizationId])
+  @@index([userId])
 }
 
 // Organizational Designer (cahier des charges V3.0 §21) — concevoir
@@ -1849,6 +1850,7 @@ model Project {
   @@index([statut])
   @@index([organizationId])
   @@index([deletedAt])
+  @@index([programmeId])
 }
 
 // Tableau blanc collaboratif (cahier des charges §7) — un canevas par projet,
@@ -1887,6 +1889,7 @@ model ProjectMember {
 
   @@unique([projectId, userId])
   @@index([organizationId])
+  @@index([userId])
 }
 
 // Partenaires structures d'un projet (Project Studio §62, Project
@@ -2766,6 +2769,7 @@ model TaskAssignee {
 
   @@id([taskId, userId])
   @@index([organizationId])
+  @@index([userId])
 }
 
 model ChecklistItem {
@@ -2786,6 +2790,7 @@ model ChecklistItem {
   createdAt      DateTime              @default(now())
 
   @@index([organizationId])
+  @@index([taskId])
 }
 
 model TaskComment {
@@ -2824,6 +2829,7 @@ model TaskDependency {
 
   @@unique([taskId, dependsOnTaskId])
   @@index([organizationId])
+  @@index([dependsOnTaskId])
 }
 
 // Circuit de validation configurable (cahier des charges §9, ex: Demande →
@@ -3171,6 +3177,7 @@ model MeetingParticipant {
 
   @@id([meetingId, userId])
   @@index([organizationId])
+  @@index([userId])
 }
 
 // Une décision/action peut donner naissance à une Task (cahier des charges
@@ -3969,6 +3976,7 @@ model ConversationParticipant {
 
   @@id([conversationId, userId])
   @@index([organizationId])
+  @@index([userId])
 }
 
 // Piece jointe (cahier des charges §11 : « partage de fichiers ») portee
@@ -4003,6 +4011,7 @@ model Message {
   @@index([conversationId])
   @@index([organizationId])
   @@index([deletedAt])
+  @@index([conversationId, createdAt])
 }
 
 // Réaction à un message ou à un commentaire de tâche — exactement un des
@@ -4028,6 +4037,8 @@ model Reaction {
   @@unique([userId, taskCommentId, emoji])
   @@unique([userId, messageId, emoji])
   @@index([organizationId])
+  @@index([taskCommentId])
+  @@index([messageId])
 }
 
 // Notifications in-app (cahier des charges §18). `entityType`/`entityId`
@@ -4057,6 +4068,7 @@ model Notification {
   @@unique([userId, type, entityType, entityId])
   @@index([userId, isRead])
   @@index([organizationId])
+  @@index([userId, createdAt])
 }
 
 // Abonnement Web Push (canal PUSH) — un navigateur/appareil enregistre son
@@ -7255,6 +7267,7 @@ model PersonalPlanningEntryParticipant {
 
   @@id([entryId, userId])
   @@index([organizationId])
+  @@index([userId])
 }
 
 // §22 — bilan de fin de journee : notes personnelles libres (raisons d'un
