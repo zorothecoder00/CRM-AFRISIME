@@ -44,7 +44,7 @@ import { resolveDailyCapacity, computeDailyCharge, computePlanningHealthBreakdow
 import { meetingToEntryRow } from "@/lib/personal-planning-meetings";
 import { toPersonalPlanningEntryRow, TACHE_DEPENDENCIES_SELECT } from "@/lib/personal-planning-rows";
 import { findNonWorkingDaysInRange } from "@/lib/personal-planning-holidays";
-import { findScheduleConflict } from "@/lib/personal-planning-conflicts";
+import { findScheduleConflicts } from "@/lib/personal-planning-conflicts";
 import { PersonalPlanningConflictsCard } from "@/components/personal-planning/personal-planning-conflicts-card";
 import { countReporteesToday } from "@/lib/personal-planning-reportees";
 import { computeTaskHealthStats } from "@/lib/personal-planning-task-stats";
@@ -314,8 +314,9 @@ export default async function PlanningPersonnelPage({
   // "À venir" où la plage s'étend sur ±2 ans (voir rangeStart/rangeEnd plus
   // haut), non pertinent pour une carte "conflits de la période courante".
   const conflictCandidates = isEnRetard || isAVenir ? [] : allEntries.filter((e) => e.type !== "RESERVE" && !e.meetingHref);
-  const conflictLabels = await Promise.all(
-    conflictCandidates.map((e) => findScheduleConflict(userId, new Date(e.dateDebut), new Date(e.dateFin), e.id))
+  const conflictLabels = await findScheduleConflicts(
+    userId,
+    conflictCandidates.map((e) => ({ id: e.id, dateDebut: new Date(e.dateDebut), dateFin: new Date(e.dateFin) }))
   );
   const conflictsRaw = conflictCandidates
     .map((entry, i) => ({ entry, conflictWith: conflictLabels[i] }))

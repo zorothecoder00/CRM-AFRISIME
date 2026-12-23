@@ -71,14 +71,6 @@ const ACTIVE_STATUSES: TaskStatus[] = [
 export default async function DashboardPage() {
   const session = await getAppSession();
   const userId = session!.user.id;
-  const briefing = await generateDailyBriefing(userId);
-  const topActions = await computeTop5Actions(userId);
-  // Activités récurrentes : rien n'est affiché si la personne n'a rien en cours ni à contrôler.
-  const activities = await loadPersonalActivitySummary({
-    id: userId,
-    permissions: session!.user.permissions,
-    departmentId: session!.user.departmentId,
-  });
 
   const now = new Date();
   const todayStart = startOfDay(now);
@@ -93,6 +85,9 @@ export default async function DashboardPage() {
   const twoWeeksEnd = endOfDay(new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000));
 
   const [
+    briefing,
+    topActions,
+    activities,
     todayTasks,
     overdueTasks,
     weekTasks,
@@ -111,6 +106,14 @@ export default async function DashboardPage() {
     workloadLeaves,
     myProjectMemberships,
   ] = await Promise.all([
+    generateDailyBriefing(userId),
+    computeTop5Actions(userId),
+    // Activités récurrentes : rien n'est affiché si la personne n'a rien en cours ni à contrôler.
+    loadPersonalActivitySummary({
+      id: userId,
+      permissions: session!.user.permissions,
+      departmentId: session!.user.departmentId,
+    }),
     prisma.task.findMany({
       where: {
         ...mineFilter,
@@ -202,9 +205,25 @@ export default async function DashboardPage() {
       where: { statut: "EN_ATTENTE", step: { approverRole: session!.user.roleKey as never }, run: { statut: "EN_COURS" } },
       include: { run: { include: { task: true } }, step: true },
     }),
-    prisma.user.findMany({ where: { isActive: true }, include: { role: true } }),
-    prisma.task.findMany({ include: { assignees: { select: { userId: true } } } }),
-    prisma.leave.findMany({ where: { statut: "APPROUVE" } }),
+    // Charge de travail : seule celle de l'utilisateur est affichée ici, inutile
+    // de lire les tâches et congés de toute l'organisation.
+    prisma.user.findMany({
+      where: { id: userId, isActive: true },
+      select: { id: true, name: true, capaciteHebdomadaireHeures: true, role: { select: { label: true } } },
+    }),
+    prisma.task.findMany({
+      where: mineFilter,
+      select: {
+        statut: true,
+        tempsEstimeHeures: true,
+        tempsReelHeures: true,
+        responsablePrincipalId: true,
+        createdAt: true,
+        updatedAt: true,
+        assignees: { select: { userId: true } },
+      },
+    }),
+    prisma.leave.findMany({ where: { userId, statut: "APPROUVE" } }),
     prisma.projectMember.findMany({ where: { userId }, select: { projectId: true } }),
   ]);
 

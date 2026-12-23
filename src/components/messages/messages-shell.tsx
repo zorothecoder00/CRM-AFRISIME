@@ -12,7 +12,8 @@ import { UserAvatar } from "@/components/messages/user-avatar";
 // deux sous ce layout) a intervalle regulier. router.refresh() re-fetch les
 // donnees sans perdre l'etat local des composants client (ex: le brouillon
 // en cours de frappe dans le composer).
-const POLL_INTERVAL_MS = 5_000;
+// Suspendu quand l'onglet est masque, avec rattrapage immediat au retour.
+const POLL_INTERVAL_MS = 10_000;
 
 export type ConversationListItem = {
   id: string;
@@ -55,8 +56,15 @@ export function MessagesShell({
   const hasActiveThread = !!activeId;
 
   useEffect(() => {
-    const id = setInterval(() => router.refresh(), POLL_INTERVAL_MS);
-    return () => clearInterval(id);
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    const id = setInterval(refreshIfVisible, POLL_INTERVAL_MS);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
   }, [router]);
 
   return (

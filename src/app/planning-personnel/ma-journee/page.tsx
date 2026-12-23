@@ -12,7 +12,7 @@ import type { PersonalPlanningReferenceData } from "@/components/personal-planni
 import { resolveDailyCapacity, computeDailyCharge, computePlanningHealth, groupSchedulesByWeekday } from "@/lib/personal-planning-workload";
 import { ACTIVE_TASK_STATUSES } from "@/lib/workload";
 import { meetingToEntryRow } from "@/lib/personal-planning-meetings";
-import { findScheduleConflict } from "@/lib/personal-planning-conflicts";
+import { findScheduleConflicts } from "@/lib/personal-planning-conflicts";
 import { PersonalPlanningConflictsCard } from "@/components/personal-planning/personal-planning-conflicts-card";
 import { countReporteesToday } from "@/lib/personal-planning-reportees";
 import { toPersonalPlanningEntryRow, TACHE_DEPENDENCIES_SELECT } from "@/lib/personal-planning-rows";
@@ -141,8 +141,9 @@ export default async function MaJourneePage() {
   // §42 — conflits détectés parmi les activités réelles du jour (ni
   // réservations système, ni réunions — non éditables depuis ce dialogue).
   const realTodayEntries = entries.filter((e) => e.type !== "RESERVE" && !e.meetingHref);
-  const conflictLabels = await Promise.all(
-    realTodayEntries.map((e) => findScheduleConflict(userId, new Date(e.dateDebut), new Date(e.dateFin), e.id))
+  const conflictLabels = await findScheduleConflicts(
+    userId,
+    realTodayEntries.map((e) => ({ id: e.id, dateDebut: new Date(e.dateDebut), dateFin: new Date(e.dateFin) }))
   );
   const conflicts = realTodayEntries
     .map((entry, i) => ({ entry, conflictWith: conflictLabels[i] }))

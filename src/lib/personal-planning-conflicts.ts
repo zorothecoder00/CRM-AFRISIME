@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { formatMinutesOfDay, listFreeWindowsForDay } from "@/lib/personal-planning-slot-suggestion";
+import { matchScheduleConflicts, type ConflictSlot } from "@/lib/personal-planning-conflict-matching";
 
 // Meme duree par defaut que personal-planning-slot-suggestion.ts et
 // meeting.actions.ts — Meeting n'a pas de champ duree stocke.
@@ -65,6 +66,52 @@ export async function findScheduleConflict(
     };
   }
   return null;
+}
+
+/**
+ * Même règle que findScheduleConflict pour plusieurs activités à la fois :
+ * deux requêtes au total (toute la plage couverte) puis comparaison en
+ * mémoire, au lieu de deux requêtes par activité affichée. Résultat aligné
+ * sur l'ordre de `slots`.
+ */
+export async function findScheduleConflicts(userId: string, slots: ConflictSlot[]): Promise<(ScheduleConflict | null)[]> {
+  if (slots.length === 0) return [];
+  const min = new Date(Math.min(...slots.map((s) => s.dateDebut.getTime())));
+  const max = new Date(Math.max(...slots.map((s) => s.dateFin.getTime())));
+
+  const [entries, meetings] = await Promise.all([
+    prisma.personalPlanningEntry.findMany({
+      where: {
+        userId,
+        statut: { notIn: ["TERMINEE", "ANNULEE"] },
+        dateDebut: { lt: max },
+        dateFin: { gt: min },
+      },
+      select: { id: true, titre: true, dateDebut: true, dateFin: true },
+      orderBy: [{ dateDebut: "asc" }, { id: "asc" }],
+    }),
+    prisma.meeting.findMany({
+      where: { participants: { some: { userId } }, dateHeure: { gte: min, lt: max } },
+      select: { id: true, titre: true, dateHeure: true },
+      orderBy: [{ dateHeure: "asc" }, { id: "asc" }],
+    }),
+  ]);
+
+  return matchScheduleConflicts(slots, entries, meetings).map((match) => {
+    if (!match) return null;
+    if (match.kind === "entry") {
+      const { id, titre, dateDebut, dateFin } = match.entry;
+      return { titre, entryId: id, meetingHref: null, dateDebut, dateFin };
+    }
+    const { id, titre, dateHeure } = match.meeting;
+    return {
+      titre,
+      entryId: null,
+      meetingHref: `/reunions/${id}`,
+      dateDebut: dateHeure,
+      dateFin: new Date(dateHeure.getTime() + MEETING_DEFAULT_DURATION_MINUTES * 60_000),
+    };
+  });
 }
 
 /**

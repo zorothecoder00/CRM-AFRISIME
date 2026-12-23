@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { countUnreadMessages } from "@/lib/unread-messages";
 
 const OPPORTUNITY_STALE_MS = 14 * 24 * 60 * 60 * 1000;
 const ACTIVE_TASK_STATUSES = ["A_FAIRE", "EN_COURS", "EN_REVISION", "BLOQUEE"] as const;
@@ -51,7 +52,7 @@ export async function generateDailyBriefing(userId: string): Promise<DailyBriefi
     staleOpportunities,
     meetingDecisions,
     governanceDecisions,
-    conversationsForUnread,
+    messagesNonLus,
   ] = await Promise.all([
     prisma.task.findMany({
       where: {
@@ -90,25 +91,8 @@ export async function generateDailyBriefing(userId: string): Promise<DailyBriefi
       where: { statut: "EN_COURS", responsableId: userId },
       select: { id: true, objet: true, meetingId: true },
     }),
-    prisma.conversation.findMany({
-      where: { participants: { some: { userId } } },
-      select: { id: true, participants: { where: { userId }, select: { lastReadAt: true } } },
-    }),
+    countUnreadMessages(userId),
   ]);
-
-  const messagesNonLus = (
-    await Promise.all(
-      conversationsForUnread.map((conv) =>
-        prisma.message.count({
-          where: {
-            conversationId: conv.id,
-            authorId: { not: userId },
-            createdAt: { gt: conv.participants[0]?.lastReadAt ?? new Date(0) },
-          },
-        })
-      )
-    )
-  ).reduce((sum, n) => sum + n, 0);
 
   const memberProjectIdSet = new Set(memberProjectIds.map((m) => m.projectId));
   const projectsAtRisk = projectsOwned.filter(

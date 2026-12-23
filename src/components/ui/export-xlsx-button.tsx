@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { exportToXlsx, type XlsxColumn } from "@/lib/xlsx-export";
+import type { XlsxColumn } from "@/lib/xlsx-export";
 import { FileSpreadsheet } from "lucide-react";
+import { toast } from "sonner";
 
 /**
  * Bouton d'export générique (cahier des charges V2.2 §37) — exporte
@@ -32,7 +33,11 @@ export function ExportXlsxButton<T extends Record<string, unknown>>({
   async function handleClick() {
     setIsPending(true);
     try {
+      // Import au clic : exceljs pèse ~930 Ko, inutile au chargement de la page.
+      const { exportToXlsx } = await import("@/lib/xlsx-export");
       await exportToXlsx(rows, columns, filename, { sheetName, title, currency });
+    } catch {
+      toast.error("L'export Excel a échoué. Vérifiez votre connexion et réessayez.");
     } finally {
       setIsPending(false);
     }

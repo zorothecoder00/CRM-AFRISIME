@@ -2,9 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { exportToXlsx } from "@/lib/xlsx-export";
 import { ENTRY_TYPE_META, ENTRY_STATUT_LABELS, type PersonalPlanningEntryType, type PersonalPlanningEntryStatut } from "@/lib/personal-planning-types";
 import { Download, FileSpreadsheet, FileText, File, Printer } from "lucide-react";
+import { toast } from "sonner";
 
 export type AgendaExportRow = {
   titre: string;
@@ -34,21 +34,27 @@ export function AgendaExportButton({
   /** Bornes ISO de la période affichée, transmises à l'export serveur (PDF/Word) qui refait sa propre requête. */
   range?: { start: string; end: string };
 }) {
-  function handleExportXlsx() {
-    exportToXlsx(
-      rows,
-      [
-        { label: "Date", key: "dateDebut", type: "date", format: (v) => new Date(v as string) },
-        { label: "Heure début", key: "dateDebut", type: "datetime", format: (v) => new Date(v as string) },
-        { label: "Heure fin", key: "dateFin", type: "datetime", format: (v) => new Date(v as string) },
-        { label: "Titre", key: "titre" },
-        { label: "Type", key: "type", format: (v) => ENTRY_TYPE_META[v as PersonalPlanningEntryType].label },
-        { label: "Statut", key: "statut", format: (v) => ENTRY_STATUT_LABELS[v as PersonalPlanningEntryStatut] },
-        { label: "Lieu", key: "lieu" },
-      ],
-      `agenda-${new Date().toISOString().slice(0, 10)}.xlsx`,
-      { sheetName: "Agenda", title: "Agenda consolidé" }
-    );
+  async function handleExportXlsx() {
+    try {
+      // Import au clic : exceljs pèse ~930 Ko, inutile au chargement de la page.
+      const { exportToXlsx } = await import("@/lib/xlsx-export");
+      await exportToXlsx(
+        rows,
+        [
+          { label: "Date", key: "dateDebut", type: "date", format: (v) => new Date(v as string) },
+          { label: "Heure début", key: "dateDebut", type: "datetime", format: (v) => new Date(v as string) },
+          { label: "Heure fin", key: "dateFin", type: "datetime", format: (v) => new Date(v as string) },
+          { label: "Titre", key: "titre" },
+          { label: "Type", key: "type", format: (v) => ENTRY_TYPE_META[v as PersonalPlanningEntryType].label },
+          { label: "Statut", key: "statut", format: (v) => ENTRY_STATUT_LABELS[v as PersonalPlanningEntryStatut] },
+          { label: "Lieu", key: "lieu" },
+        ],
+        `agenda-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        { sheetName: "Agenda", title: "Agenda consolidé" }
+      );
+    } catch {
+      toast.error("L'export Excel a échoué. Vérifiez votre connexion et réessayez.");
+    }
   }
 
   function handleExportServer(format: "pdf" | "word") {
